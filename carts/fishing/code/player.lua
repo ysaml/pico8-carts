@@ -1,0 +1,84 @@
+psps, muzzle, butarr, dirx, diry = split "8,17,13,29,26,23,5", split "64,65,66,67,68,69", split "1,2,3,1,4,6,7,4,5,9,8,5,1,2,3,1", split "0,-1,1, 0,0, -0.65, 0.65,0.65,-0.65", split "0, 0,0,-1,1, -0.65,-0.65,0.65,0.65"
+
+function create_pl(x, y)
+    local p = {
+        ingr = {},
+        ingr_nam = {},
+        inv = 0,
+        hp = 3,
+        hpmax = 4,
+        x = x or 64,
+        y = y or 64,
+        vx = 0,
+        vy = 0,
+        dsh = 0,
+        acc = 0.15,
+        w = 4,
+        h = 4,
+        name = "pl",
+        state = "idle",
+        faceleft = true,
+        animt = 0,
+        draw = draw_self, --draw_pl,
+        update = update_pl,
+        regs = { objs.to_update, objs.to_draw[2] }
+    }
+
+    register_to_regs(p)
+    return p
+end
+
+function update_pl(p)
+    p.animt += 0.01
+
+    p.inv = max(p.inv - 0.01, 0)
+
+    col = collide_objgroup(p, "enemies")
+    -- if col and col.attacking then
+    --     take_damage(1)
+    -- end
+
+    if p.ded then
+        create_explosion(p.x, p.y, 16, 7)
+        add_shake(16)
+        delete_registered(p)
+        pl = nil
+    end
+    if p.hp <= 0 then
+        p.ded = true
+    end
+
+    local dir = butarr[1 + (btn() & 0b1111)]
+    p.vx += dirx[dir] * p.acc
+    p.vy += diry[dir] * p.acc
+    p.fx = dirx[dir]
+    p.fy = diry[dir]
+    p.x += p.vx
+    p.y += p.vy
+
+    --    debug="x"..p.x.."y"..p.y
+    if btnp(4) and p.ingr[1] then
+        p.ingr[1]:drop()
+    end
+    local newstate
+    if abs(p.vx) > 0.1 or abs(p.vy) > 0.1 then
+        newstate = "run"
+    else
+        newstate = "idle"
+    end
+
+    if newstate ~= p.state then
+        p.state = newstate
+        p.animt = 0
+    end
+    if abs(p.vx) > 0 then
+        p.faceleft = p.vx < 0
+    end
+    stay_in_box(
+        p,
+        roomx - roomw * 4,
+        roomy - roomw * 4,
+        roomx + roomw * 4 - 1,
+        roomy + roomw * 4 - 3
+    )
+end
