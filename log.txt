@@ -1,0 +1,94 @@
+[000000] codo_init
+[000000]   platform: Windows
+[000000]   Found config.txt
+[000000]   
+[000000]     01 window_size 0 0 // window width, height
+[000000]     02 screen_size 0 0 // screen width, height (stretched to window) 
+[000000]     03 show_fps 0 // Draw frames per second in the corner
+[000000]     04 windowed 1 // 1 to start up in windowed mode
+[000000]     05 window_position -1 -1 // x and y position of window (-1, -1 to let the window manager decide)
+[000000]     new window position: -1, -1
+[000000]     06 frameless 0 // 1 to use a window with no frame
+[000000]     07 fullscreen_method 1 // 0 maximized window (linux)  1 borderless desktop-sized window  2 hardware fullscreen (warning: erratic behaviour under some drivers)
+[000000]     08 blit_method 0  // 0 auto  1 software (slower but sometimes more reliable)  2 hardware (can do filtered scaling) 
+[000000]     09 foreground_sleep_ms 2 // number of milliseconds to sleep each frame. Try 10 to conserve battery power
+[000000]     10 background_sleep_ms 10 // number of milliseconds to sleep each frame when running in the background
+[000000]     11 sessions 18 // number of times program has been run
+[000000]     12 rmb_key 0 // 0 for none  226 for LALT
+[000000]     13 desktop_path 
+[000000]     14 read_controllers_in_background 0
+[000000]     15 sound_volume 256 // 0..256
+[000000]     16 music_volume 256 // 0..256
+[000000]     17 mix_buffer_size 1024
+[000000]     18 map_scancodes 
+[000000]     19 use_wget 0 // (Linux) 1 to use wget for downloads instead of libcurl (must be installed)
+[000000]     20 version 0.2.7
+[000000]     21 volume 256
+[000000]     22 root_path C:/Users/ACER/AppData/Roaming/pico-8/carts/
+[000000]     23 cdata_path C:/Users/ACER/AppData/Roaming/pico-8/cdata/
+[000000]     24 joystick_index 0
+[000000]     25 merge_joysticks 0
+[000000]     26 button_keys 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+[000000]     27 live_notes 0
+[000000]     28 cursor_snap 0
+[000000]     29 gui_theme 0
+[000000]     30 screenshot_scale 3
+[000000]     31 gif_scale 3
+[000000]     32 gif_len 16
+[000000]     33 gif_reset_mode 0
+[000000]     34 host_framerate_control 1
+[000000]     35 splore_filter 0
+[000000]     36 boot_to_splore 0
+[000000]     37 tab_width 1
+[000000]     38 draw_tabs 0
+[000000]     39 record_activity_log 1
+[000000]     40 allow_function_keys 1
+[000000]     41 check_for_cart_updates 1
+[000000]     42 auto_hide_mouse_cursor 5
+[000000]     43 aggressive_backups 0
+[000000]     44 periodic_backups 20
+[000000]     45 transform_screen 0
+[000000]     46 gfx_grid_lines 0
+[000000]     47 capture_timestamps 0
+[000000]     48 max_prefetch_threads 4
+[000000]     49 accept_future 0
+[000000]   
+[000000]   codo_system_init
+[000282]   Compiled against SDL version: 2.0.2
+[000282]   Linked against SDL version:   2.0.9
+[000282]   Current video driver: windows
+[000282]   codo_reset_timer
+[000282]   codo_gui_init
+[000282]   codo_keys_init
+[000282]   codo_text_init
+[000282]   codo_video_init
+[000282]   codo_mouse_init
+[000282]   codo_joystick_init
+[000302]   Reading controller mappings: C:/Users/ACER/AppData/Roaming/pico-8/sdl_controllers.txt
+[000302]   searching for joysticks
+[000302]     found 0 joysticks
+[000302]   ok
+[000302] ok
+[000324] codo_load_pod: C:/Program Files (x86)/PICO-8/pico8.dat ok 
+[000328] codo_set_screen 128 128 8 100
+[000328]  window size: 640 540
+[001144]   setting filter to nearest (screen_mode 0  back page width: 128)
+  renderer direct3d:
+   flags: 0x0000000E ( |  | )
+   texture formats (3): ARGB8888, YV12, IYUV
+   max texture size: 16384x16384
+[001155]  desktop size: 1920 1080
+[001155] ok
+[001158] codo_sound_init mix_buffer_size: 1024
+[001158] codo_sound_init
+[001158] SDL_INIT_AUDIO ok
+[001302] SDL_OpenAudio ok
+[001302]  freq:22050
+ channels:1
+[001302] Built-in audio drivers: 0 wasapi 1 directsound 2 winmm 3 disk 4 dummy
+[001302] Current audio driver: wasapi
+[002981] loading C:/Users/ACER/AppData/Roaming/pico-8/carts/undercooked/under.p8
+[002981] set current path: undercooked/
+[003649] splore_init
+[003649] could not load favourites file: C:/Users/ACER/AppData/Roaming/pico-8/favourites.txt
+[004491] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/undercooked/under.p8 running_filename: undercooked/under.p8 running_cart_lid: 
