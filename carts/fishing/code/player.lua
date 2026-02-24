@@ -15,6 +15,7 @@ function create_pl(x, y)
         acc = 0.15,
         w = 4,
         h = 4,
+        lastdir,
         name = "pl",
         state = "idle",
         faceleft = true,
@@ -49,6 +50,10 @@ function update_pl(p)
     end
 
     local dir = butarr[1 + (btn() & 0b1111)]
+    if lastdir!= dir and dir>= 5 then
+        p.x = flr(p.x) + 0.5
+        p.y = flr(p.y) + 0.5
+    end
     p.vx += dirx[dir] * p.acc
     p.vy += diry[dir] * p.acc
     p.fx = dirx[dir]

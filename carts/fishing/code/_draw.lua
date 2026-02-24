@@ -118,9 +118,9 @@ anim_info = {
         dt = 0.05
     },
     fish = {
-        wander = split'70, 71, 72, 71',
-        chase = split'73, 74, 75, 74',
-        eat = split'76, 77',
+        wander = split'70, 71, 72, 73',
+        chase = split'70, 71, 72, 73',
+        eat = split'74, 75',
         dt = 0.1
     },
     -- TODO work on the static sprites for different food and junk
@@ -157,14 +157,11 @@ end
 function draw_room(x, y)
     local ax = x - roomw * 4
     local ay = y - roomw * 4
-
     -- rectfill(ax - 7, ay - 11, ax + roomw * 8 - 1 + 7, ay + roomw * 8 - 1 + 2, 0)
-
     local mx = flr(ax / 8)
     local my = flr(ay / 8)
     local rx = mx * 8 - ax
     local ry = my * 8 - ay
-
         for x = 0, roomw do
             for y = 0, roomw do
                 local s = mget((mx + x) % 32, (my + y) % 32)
@@ -198,33 +195,6 @@ function draw_room(x, y)
                 sspr(sx, sy, xw, yh, xx, yy)
             end
         end
-end
-fish_anim = {
-    dt = 0.1,
-    wander = split'70,71,72,71',
-    chase = split'73,74,75,74',
-    eat = split'76,77',
-}
-
-function draw_fish(f)
-    local state = f.state or "wander"
-    local anim = fish_anim[state]
-    local frame = flr(f.animt / fish_anim.dt) % #anim + 1
-    local sprite = anim[frame]
-    
-    -- bobbing animation
-    local bob_speed = state == "eat" and 0.3 or 0.15
-    local bob = sin(f.animt * bob_speed) * 2
-    
-    local x = f.x
-    local y = f.y - 1 + bob
-    local fl = f.faceleft or false
-    
-    local function render(_)
-        spr(sprite, x - 4, y - 4, 1, 1, fl)
-    end
-    draw_outline(render, f.c or 0, f)
-    render(f)
 end
 
 function draw_outline(draw, c, arg)

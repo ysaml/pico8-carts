@@ -13,7 +13,7 @@
 [000000]     08 blit_method 0  // 0 auto  1 software (slower but sometimes more reliable)  2 hardware (can do filtered scaling) 
 [000000]     09 foreground_sleep_ms 2 // number of milliseconds to sleep each frame. Try 10 to conserve battery power
 [000000]     10 background_sleep_ms 10 // number of milliseconds to sleep each frame when running in the background
-[000000]     11 sessions 18 // number of times program has been run
+[000000]     11 sessions 19 // number of times program has been run
 [000000]     12 rmb_key 0 // 0 for none  226 for LALT
 [000000]     13 desktop_path 
 [000000]     14 read_controllers_in_background 0
@@ -54,41 +54,78 @@
 [000000]     49 accept_future 0
 [000000]   
 [000000]   codo_system_init
-[000282]   Compiled against SDL version: 2.0.2
-[000282]   Linked against SDL version:   2.0.9
-[000282]   Current video driver: windows
-[000282]   codo_reset_timer
-[000282]   codo_gui_init
-[000282]   codo_keys_init
-[000282]   codo_text_init
-[000282]   codo_video_init
-[000282]   codo_mouse_init
-[000282]   codo_joystick_init
-[000302]   Reading controller mappings: C:/Users/ACER/AppData/Roaming/pico-8/sdl_controllers.txt
-[000302]   searching for joysticks
-[000302]     found 0 joysticks
-[000302]   ok
-[000302] ok
-[000324] codo_load_pod: C:/Program Files (x86)/PICO-8/pico8.dat ok 
-[000328] codo_set_screen 128 128 8 100
-[000328]  window size: 640 540
-[001144]   setting filter to nearest (screen_mode 0  back page width: 128)
+[000210]   Compiled against SDL version: 2.0.2
+[000210]   Linked against SDL version:   2.0.9
+[000210]   Current video driver: windows
+[000210]   codo_reset_timer
+[000210]   codo_gui_init
+[000211]   codo_keys_init
+[000211]   codo_text_init
+[000211]   codo_video_init
+[000211]   codo_mouse_init
+[000211]   codo_joystick_init
+[000224]   Reading controller mappings: C:/Users/ACER/AppData/Roaming/pico-8/sdl_controllers.txt
+[000224]   searching for joysticks
+[000224]     found 0 joysticks
+[000224]   ok
+[000224] ok
+[000240] codo_load_pod: C:/Program Files (x86)/PICO-8/pico8.dat ok 
+[000242] codo_set_screen 128 128 8 100
+[000242]  window size: 640 540
+[000682]   setting filter to nearest (screen_mode 0  back page width: 128)
   renderer direct3d:
    flags: 0x0000000E ( |  | )
    texture formats (3): ARGB8888, YV12, IYUV
    max texture size: 16384x16384
-[001155]  desktop size: 1920 1080
-[001155] ok
-[001158] codo_sound_init mix_buffer_size: 1024
-[001158] codo_sound_init
-[001158] SDL_INIT_AUDIO ok
-[001302] SDL_OpenAudio ok
-[001302]  freq:22050
+[000684]  desktop size: 1920 1080
+[000684] ok
+[000686] codo_sound_init mix_buffer_size: 1024
+[000686] codo_sound_init
+[000686] SDL_INIT_AUDIO ok
+[000811] SDL_OpenAudio ok
+[000811]  freq:22050
  channels:1
-[001302] Built-in audio drivers: 0 wasapi 1 directsound 2 winmm 3 disk 4 dummy
-[001302] Current audio driver: wasapi
-[002981] loading C:/Users/ACER/AppData/Roaming/pico-8/carts/undercooked/under.p8
-[002981] set current path: undercooked/
-[003649] splore_init
-[003649] could not load favourites file: C:/Users/ACER/AppData/Roaming/pico-8/favourites.txt
-[004491] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/undercooked/under.p8 running_filename: undercooked/under.p8 running_cart_lid: 
+[000811] Built-in audio drivers: 0 wasapi 1 directsound 2 winmm 3 disk 4 dummy
+[000811] Current audio driver: wasapi
+[002489] loading C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+[002489] set current path: fishing/
+[003156] splore_init
+[003157] could not load favourites file: C:/Users/ACER/AppData/Roaming/pico-8/favourites.txt
+[003751] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[015448] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[070584] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[118974] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[192503] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[283489] codo_save_png result: 0  file: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/sp.png
+[362861] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[530510] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[841382] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[883159] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[974750] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[999626] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1072656] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1180693] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1211837] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1238035] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1272350] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1339912] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1351502] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1383067] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1405918] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1632674] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1651017] saving screenshot to: C:/Users/ACER/Desktop/fishing_0.png
+[1651059] codo_save_png result: 0  file: C:/Users/ACER/Desktop/fishing_0.png
+[1654241] saving gif to: C:/Users/ACER/Desktop/fishing_0.gif
+[1660945] saving gif to: C:/Users/ACER/Desktop/fishing_1.gif
+[1664763] saving screenshot to: C:/Users/ACER/Desktop/fishing_1.png
+[1664804] codo_save_png result: 0  file: C:/Users/ACER/Desktop/fishing_1.png
+[1743348] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1793280] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1945632] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2086126] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2108978] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2124113] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2139881] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2197464] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2219542] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2374383] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 

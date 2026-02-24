@@ -51,7 +51,6 @@ function _init()
    start_coroutine(nxt_ord, "nxt_ord")
    start_coroutine(create_enemies, "create_enemies")
    gen_room(roomx * roomw * 8, roomy * roomw * 8, diff)
-   create_explosion(roomx, roomy, 8, 7)
    -- sfx(12)
 end
 

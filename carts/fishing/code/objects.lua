@@ -133,19 +133,6 @@ function upd_ingr(s)
     sfx(6)
     s.flw = true
   end
-  -- local col = collide_objgroup(s, "en")
-  -- if s.drp and abs(s.vx) + abs(s.vy) > 1 then
-  --   local b = make_sparkle(
-  --     s.x,
-  --     s.y,
-  --     rnd(3), 7
-  --   )
-  --   if col then
-  --     col:kill()
-  --     delete_registered(s)
-  --     sfx(5)
-  --   end
-  -- end
   if s.flw then
     if not pl.top then
       pl.top = s
@@ -185,7 +172,7 @@ function upd_ingr(s)
 end
 
 function create_enemies()
-  if (#objs.en < 2) create_fish(64, 64)
+  if (#objs.en < 1) create_fish(64, 64)
   yield(300)
   start_coroutine(create_enemies, "create_enemies")
 end
@@ -195,13 +182,13 @@ function create_fish(x, y)
     c = 0,
     x = x,
     y = y,
-    spawn_x = x,
-    spawn_y = y,
+    target_x = x,
+    target_y = y,
     wander_radius = 40,
     vx = 0,
     vy = 0,
     z = 0,
-    acc = 0.3,
+    acc = 0.2,
     maxspd = 1,
     w = 6,
     h = 4,
@@ -214,7 +201,7 @@ function create_fish(x, y)
     state = "wander",
     faceleft = false,
     animt = rnd(0.05),
-    draw = draw_fish,
+    draw = draw_self,
     update = update_fish,
     kill = function(e)
       create_explosion(e.x, e.y, 12)
@@ -253,40 +240,30 @@ function update_fish(f)
   end
   
   if f.state == "wander" then
-    f.wander_timer -= 1
-    if f.wander_timer <= 0 then
-      f.wander_dir = rnd(1)
-      f.wander_timer = rndrange(60, 120)
+    -- pick a new room position once we reach the current target
+    local dist_from_target = dist(f.x, f.y, f.target_x, f.target_y)
+    if dist_from_target < 3 then
+      f.target_x = rndrange(0,128)
+      f.target_y = rndrange(0, 128)
     end
-    
-    -- check distance from spawn
-    local dist_from_spawn = dist(f.x, f.y, f.spawn_x, f.spawn_y)
-    if dist_from_spawn > f.wander_radius then
-      -- too far, pull back toward spawn
-      local back_angle = atan2(f.spawn_x - f.x, f.spawn_y - f.y)
-      f.vx += cos(back_angle) * f.acc * 0.8
-      f.vy += sin(back_angle) * f.acc * 0.8
-    else
-      -- wander movement
-      f.vx += cos(f.wander_dir) * f.acc * 0.5
-      f.vy += sin(f.wander_dir) * f.acc * 0.5
-    end
-    
+    -- move toward target (same logic as chase)
+    local angle = atan2(f.target_x - f.x, f.target_y - f.y)
+    f.vx += cos(angle) * f.acc * 0.7
+    f.vy += sin(angle) * f.acc * 0.7
     -- switch to chase if ingredient nearby
-    if nearest and nearest_dist < 40 then
+    if nearest and nearest_dist < 30 then
       f.state = "chase"
       f.target = nearest
     end
-    
   elseif f.state == "chase" then
-    if f.target and nearest_dist < 50 then
+    if f.target and nearest_dist < 40 then
       -- chase the target
       local angle = atan2(f.target.x - f.x, f.target.y - f.y)
       f.vx += cos(angle) * f.acc
       f.vy += sin(angle) * f.acc
 
       -- eat if close enough
-      if nearest_dist < 8 then
+      if nearest_dist < 4 then
         f.state = "eat"
         
         -- create effects based on food type
@@ -325,6 +302,7 @@ function update_fish(f)
       f.wander_timer = rndrange(60, 120)
     end
   end
+  debug = f.x..","..f.y.."\n"..f.state.."\n"..(f.target and f.target.name or "no target") .. "\ntarget: ".. f.target_x..","..f.target_y 
   
   -- apply friction and speed limit
   f.vx *= 0.85

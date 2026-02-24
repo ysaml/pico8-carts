@@ -95,4 +95,12 @@
  ____irig.....girrrrr_________r__rrr_r__rr_________rr_____r_r_r_____rr__i.......i
  i.........rrrrrrrrrrggrr__rrrrrrrrr_________r
 2026-02-22 18:58:14 C:/Users/ACER/AppData/Roaming/pico-8/carts/undercooked/under.p8
+ crrri.....i.ii.........ii.........i..i.i.........ii.........rrii.........ggggggg
+ gggggggggggggggggggggg.........ri..gi..iii.i
+2026-02-24 02:37:27 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ cri.icggggggggg........r_g.........rrrrrr_________rr__rrrrr_i.......ggg...gggggi
+ iii.........iirrrrri.........rrrrrg.........grrri.........rrrrr____ri.........ri
+ i...iirrrrr__i.........irrrrrri.........rri........rri.....ii.i........ii.......
+ ..rii.rr__i......rrri...rr____r_r_________r_________rrrrrrrrrrrr_____rrrrrg.....
+ ....rri.........rrrg.g.........rrrrr__rrr_________r___ri.rr_r_rrrr_rrrrrr____rrr
  
