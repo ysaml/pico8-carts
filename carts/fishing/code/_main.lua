@@ -46,21 +46,30 @@ function _init()
    frx = 0.87
 
    pl = create_pl(roomx, roomy)
-   debug = "test"
+   debug = "-"
    diff = 0
+   game_state = "playing"
    start_coroutine(nxt_ord, "nxt_ord")
    start_coroutine(create_enemies, "create_enemies")
    gen_room(roomx * roomw * 8, roomy * roomw * 8, diff)
    -- sfx(12)
 end
 
-t = 0
-function _update60()
+-- always runs regardless of game state
+function update_persistent()
    update_coroutines()
    update_objects()
    update_camera()
    timer:update()
    t += 1
+end
+
+-- state: playing
+function update_playing()
+   if not pl then
+      game_state = "game_over"
+      return
+   end
    if freeze > 0.1 then
       freeze -= 1
       return
@@ -75,8 +84,31 @@ function _update60()
    end
 end
 
+-- state: shop
+function update_shop()
+   -- shop logic here
+end
+
+-- state: game_over
+function update_game_over()
+   if btnp(5) then
+      _init()
+   end
+end
+
+t = 0
+function _update60()
+   update_persistent()
+   if     game_state == "playing"   then update_playing()
+   elseif game_state == "shop"      then update_shop()
+   elseif game_state == "game_over" then update_game_over()
+   end
+end
+
 camx, camy, shkx, shky, camrx, camry = 0, 0, 0, 0, 0, 0
-function _draw()
+
+-- state draws
+function draw_playing()
    cls(0)
    xmod = camx + shkx
    ymod = camy + shky
@@ -90,7 +122,35 @@ function _draw()
    end
    fillp()
    draw_objects()
-
    draw_gui()
    print(debug, 0, 0, 7)
+end
+
+function draw_shop()
+   cls(0)
+   camera()
+   -- shop draw here
+end
+
+function draw_game_over()
+   cls(0)
+   camera()
+   po("game over", 64, 64 - 16)
+   local txt
+   if diff > 12 then
+      txt = "you were looping, you beat the game!" .. flr((diff - 12) * 4)
+   else
+      txt = "you got to " .. flr(diff / 3) .. " - " .. flr(diff) % 3 .. "/3 - " .. flr(diff * 4) % 4 .. "/4" .. "!"
+   end
+   po(txt, 64, 64 + 4 * cos(t))
+   if t % 0.2 < 0.15 then
+      po("press ❎ to try again", 64, 64 + 15)
+   end
+end
+
+function _draw()
+   if     game_state == "playing"   then draw_playing()
+   elseif game_state == "shop"      then draw_shop()
+   elseif game_state == "game_over" then draw_game_over()
+   end
 end

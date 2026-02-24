@@ -103,4 +103,20 @@
  i...iirrrrr__i.........irrrrrri.........rri........rri.....ii.i........ii.......
  ..rii.rr__i......rrri...rr____r_r_________r_________rrrrrrrrrrrr_____rrrrrg.....
  ....rri.........rrrg.g.........rrrrr__rrr_________r___ri.rr_r_rrrr_rrrrrr____rrr
+ rrr___rri.....rrr_________rrrr_________rrrrrrrri.........iirrrrrrrri...rrrrr____
+ ___rrrrrrrrrrrrr____rrrrrrrrrrrrrrrrrri..i.........rrrrrri..i.........rrrrrrrrrr
+ _________rrrrrrr_____rrrri.i.........ii......rrri.....irrrrrrrrrrrrr____i.......
+ ..grrr_rrrrri.........rr_r_____rrrrrrrrii.........irrggrrrrrrrrrrrrrri.........i
+ rri..rrrrrrrrrr_rrrrrrrrrrrrrrrii.rrrgttsssssssssssssssssssss......srrrrrrrrrrrr
+ rtsssssssssssssssrrrrrrrrs......ssssssssss.........sss........srrrrrrrrrrrrrrrrr
+ rrr_r_______rri.........ii.........risggg...grg..rr___rrrr_ggggg.g.rrrg.....rr_i
+ .....rrrrrri.rrr_rrr_________rrrrrrrgg......gri..rrrrrrri......grrrrrgg.....grrr
+ rrrrrrrrri..r_r__rrrrrrrrrrr_r_ii..rrrrrrggggggggrigggggggggggr_rr_r_gggiii.....
+ ....iggggggggggg.ggggg.gg...gg...rrii.........rrrig........r_gggggggrggggggggggg
+ gggggggrrrrri.........i.......i.........rrri.........ii....ggii..i..i..ggggggggg
+ ggggggggggg.........rrrrrrrrrrrr__i.........i.ggggg..gg.g..ggggggggggggggggggggg
+ ggggggggggggg.........gg.........i.........igg.........r.ii.irrr__rrrri.........
+ irrrr___rrrr_r_ig.....rrriiggg.........rrrrrrrrrrrrrrrrri.......rrrri.rrrrirrrgg
+ .ggggr_ri.........i..r____rri...ri.r__rr_i.......rrr_rrrrrrrii....rrrrrrrrrrrrii
+ ..rrr__rrrrrrrrr_r___r_________rrrrrrrrrrrrr_iiii.........riggg..ggggggggggggggg
  

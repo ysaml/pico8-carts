@@ -15,6 +15,7 @@ function create_pl(x, y)
         acc = 0.15,
         w = 4,
         h = 4,
+        throwforce=0,
         lastdir,
         name = "pl",
         state = "idle",
@@ -50,14 +51,17 @@ function update_pl(p)
     end
 
     local dir = butarr[1 + (btn() & 0b1111)]
+
     if lastdir!= dir and dir>= 5 then
         p.x = flr(p.x) + 0.5
         p.y = flr(p.y) + 0.5
     end
     p.vx += dirx[dir] * p.acc
     p.vy += diry[dir] * p.acc
-    p.fx = dirx[dir]
-    p.fy = diry[dir]
+
+    -- store facing direction for anim and shooting
+    p.fx = dirx[dir] * p.throwforce
+    p.fy = diry[dir] * p.throwforce
     p.x += p.vx
     p.y += p.vy
 
@@ -86,4 +90,7 @@ function update_pl(p)
         roomx + roomw * 4 - 1,
         roomy + roomw * 4 - 3
     )
+    if t%15 == 0 then
+        create_bubble(p.x, p.y, 3)
+    end
 end

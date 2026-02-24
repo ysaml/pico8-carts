@@ -42,6 +42,39 @@ function create_explosion(x, y, r, c)
 
   register_to_regs(e)
 end
+
+function create_bubble(x, y, spd)
+  local a = rnd(100)
+  local spd = 0.25 * spd + rnd(0.5 * spd)
+  local s = {
+    x = x,
+    y = y,
+    vx = (spd * cos(a)) + 1,
+    vy = -spd,
+    c = 7,
+    r = rndrange(2, 4),
+    update = update_bubble,
+    draw = draw_bubble,
+    regs = { objs.to_update, objs.to_draw[3] }
+  }
+  register_to_regs(s)
+end
+
+function update_bubble(s)
+  s.x += s.vx
+  s.y += s.vy
+  s.vy *= 0.9
+  s.vx *= 0.5
+  s.r *= 0.98
+  if s.r < 1.8 then
+    s.c = 6
+  end
+  if s.r < 0.7 then
+    delete_registered(s)
+  end
+end
+
+
 function make_sparkle(x, y, r, col)
   local s = {
     x = x + 4,
@@ -74,17 +107,17 @@ function init_spawn_table()
   burger = split "food,food,food,trash"
 end
 function nxt_ord()
-  if #objs.ingr < 10 then
-     spawn_ingr(60, 60, rnd(burger))
+  if #objs.ingr < 1 then
+     spawn_ingr(60, 60, "food")
   end
-  yield(200)
+  yield(rndrange(120, 240))
   nxt_ord()
 end
 
 function spawn_ingr(x, y, ingr)
   local ti = {
-    x = x + rndrange(10),
-    y = y + rndrange(10),
+    x = x + rndrange(15),
+    y = y + rndrange(15),
     w = 4,
     h = 4,
     z = -65,
@@ -93,12 +126,14 @@ function spawn_ingr(x, y, ingr)
     vx = 0, vy = 0,
     buf = -1,
     name = ingr,
-    animt = rnd(9),
+    animt = 0,
     draw = draw_self,
     update = upd_ingr,
+    state = "static",
     flr = false,
     drop = function(s)
-      s.vx, s.vy = pl.fx * 10, pl.fy * 10
+      sfx(4)
+      s.vx, s.vy = pl.fx, pl.fy
       s.buf = 1
       s.flw, s.drp, s.bot = false, true
       if #pl.ingr == 1 then
@@ -124,6 +159,9 @@ function spawn_ingr(x, y, ingr)
   register_to_regs(ti)
 end
 function upd_ingr(s)
+  if s.animt < 300 then
+     s.animt += 0.5
+  end
   s.buf = max(-1, s.buf - 0.1)
   if s.flr and collide_objobj(s, pl) and not s.flw and s.buf < 0 then
     s.bot = nil
@@ -143,7 +181,7 @@ function upd_ingr(s)
     end
     if s.bot then
       local x, y = s.bot.x, s.bot.y
-      if dist(x, y, s.x, s.y) > 10 then
+      if dist(x, y, s.x, s.y) > 12 then
         s.ang += mid(-1, atan2(y - s.y, x - s.x) - s.ang, 1)
         s.vx = sin(s.ang) * 1.5
         s.vy = cos(s.ang) * 1.5
@@ -269,12 +307,12 @@ function update_fish(f)
         -- create effects based on food type
         if f.target.flag == 1 then  -- good food
           for i = 1, 3 do
-            make_sparkle(f.x, f.y, rndrange(2, 4), 14)  -- pink heart color
+            create_smoke(f.x, f.y, rndrange(2, 4), 14)  -- pink heart color
           end
         else  -- junk food
           f.poison = true
           f.poison_timer = 100  -- 5 seconds at 60fps
-          make_sparkle(f.x, f.y, 8, 3)  -- green poison effect
+          create_explosion(f.x, f.y, 8, 3)  -- green poison effect
         end
         
         -- remove from player's ingredient chain if it was following
@@ -302,7 +340,6 @@ function update_fish(f)
       f.wander_timer = rndrange(60, 120)
     end
   end
-  debug = f.x..","..f.y.."\n"..f.state.."\n"..(f.target and f.target.name or "no target") .. "\ntarget: ".. f.target_x..","..f.target_y 
   
   -- apply friction and speed limit
   f.vx *= 0.85

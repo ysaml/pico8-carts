@@ -31,19 +31,7 @@ function draw_gui()
     -- end
     -- po(txt, xx, yy, 2)
 
-    if not pl then
-        po("game over", 64, 64 - 16)
-        if diff > 12 then
-            txt = "you were looping, you beat the game!" .. flr((diff - 12) * 4)
-        else
-            txt = "you got to " .. flr(diff / 3) .. " - " .. flr(diff) % 3 .. "/3 - " .. flr(diff * 4) % 4 .. "/4" .. "!"
-        end
 
-        po(txt, 64, 64 + 4 * cos(t))
-        if t % 0.2 < 0.15 then
-            po("press � to try again ", 64, 64 + 15)
-        end
-    end
 end
 
 function draw_smoke(s)
@@ -70,6 +58,11 @@ function draw_explosion(e)
     end
     e.p += 1
 end
+
+function draw_bubble(s)
+  circ(s.x, s.y, s.r, s.c)
+end
+
 function draw_objects()
     for i = 0, 4 do
         local dobjs = objs.to_draw[i]
@@ -118,25 +111,31 @@ anim_info = {
         dt = 0.05
     },
     fish = {
-        wander = split'70, 71, 72, 73',
-        chase = split'70, 71, 72, 73',
-        eat = split'74, 75',
-        dt = 0.1
+        wander = split'80, 81, 82, 83, 84',
+        chase = split'80, 81, 82, 83, 84',
+        eat = split'80, 81, 82, 83, 84',
+        dt = 0.05
     },
     -- TODO work on the static sprites for different food and junk
-    food = 24,-- 25,26,27
-    trash = 8 -- 9, 10, 11
+    food = {
+        static = split '24,25,26,27',
+        dt = 100
+    },-- 25,26,27
+    trash = {
+        static = split '8',
+        dt = 0.1
+    }
 }
 
 function draw_anim(x, y, char, state, t, xflip)
     local s,dt
-    if type(anim_info[char])=='number' then 
-        s={anim_info[char]} 
-        dt=0
-    else
+    -- if type(anim_info[char])=='number' then 
+    --     s={anim_info[char]} 
+    --     dt=0
+    -- else
         s=anim_info[char][state]
         dt=anim_info[char].dt
-    end
+    -- end
     local spri = s[flr(t / dt) % #s + 1]
     local wid = s.width or 1
     local hei = s.height or 1
