@@ -1,0 +1,232 @@
+-- opensimplex demo v1.1
+-- 2018 felice, incorporating code by kurt spencer
+
+--------------------------------
+-- unlicense: i'll follow the
+-- original authors 'unlicense'
+-- which basically puts the code
+-- in the public domain.
+-- see https://gist.github.com/kdotjpg/b1270127455a94ac5d19
+--------------------------------
+
+-- honestly, the code in *this*
+-- tab is just some ugly but 
+-- optimized ways of getting 
+-- the simplex noise onto the 
+-- screen to show it off, and
+-- isn't particularly useful.
+--
+-- what you want to look at is
+-- the actual opensimplex
+-- functions in tab 1, notably:
+--
+--  os2d_noise(seed)
+--   init the noise generator
+--
+--  os2d_eval(x,y)
+--   returns a val [0-1) at x,y
+--
+-- the reason why the code in
+-- this file is optimugly is
+-- because os2d_eval, while
+-- fast for what it does, is
+-- still not a great real-time
+-- function for a platform like
+-- pico-8, so i do a bunch of
+-- stuff to hide that, slowly
+-- generating and caching
+-- images incrementally in the
+-- background, etc.
+--
+-- your takeaway from that is
+-- you don't want to be calling
+-- os2d_eval() for every pixel
+-- every frame. use it to 
+-- create your landmass or
+-- whatever at the start of
+-- your game, but don't rely on
+-- using it every frame, at 
+-- at least not very much.
+
+function _init()
+	-- image params
+	_seed=0
+	_scale=12
+	
+	-- start palette cycle
+	_cyc=0
+	_pause=true
+
+	-- show help screen briefly
+	_help=true
+	_helptimer=90
+end
+
+function _update()
+	if (btnp(🅾️)) _help=not _help _helptimer=0
+	if (btnp(❎)) _pause=not _pause
+	
+	if (btnp(⬅️)) _seed-=1
+	if (btnp(➡️)) _seed+=1
+	
+	if _lastseed!=_seed then
+		_lastseed=_seed
+		os2d_noise(_seed)
+		_scales={}
+		for i=1,24 do
+			_scales[i]=
+			{
+				s=2^(-8+i/4),
+				a=0x6000,
+				m={}
+			}
+		end
+	end
+	
+	if (btnp(⬆️)) _scale-=1
+	if (btnp(⬇️)) _scale+=1
+	_scale=mid(1,_scale,#_scales)
+	
+	local closest,best=0x7fff
+	for i=1,#_scales do
+		local s=_scales[i]
+		if s.a>0 then
+			local dist=abs(_scale-i)
+			if closest>dist then
+				closest=dist
+				best=s
+			end
+		end
+	end
+	
+	if best then
+		-- just caching in locals
+		local m=best.m
+		local a=best.a
+		
+		-- back-figure x,y from addr
+		local y=flr((a-0x6000)/64)-64
+		local x=(a%64)*2-64
+		
+		-- scaled x-offsets within the
+		-- current block of pixels
+		local s=best.s
+		local s2=s+s
+		local s3=s2+s
+		local s4=s3+s
+		local s5=s4+s
+		local s6=s5+s
+		local s7=s6+s
+		local s8=s7+s
+		local s9=s8+s
+		local sa=s9+s
+		local sb=sa+s
+		local sc=sb+s
+		local sd=sc+s
+		local se=sd+s
+		local sf=se+s
+		
+		-- scaled y position
+		local sy=s*y
+		
+		while stat(1)<0.935 do
+			-- we always recompute the
+			-- scaled x position to
+			-- avoid precision issues
+			-- with adding scaled deltas
+			local sx=s*x
+			
+			-- unroll the pixel computes.
+			-- 16 pixels at a time seems
+			-- to be about as good as it
+			-- gets for unrolling vs
+			-- being too many committed
+			-- cycles per iteration to
+			-- get close to the frame
+			-- budget without going over.
+			m[a]=0x7777.7777+
+				flr(os2d_eval(sx   ,sy)*7)*0x0000.0001+
+				flr(os2d_eval(sx+s ,sy)*7)*0x0000.0010+
+				flr(os2d_eval(sx+s2,sy)*7)*0x0000.0100+
+				flr(os2d_eval(sx+s3,sy)*7)*0x0000.1000+
+				flr(os2d_eval(sx+s4,sy)*7)*0x0001.0000+
+				flr(os2d_eval(sx+s5,sy)*7)*0x0010.0000+
+				flr(os2d_eval(sx+s6,sy)*7)*0x0100.0000+
+				flr(os2d_eval(sx+s7,sy)*7)*0x1000.0000
+			m[a+4]=0x7777.7777+
+				flr(os2d_eval(sx+s8,sy)*7)*0x0000.0001+
+				flr(os2d_eval(sx+s9,sy)*7)*0x0000.0010+
+				flr(os2d_eval(sx+sa,sy)*7)*0x0000.0100+
+				flr(os2d_eval(sx+sb,sy)*7)*0x0000.1000+
+				flr(os2d_eval(sx+sc,sy)*7)*0x0001.0000+
+				flr(os2d_eval(sx+sd,sy)*7)*0x0010.0000+
+				flr(os2d_eval(sx+se,sy)*7)*0x0100.0000+
+				flr(os2d_eval(sx+sf,sy)*7)*0x1000.0000
+				
+			-- next block plzkthx
+			a+=8
+			x+=16
+			
+			-- done?
+			if(a<0) break
+			
+			-- next row?
+			if x==64 then
+				x-=128
+				y+=1
+				sy=s*y
+			end
+		end
+		
+		-- <spock>remember...</spock>
+		best.a=a
+	end
+
+	-- cycle that palette
+	if not _pause then
+		_cyc+=0x.2
+	end
+	
+	_helptimer=max(_helptimer-1,0)
+	if _helptimer==1 then
+		_help=false
+	end
+end
+
+function _draw()
+	-- set cycled screen palette
+	-- (not draw palette, since
+	-- we're just copying memory)
+	local red,pink
+	for i=0,13 do
+		local c=flr((i/2+_cyc)%7+8)
+		pal(i,c,1)
+	end
+	pal(14,0,1)
+	pal(15,7,1)
+
+	-- caching indicator,
+	-- overwritten when cached.
+	rectfill(87,121,127,127,14)
+	print("caching...",88,122,15)
+	
+	-- copy pre-computed noise
+	-- to vram
+	for a,v in pairs(_scales[_scale].m) do
+		poke4(a,v)
+	end
+	
+	if _help then
+		rectfill(25,95,101,119,14)
+		print("⬅️➡️ to change seed",26, 96,15)
+		print("⬆️⬇️ to change zoom",26,102,15)
+		print(" ❎  to cycle color",26,108,15)
+		print(" 🅾️  show this help",26,114,15)
+	end
+	
+	-- debug
+	if false then
+		rectfill(0,0,24,6,14)
+		print(stat(1),1,1,15)
+	end
+end

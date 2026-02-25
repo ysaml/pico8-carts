@@ -1,34 +1,6 @@
-foreach = (function()
-   local p8foreach = foreach
-   return function(table, argument)
-      if type(argument) == 'function' then
-         p8foreach(table, argument)
-      else
-         for element in all(table) do
-            element[argument](element)
-         end
-      end
-   end
-end)()
-function unpack_split(...)
-   return unpack(split(...))
-end
-
 function dist(x1, y1, x2, y2)
    local dx, dy = x2 - x1, y2 - y1
    return sqrt(dx * dx + dy * dy)
-end
-
-function check_col(a, b)
-   return abs(a.x - b.x)
-         + abs(a.y - b.y) <= max(a.sz, b.sz)
-end
-function shallow_copy(t)
-   local t2 = {}
-   for k, v in pairs(t) do
-      t2[k] = v
-   end
-   return t2
 end
 
 function collide_objgroup(obj, group)
@@ -73,13 +45,6 @@ function po(t, x, y, c, bg)
    ?"\#" .. c .. t, x, y, bg
 end
 
-function shuffle_table(tbl)
-   for k = 1, #tbl do
-      local rnd_ind = flr(rndrange(1, k))
-      tbl[k], tbl[rnd_ind] = tbl[rnd_ind], tbl[k]
-   end
-end
-
 function update_camera()
    local ocamx, ocamy = camx, camy
    camx = lerp(roomx - 64, camx, 0.1)
@@ -102,13 +67,6 @@ end
 function rndrange(low, high)
    if (not high) high, low = low, -low
    return rnd(high - low) + low
-end
-function split2d(s)
-   local arr = split(s, "|", false)
-   for k, v in pairs(arr) do
-      arr[k] = split(v)
-   end
-   return arr
 end
 function start_coroutine(fcn, id)
    coroutines[id] = {}
@@ -151,44 +109,6 @@ end
 function stay_in_box(obj, x1, y1, x2, y2)
    obj.x = clamp(obj.x, x1 + obj.w / 2, x2 - obj.w / 2)
    obj.y = clamp(obj.y, y1 + obj.w / 2, y2 - obj.h / 2)
-end
-
-function group(name) return all(objs[name]) end
-
---- utilities ---
-function deep_equals(o1, o2, ignore_mt)
-   -- same object
-   if o1 == o2 then return true end
-
-   local o1Type = type(o1)
-   local o2Type = type(o2)
-   --- different type
-   if o1Type ~= o2Type then return false end
-   --- same type but not table, already compared above
-   if o1Type ~= 'table' then return false end
-
-   -- use metatable method
-   if not ignore_mt then
-      local mt1 = getmetatable(o1)
-      if mt1 and mt1.__eq then
-         --compare using built in method
-         return o1 == o2
-      end
-   end
-
-   -- iterate over o1
-   for key1, value1 in pairs(o1) do
-      local value2 = o2[key1]
-      if value2 == nil or deep_equals(value1, value2, ignore_mt) == false then
-         return false
-      end
-   end
-
-   --- check keys in o2 but missing from o1
-   for key2, _ in pairs(o2) do
-      if o1[key2] == nil then return false end
-   end
-   return true
 end
 
 function all_colors_to(c)

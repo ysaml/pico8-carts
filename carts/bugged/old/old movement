@@ -1,0 +1,207 @@
+-- player
+-- player sprites
+psps = {
+   { 1, 2, 3 },
+   { 5, 6, 7 }
+}
+muzzle = split "64,65,66,67,68,69,70"
+dirx = split "0,-1,1, 0,0, -0.70, 0.70,0.70,-0.70"
+diry = split "0, 0,0,-1,1, -0.70,-0.70,0.70,0.70"
+
+butarr = split "1,2,3,1,4,6,7,4,5,9,8,5,1,2,3,1"
+function ctrlplayer(pl)
+   -- shooting
+   local truespd = pl.acc
+   if pl.muztim < #muzzle then
+      pl.muztim += 0.75
+   end
+
+   pl.tim -= pl.rate
+   if btn(4, pl.num) then
+      truespd *= 0.5
+      if #bullets < 4 and pl.tim < 0 then
+         -- add_ripple(flr(pl.x / 8), flr(pl.y / 8))
+         local b = add_enbullet(pl.x, pl.y - 6, 0.5, 3.5)
+         b.p = pl
+         pl.muztim = 1
+         --add_pbullet(pl.x, pl.y, pl)
+         pl.tim = 1
+      end
+   end
+ -- moving
+ if btn(0, pl.num) then
+   ix -= 1
+  end
+  if btn(1, pl.num) then
+   ix += 1
+  end
+  if btn(2, pl.num) then
+   iy -= 1
+  end
+  if btn(3, pl.num) then
+   iy += 1
+  end
+ 
+  // the important part:
+  if ix * ix + iy * iy > 1 then
+   // movement vector is longer than 1 unit!
+   // normalize it:
+   -- dist = sqrt(ix * ix + iy * iy)
+   ix *= 0.75
+   iy *= 0.75
+  end
+ 
+  // finally, apply the input direction to the player
+ 
+  ix *= pl.spd
+  iy *= pl.spd
+ 
+   if ix != 0 then
+    pl.spd_x += pl.acc * ix
+   end
+ 
+   if iy != 0 then
+    pl.spd_y += pl.acc * iy
+   end
+   
+   pl.x += pl.spd_x
+   pl.y += pl.spd_y
+
+   pl.spd_x *= 0.5
+   pl.spd_y *= 0.5
+end
+
+function clamp_speed(spd, maxspd)
+   return min(abs(spd), maxspd) * sgn(spd)
+end
+
+function clamp_player(pl)
+   local damp = 2
+   if pl.x > 120 then
+      pl.spd_x = -damp
+   elseif pl.x < 0 then
+      pl.spd_x = damp
+   end
+   if pl.y > 116 then
+      pl.spd_y = -damp
+   elseif pl.y < 4 then
+      pl.spd_y = damp
+   else
+      return 0
+   end
+   return damp
+end
+-- add player in the scene
+function add_player(x, y, num)
+   local p = makespr(x, y)
+   p.sz = 4
+   p.p = p
+   p.name = "player"
+   p.num = num
+   p.anim_spd = 0.1
+   p.outline = true
+   p.col = { split " 2, 8, 1", split " 14, 13 ", split "13" }
+   init_player(p)
+   -- firerate
+   function p:update()
+      if p.state == "dead" then return end
+      p.inv -= 0.1
+      ctrlplayer(p)
+      for pp in all(players) do
+         if check_col(p, pp) then
+            p.spd_x += (abs(p.x) - abs(pp.x)) * 0.5
+         end
+      end
+   end
+   function p:anim()
+      local h = p.hp
+      if h > 8 then
+         -- improve
+         h = 3
+      elseif h > 3 then
+         h = 3
+      end
+      local col = rnd(p.col[h])
+      for i = 1, p.hp do
+         local j = i * 3
+         oval(p.x - 2 - j, p.y - 2 - j, p.x + 9 + j, p.y + 9 + j, col)
+      end
+      if p.hp > 0 then
+         -- p.fl.x, p.fl.y = p.x, p.y + 9
+         local x, y = p.x, p.y
+         -- anim(p.fl, 8, 3, 0.5, false)
+         fillp(ˇ)
+         line(x + 4, y, x + 4, y - 128, 13)
+         line(x + 3, y, x + 3, y - 128, 13)
+         fillp()
+         if t % 8 == 0 then
+            add_smoke(x + 4, y + 9, col)
+         end
+         spr(muzzle[flr(p.muztim)], x, y - 10)
+      end
+   end
+   function p:collide(name)
+      if p.inv > 0 then
+         return
+      elseif name != "pickup" then
+         p:take_damage(1)
+      end
+   end
+   function p:take_damage(dmg)
+      if p.inv > 0 or p.state == "dead" or emode == "test" then
+      else
+         freeze = 5
+         shake = 10
+         screenflash = 2
+         p.shake = 50
+         p.flash = 30
+         p.hp -= dmg
+         p.inv = 10
+         local snd = {
+            { 5, 11 },
+            { 5, 11 },
+            { 5, 11 }
+         }
+         play_sfx({ 5, 11 })
+         add_particle(p.x + 4, p.y + 4, 5)
+         add_ripple(p.x, p.y)
+      end
+      if p.hp < 1 and p.state == "alive" then
+         p.state = "dead"
+         play_sfx({ 8, 9, 12 })
+         add_particle(p.x + 4, p.y + 4, 5)
+         add_ripple(p.x, p.y)
+         del(players, p)
+         if #players == 0 then
+            _drw = draw_over
+            _upd = update_over
+         end
+      end
+   end
+   add(players, p)
+   -- add shadows
+end
+
+function init_player(p)
+   p.hp = 3
+   p.bmb = 2
+   p.sp = psps[p.num + 1][2]
+   -- p.spd = 0.1
+   -- p.maxspd = 1
+   p.acc = 1
+   p.dir = 0
+   p.spd_x = 0
+   p.spd_y = 0
+   p.shake = 0
+   p.fr = { p.sp }
+   p.rate = 0.2
+   -- player 0
+   p.inv = 0
+   p.tim = 1
+   p.score = 0
+   p.anim_spd = 0
+   -- muzzle animation
+   p.muztim = 1
+   -- player flame
+   p.state = "alive"
+end

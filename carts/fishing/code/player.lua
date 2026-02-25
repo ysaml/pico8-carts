@@ -1,31 +1,20 @@
 psps, muzzle, butarr, dirx, diry = split "8,17,13,29,26,23,5", split "64,65,66,67,68,69", split "1,2,3,1,4,6,7,4,5,9,8,5,1,2,3,1", split "0,-1,1, 0,0, -0.65, 0.65,0.65,-0.65", split "0, 0,0,-1,1, -0.65,-0.65,0.65,0.65"
 
 function create_pl(x, y)
-    local p = {
-        ingr = {},
-        ingr_nam = {},
-        inv = 0,
-        hp = 3,
-        hpmax = 4,
-        x = x or 64,
-        y = y or 64,
-        vx = 0,
-        vy = 0,
-        dsh = 0,
-        acc = 0.15,
-        w = 4,
-        h = 4,
-        throwforce=0,
-        lastdir,
-        name = "pl",
-        state = "idle",
-        faceleft = true,
-        animt = 0,
-        draw = draw_self, --draw_pl,
-        update = update_pl,
-        regs = { objs.to_update, objs.to_draw[2] }
-    }
-
+    local p = create_obj(x or 64, y or 64)
+    p.ingr = {}
+    p.ingr_nam = {}
+    p.inv = 0
+    p.hp = 3
+    p.hpmax = 4
+    p.dsh = 0
+    p.acc = 0.15
+    p.throwforce = 0
+    p.name = "pl"
+    p.state = "idle"
+    p.faceleft = true
+    p.update = update_pl
+    p.regs = { objs.to_update, objs.to_draw[2] }
     register_to_regs(p)
     return p
 end

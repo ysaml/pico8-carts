@@ -1,0 +1,991 @@
+/**********************************************************************************************
+@author      	Gelyn Sebetero
+@date      	    23 Nov 2022
+@description:   Create records on Virtual Machine based on 
+Server Allocation and blueprint configuration
+Revision(s):    Gelyn Sebetero,	07-Dec-22,	added getCyberArkType, createVIPVM, 
+processTrailerVMs, createTrailerVM, getOrderProducts
+and HardwareData for VM creation changes
+Gelyn Sebetero,	20-Dec-22,	added express server allocation 
+checking in method processTrailerVMs
+Miles Bacolod,  03-May-23, updated the logic for createVirtualMachineRecords function, VMs('VMR''VRDS' 'VRS''VSMB''VRD') that originated from DC2 will end at even-ending numbers 
+Miles Bacolod,  12-July-23, updated the logic for createVirtualMachineRecords function, zone logic of Bluewave to be configured as zone 2 instead of zone 3
+Miles Bacolod,  20-Oct-23, updated the logic for getOrderProducts function, added a checker if the product has a product code, and if it has no product code, it will skip the checking.
+**********************************************************************************************/
+public class ServerAllocationTriggerHelper {
+    
+   //constants
+   public static final Integer HOSTED_VM_LIMIT = 3;
+   public static final Integer HOSTED_VM_CPU = 2;
+   public static final Integer HOSTED_VM_RAM = 4;
+   public static final Integer HOSTED_VM_HDD = 18;
+   public static final Integer COUNTER_START_2 = 2;
+   public static final Integer COUNTER_START_4 = 4;
+   public static final Integer NUM_0 = 0;
+   public static final Integer NUM_1 = 1;
+   public static final Integer NUM_2 = 2;
+   public static final Integer NUM_3 = 3;
+   public static final Integer NUM_6 = 6;
+   public static final Integer NUM_8 = 8;
+   public static final Integer NUM_64 = 64;
+   public static final Integer NUM_160 = 160;    
+   
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to get blueprint data
+* @param blueprintId - Set of Id - blueprint Id
+* @return Map<String, Blueprint__c> - Blueprint Map
+*/
+   public static Map<String, Blueprint__c> getBlueprintData(Set<Id> blueprintId){
+       
+       Set<Id>bpCalcId = new Set<Id>(); 
+       Map<String, Blueprint__c> blueprintMap = new Map<String, Blueprint__c>();
+       
+       for(Blueprint__c bp : [SELECT Id, Name, Blueprint_Calculator__c, Data_Center_Code__c, 
+                              Project_Tracker__r.Version__c, Project_Tracker__r.Order__c, 
+                              Project_Tracker__c, Project_Tracker__r.BackroomRedundancy__c, Project_Tracker__r.EnterpriseId__c, 
+                              Project_Tracker__r.Backroom1__c, Project_Tracker__r.Backroom2__c, Project_Tracker__r.MMPoolCalculatorId__c,
+                              //Project_Tracker__r.isComitFS__c, Project_Tracker__r.isVR__c,
+                              Client_Hosted_Backroom_IP_Network__c, Client_Mgmt_NAT_IP_Network__c, 
+                              Client_Media_NAT_IP_Network__c, Blueprint_Calculator__r.Zones__c 
+                              FROM Blueprint__c
+                              WHERE Id IN:blueprintId]){
+                                  
+                                  blueprintMap.put(bp.Id, bp);
+                              }
+       return blueprintMap;
+   }    
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to get blueprint calculator hardware data
+* @param blueprintCalcId - Set of Id - blueprint calculator Id
+* @return Map<String, List<Blueprint_Calculator_Hardware__c>> - Map of String and Bluepint Calculator Hardware list
+*/    
+   public static Map<String, List<Blueprint_Calculator_Hardware__c>> getBlueprintCalculatorHardwareData(Set<Id> blueprintCalcId){
+       
+       Map<String, List<Blueprint_Calculator_Hardware__c>> bchMap = new Map<String, List<Blueprint_Calculator_Hardware__c>>(); 
+       
+       for(Blueprint_Calculator_Hardware__c bch : [SELECT Id, Name, Blueprint_Calculator__c, Create_VIP__c, 
+                                                   Server_Type__c, CyberArk_Type__c, Code__c, 
+                                                   Data_Center_1__c, Data_Center_2__c, 
+                                                   Data_Center_1_CPU__c, Data_Center_2_CPU__c, 
+                                                   Data_Center_1_RAM_GB__c, Data_Center_2_RAM_GB__c, 
+                                                   Data_Center_1_HDD_GB__c, Data_Center_2_HDD_GB__c,
+                                                   DC1HostAllocation__c, DC2HostAllocation__c, Media_NAT__c
+                                                   FROM Blueprint_Calculator_Hardware__c
+                                                   WHERE Blueprint_Calculator__c IN: blueprintCalcId
+                                                   ORDER BY Order__c ASC])
+       {                             
+           if(!bchMap.containsKey(bch.Blueprint_Calculator__c)){
+               bchMap.put(bch.Blueprint_Calculator__c, new List<Blueprint_Calculator_Hardware__c>());              
+           }                
+           bchMap.get(bch.Blueprint_Calculator__c).add(bch);
+       } 
+       
+       return bchMap;
+   }         
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to get cyberark type from meta data
+* @param hwCode - List of String - hardware code
+* @param versionNum - String to get hardware version number
+* @return Map<String, String> - cyberark map
+*/
+   public static Map<String, String> getCyberArkType(List<String> hwCode){
+       
+       Map<String, String> caTypeMap = new Map<String, String>();
+       
+       for(CyberArk_Type__mdt caType : [SELECT Code__c, CyberArk_Type__c, Version__c FROM CyberArk_Type__mdt 
+                                        WHERE Code__c IN: hwCode])
+       {   
+           caTypeMap.put(caType.Code__c, caType.CyberArk_Type__c);  
+       }
+       return caTypeMap;
+   }    
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to get order products 
+* @param ptOrderId - String Project Tracker Order Id value 
+* @return Map<String, Boolean> - Map of String and Boolean order products map
+* Modification Log   :
+* MS Simplus Miles - added ordItem.Product2.ProductCode checker if it is null and skip processing if it is null.
+*/    
+   public static Map<String, Boolean> getOrderProducts(String ptOrderId){
+       
+       Map<String, Boolean> orderProdMap = new Map<String, Boolean>(); 
+       for(OrderItem ordItem : [SELECT Id, OrderItemNumber, ProductCode__c, 
+                                Product2.Id, Product2.Name, Product2.ProductCode 
+                                FROM OrderItem 
+                                WHERE OrderId =: ptOrderId])
+       {  
+           if(String.isNotBlank(ordItem.Product2.ProductCode)) {
+               Boolean isVFCExists = ordItem.Product2.ProductCode.contains('VFC');
+               Boolean isCFSExists = ordItem.Product2.ProductCode.contains('CFS');
+               Boolean isCASExists = ordItem.Product2.ProductCode.contains('CAS');
+               Boolean isVFCCFSExists = isVFCExists || isCFSExists || isCASExists ? true : false; 
+               orderProdMap.put(ordItem.Product2.ProductCode, isVFCCFSExists);
+           } else {
+               System.debug('Skipping Product Code, no code found');
+           }
+           
+       }
+       return orderProdMap;
+   }        
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Main process for virtual machine
+* @param newList - List of Server Allocation 
+*/    
+   public static void processVirtualMachineRecords(List<Server_Allocation__c> newList){
+       
+       Set<Id> serverAllocId = new Set<Id>();
+       Boolean isServerAllocExpress;
+       Set<Id> blueprintId = new Set<Id>(); 
+       Set<Id> blueprintCalcId = new Set<Id>(); 
+       String ptOrderId; 
+       Set<String> ptIdList = new Set<String>();
+       
+       
+       for(Server_Allocation__c serverAlloc: newList){
+           
+           serverAllocId.add(serverAlloc.Id);
+           isServerAllocExpress = serverAlloc.isExpress__c;
+           blueprintId.add(serverAlloc.Blueprint__c);
+           
+       }
+       
+       Map<String, Blueprint__c> blueprintMap = getBlueprintData(blueprintId);
+       
+       for(String bp : blueprintMap.keySet()){
+           Id bpCalcId = blueprintMap.get(bp).Blueprint_Calculator__c;
+           ptOrderId = blueprintMap.get(bp).Project_Tracker__r.Order__c;
+           // add a checker if it uses a template for MM Pooling
+           if(blueprintMap.get(bp).Project_Tracker__r.MMPoolCalculatorId__c != null) {
+               blueprintCalcId.add(blueprintMap.get(bp).Project_Tracker__r.MMPoolCalculatorId__c);
+               System.debug(blueprintMap.get(bp).Project_Tracker__r.MMPoolCalculatorId__c);
+           }
+           blueprintCalcId.add(bpCalcId);
+           ptIdList.add(blueprintMap.get(bp).Project_Tracker__c);
+       }
+       
+       //VFC CFS 
+       Map<String, Boolean> orderProductMap = getOrderProducts(ptOrderId); 
+       
+       Map<String, List<Blueprint_Calculator_Hardware__c>> bchMap = getBlueprintCalculatorHardwareData(blueprintCalcId);
+       List<String> bchCodeList = new List<String>(); 
+       
+       for(String bchRec : bchMap.keySet()){
+           List<Blueprint_Calculator_Hardware__c> bch = bchMap.get(bchRec);
+           
+           for(Blueprint_Calculator_Hardware__c bchLoop : bch){
+               bchCodeList.add(bchLoop.Code__c);
+           } 
+       }
+       Map<String, String> cyberArkTypeMap = getCyberArkType(bchCodeList); 
+       System.debug('bchMap==>'+bchMap);
+       System.debug('serverAllocId==>'+serverAllocId);
+       System.debug('blueprintId==>'+blueprintId);
+       System.debug('newList==>'+newList);
+       
+       //Map<Id, Project_Tracker__c> ptMap = new Map<Id, Project_Tracker__c>();
+       List<Agility_Configuration__c> agi = [SELECT Id, Name, StartingIP__c, BackRoom2Check__c, Region__c, Region__r.Project_Tracker__c 
+                                             FROM Agility_Configuration__c WHERE Region__r.Project_Tracker__c IN: ptIdList];
+       
+       createVirtualMachineRecords(bchMap, blueprintMap, serverAllocId, blueprintId, newList, isServerAllocExpress, cyberArkTypeMap, orderProductMap, agi); 
+   } 
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to get split and restructure IP Values
+* @param ipVal - String IP Values to be split
+* @param counter - Integer counter value for concat
+* @return String setIPVal - String return of completed IP Value
+*/       
+   public static String setIPVal(String ipVal, Integer counter){
+       
+       String rtnIPVal = '';
+       if(ipVal != NUll){
+           ipVal = ipVal.substringBefore('/'); 
+           List<String> ipOctets = ipVal.split('\\.');
+           rtnIPVal = ipOctets[NUM_0] + '.' + ipOctets[NUM_1] + '.' + ipOctets[NUM_2] + '.' + String.valueOf(Integer.valueOf(ipOctets[NUM_3]) + counter); 
+       }
+       return rtnIPVal;
+   }    
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to create Virtual Machine records
+* @param bchMap - Map of String and List of Blueprint Calculator Hardware object
+* @param blueprintMap - Map of String and List of Blueprint object
+* @param serverAllocId - Set of Server Allocation Id
+* @param blueprintId - Set of Blueprint Id
+* @param isServerAllocExpress - Boolean to check for express
+* @param cyberArkTypeMap - Map of String - CyberArkType from metadata
+* @param orderProductMap - Map of String an Boolean for vfc and comitFS order products
+* @param serverAllocationList - List of Server Allocation 
+* Modification Log   :
+* MS Simplus Miles - zone logic of Bluewave to be configured as zone 2 instead of zone 3
+*/       
+   public static void createVirtualMachineRecords(Map<String, List<Blueprint_Calculator_Hardware__c>> bchMap, 
+                                                  Map<String, Blueprint__c> blueprintMap, Set<Id> serverAllocId, Set<Id> blueprintId, 
+                                                  List<Server_Allocation__c> serverAllocationList, Boolean isServerAllocExpress, 
+                                                  Map<String, String> cyberArkTypeMap, Map<String, Boolean> orderProductMap, 
+                                                  List<Agility_Configuration__c> agi)
+   {
+       
+       List<Agility_Configuration__c> agiListToUpdate = new List<Agility_Configuration__c>();
+       List<Virtual_Machine__c> vmToInsert = new List<Virtual_Machine__c>();    
+       String clientHostedBackroomIP;
+       String clientMgmtNAT;
+       String clientMediaNAT;  
+       
+       Boolean hasMMPoolTemplate = false;
+       String mmPoolId = '';
+       List<Blueprint_Calculator_Hardware__c> mmPoolBch;
+       
+       for(Server_Allocation__c serverAlloc: serverAllocationList){
+           Blueprint__c bpData = blueprintMap.get(serverAlloc.Blueprint__c);
+           List<Blueprint_Calculator_Hardware__c> bchData = new List<Blueprint_Calculator_Hardware__c>();
+           // add the mm pooling calculator hardwares first
+           // 54245
+           if(bpData.Project_Tracker__r.MMPoolCalculatorId__c != null) {
+               hasMMPoolTemplate = true;
+               mmPoolBch = bchMap.get(bpData.Project_Tracker__r.MMPoolCalculatorId__c); // added for 55069
+               mmPoolId = bpData.Project_Tracker__r.MMPoolCalculatorId__c;
+               bchData.addAll(mmPoolBch);  
+           }
+           bchData.addAll(bchMap.get(bpData.Blueprint_Calculator__c));
+           
+           String dataCenter = '';
+           //Check if DC1 or DC2
+           if(bpData.Data_Center_Code__c == bpData.Project_Tracker__r.Backroom1__c){
+               dataCenter = 'DC1';
+           }else{
+               dataCenter = 'DC2';
+           }
+           
+
+           
+           
+           clientHostedBackroomIP = bpData.Client_Hosted_Backroom_IP_Network__c;
+           clientMgmtNAT = bpData.Client_Mgmt_NAT_IP_Network__c;
+           clientMediaNAT = bpData.Client_Media_NAT_IP_Network__c;
+           
+           //create hosted VMs
+           List<Virtual_Machine__c> newHostedVM = createHostedVM(serverAlloc.Id, bpData, isServerAllocExpress, dataCenter); //added datacenter 
+           vmToInsert.addAll(newHostedVM);
+           
+           //create detail VMs
+           Boolean masterExists = false; //this is for httpsVIP VM 
+           Integer counter = isServerAllocExpress == true ? COUNTER_START_2 : COUNTER_START_4;
+           String zoneVal; 
+           String brRedundancy = bpData.Project_Tracker__r.BackroomRedundancy__c;
+           
+           Integer zoneCCMAndVM = dataCenter == 'DC1' ? NUM_1 : NUM_2;
+           Integer zoneMM = dataCenter == 'DC1' ? NUM_1 : NUM_2;
+           Integer zoneInterval = NUM_2;
+           Decimal zone = bpData.Blueprint_Calculator__r.Zones__c;
+           Decimal vmPerZone = NUM_0; 
+           Integer vmCountKM = NUM_1; 
+           Integer vmCountKW = NUM_1;
+           Integer vmCount = dataCenter == 'DC1' ? NUM_1 : NUM_2;
+           
+           //check VFC & comitFS order products 
+           Boolean vfcExists;
+           Boolean comitFSExists;
+           Boolean casExists;
+           for(String prod : orderProductMap.keySet()){
+               if(prod.contains('VFC')){ 
+                   Boolean checkKeyVFC = orderProductMap.get(prod);
+                   vfcExists = checkKeyVFC; 
+               }
+               if(prod.contains('CFS')){
+                   Boolean checkKeyCFS = orderProductMap.get(prod);
+                   comitFSExists = checkKeyCFS; 
+               } 
+               if(prod.contains('CAS')){
+                   Boolean checkKeyCAS = orderProductMap.get(prod);
+                   casExists = checkKeyCAS; 
+               } 
+           } 
+           
+           /*  //check vr and cfs when express
+String isCFSVal = bpData.Project_Tracker__r.isComitFS__c;
+String isVRVal = bpData.Project_Tracker__r.isVR__c; 
+
+if(isServerAllocExpress == true && isVRVal == 'No'){
+vfcExists = false;
+}
+
+if(isServerAllocExpress == true && isCFSVal == 'No'){
+comitFSExists = false;
+}     */       
+           
+           Set<Integer> ccmZoneSet = new Set<Integer>();
+           Map<String, Integer> mapCodeToCounter = new Map<String, Integer>();
+           for(Blueprint_Calculator_Hardware__c bchRecord : bchData){
+             String vmBackroom = ''; // addedd for 55069
+               if (mmPoolBch.contains(bchRecord)) {
+                  vmBackroom = dataCenter == 'DC1'? 'P1' : 'P2';
+               }
+               HardwareData hwData = new HardwareData(bchRecord, dataCenter == 'DC2' && brRedundancy == 'Active/Passive'); 
+               hwData.cyberArkType = cyberArkTypeMap.get(bchRecord.Code__c) != null ? cyberArkTypeMap.get(bchRecord.Code__c) : ''; 
+               Boolean hasMediaNAT = true; 
+               
+               if(bchRecord.Code__c == 'K8M'){
+                   masterExists = true; 
+               } 
+               
+               if(bchRecord.Code__c == 'SBC' || bchRecord.Code__c == 'ION' || 
+                  bchRecord.Code__c == 'K8M' || bchRecord.Code__c == 'IONVIP' ||
+                  bchRecord.Code__c == 'CFSVIP' || bchRecord.Code__c == 'CFS2'){
+                      hasMediaNAT = false; 
+                  } 
+               
+               String VMName = bchRecord.Name.replace(' CCM', '') + ' VIP';  
+               String hostName = '';
+               String hostNameVIP = '';
+               
+               //CCM AND BW VM
+               Integer bwCounter = NUM_1; 
+               
+               if(hwData.Code == 'CCM' || hwData.Code == 'BW'){
+                   Integer numberOfVIP = hwData.numOfHardware/NUM_2;
+                   Integer counterVIPCreated = 0;
+                   Integer currentZone = zoneCCMAndVM;
+                   
+                   for(Integer a = NUM_1; a <= hwData.numOfHardware; a++){ 
+                       Integer remainder = math.mod(a, NUM_2);
+                       
+                       //CCM AND BW VIP VMs
+                       if(hwData.createVIP && remainder == NUM_1 && numberOfVIP > counterVIPCreated){ 
+                           if(isServerAllocExpress && hwData.Code == 'BW' ) {
+                               zoneVal = '-Z2-'; 
+                           } else {
+                               zoneVal = '-Z' + zoneCCMAndVM + '-'; 
+                           }
+                           hostName = bpData.Project_Tracker__r.EnterpriseId__c + (vmBackroom!=''?'-'+vmBackroom:'') + zoneVal + bchRecord.Code__c;
+                           hostNameVIP = hostName + '-VIP';
+                           hasMediaNAT = hwData.mediaNAT; 
+                           Virtual_Machine__c newCCMBWVIPVMs = createVIPVM(serverAlloc.Id, bpData, counter, VMName, hasMediaNAT, hostNameVIP);                         
+                           newCCMBWVIPVMs.CyberArk_Type__c = hwData.cyberArkType;
+                           vmToInsert.add(newCCMBWVIPVMs);
+                           counter++; 
+                           currentZone = zoneCCMAndVM;
+                           zoneCCMAndVM = zoneCCMAndVM + zoneInterval;
+                           bwCounter = NUM_1;
+                           counterVIPCreated++;
+                       }else if(remainder == NUM_1 && numberOfVIP == counterVIPCreated){
+                           bwCounter = NUM_1;
+                           if(isServerAllocExpress && hwData.Code == 'BW' ) {
+                               zoneVal = '-Z2-'; 
+                           } else {
+                               zoneVal = '-Z' + zoneCCMAndVM + '-';
+                           }
+                           currentZone = zoneCCMAndVM;
+                           zoneCCMAndVM = zoneCCMAndVM + zoneInterval;
+                       }
+                       if(hwData.Code == 'CCM'){ 
+                           ccmZoneSet.add(zoneCCMAndVM);
+                       }
+                       
+                       //CCM AND BW VMs                          
+                       Integer loopCtr = bchRecord.Code__c == 'CCM' ? bwCounter : a;
+                       //line 275 - 381  controll the naming convention of BW addded by PJ for Case 00054151
+                       if(hwData.Code == 'BW') {
+                           if(loopCtr > 2 && math.mod(loopCtr,2) != 0){
+                               loopCtr = 1;
+                           }else if(loopCtr > 2 && math.mod(loopCtr,2) == 0){
+                               loopCtr = 2;
+                           }        
+                       }
+                       
+                       String hostVal = getVMDCHostAllocation(hwData.dcHostAllocation, a);
+        
+                       Virtual_Machine__c newVM = createVM(hwData, serverAlloc.Id, bpData, (vmBackroom!=''?'-'+vmBackroom:'')+ zoneVal, counter, loopCtr, null, hostVal);
+                       
+                       newVM.Zone__c = currentZone;
+                       vmToInsert.add(newVM); 
+                       counter++;
+                       bwCounter++;
+                       
+                   }
+               }
+               else if(hwData.Code == 'VMR' || hwData.Code == 'VRDS' || hwData.Code == 'VRS' || 
+                       hwData.Code == 'VSMB' || hwData.Code == 'VRD'){ 
+                           if(vfcExists == true){
+                               if(hwData.createVIP){    
+                                   hasMediaNAT = hwData.mediaNAT;
+                                   Virtual_Machine__c newVMVIP = createVIPVM(serverAlloc.Id, bpData, counter, VMName, hasMediaNAT, hostNameVIP);                         
+                                   newVMVIP.CyberArk_Type__c = hwData.cyberArkType;
+                                   vmToInsert.add(newVMVIP);
+                                   counter++;
+                               } 
+                               //Create other/detail/looping VMs 
+                               String code = hwData.code != null ? hwData.code : hwData.name;
+                               
+                               vmCount = dataCenter == 'DC1' ? NUM_1 : NUM_2;
+                               vmCount = mapCodeToCounter != null && mapCodeToCounter.get(code) != null ? mapCodeToCounter.get(code) : vmCount;
+                               
+                               for(Integer i = NUM_1; i <= hwData.numOfHardware; i++){ 
+                                   
+                                   zoneVal = '-';
+                                   
+                                   mapCodeToCounter.put(hwData.code, vmCount);
+                                   
+                                   String hostVal = getVMDCHostAllocation(hwData.dcHostAllocation, i); 
+                          
+                                   Virtual_Machine__c newVM = createVM(hwData, serverAlloc.Id, bpData,(vmBackroom!=''?'-'+vmBackroom:'')+  zoneVal, counter, vmCount, mapCodeToCounter, hostVal);
+                                   vmToInsert.add(newVM);
+                                   
+                                   mapCodeToCounter.put(code, vmCount);
+                                   counter = hwData.numOfHardware == 1 ? counter + 2 : counter;
+                                   
+                                   counter++; 
+                                   system.debug('createVM::Code::' + code + ' - Counter::' + mapCodeToCounter.get(code));
+                               } 
+                           } 
+                       }
+               else if(hwData.Code == 'CFSVIP' || hwData.Code == 'CFS' || hwData.Code == 'CFS2'){  
+                   if(comitFSExists == true || casExists == true){
+                       if(hwData.createVIP){    
+                           hasMediaNAT = hwData.mediaNAT;
+                           Virtual_Machine__c newVMVIP = createVIPVM(serverAlloc.Id, bpData, counter, VMName, hasMediaNAT, hostNameVIP);                         
+                           newVMVIP.CyberArk_Type__c = hwData.cyberArkType;
+                           vmToInsert.add(newVMVIP);
+                           counter++;
+                       } 
+                       //Create other/detail/looping VMs 
+                       
+                       for(Integer i = NUM_1; i <= hwData.numOfHardware; i++){ 
+                           zoneVal = '-';   
+                           
+                           String hostVal = getVMDCHostAllocation(hwData.dcHostAllocation, i);
+                  
+                           Virtual_Machine__c newVM = createVM(hwData, serverAlloc.Id, bpData, (vmBackroom!=''?'-'+vmBackroom:'')+ zoneVal, counter, i, null, hostVal);
+                           vmToInsert.add(newVM);
+                           counter++; 
+                       }  
+                   } 
+               }                
+               else if(hwData.Code == 'MM'){
+                   //create VIP VMs
+                   if(hwData.createVIP){    
+                       hasMediaNAT = hwData.mediaNAT;
+                       Virtual_Machine__c newVMVIP = createVIPVM(serverAlloc.Id, bpData, counter, VMName, hasMediaNAT, hostNameVIP);                         
+                       newVMVIP.CyberArk_Type__c = hwData.cyberArkType;
+                       vmToInsert.add(newVMVIP);
+                       counter++;
+                   }
+                   
+                   Integer ccmZoneCtr = ccmZoneSet.size();
+                   if (ccmZoneCtr == 0) {
+                       vmPerZone = 0;
+                   } else {
+                      vmPerZone = hwData.numOfHardware/ccmZoneCtr; ///zone;                        
+                   }
+                   vmPerZone = vmPerZone.round(System.RoundingMode.HALF_UP);
+                   Integer currentZone = zoneMM;
+                   //Create other/detail/looping VMs 
+                   for(Integer i = NUM_1; i <= hwData.numOfHardware; i++){ 
+                       Integer remainder = math.mod(i, Integer.valueOf(vmPerZone));
+                       
+                       if(remainder == NUM_1){
+                           zoneVal = '-Z' + zoneMM + '-'; 
+                           currentZone = zoneMM;
+                           zoneMM = zoneMM + zoneInterval;
+                       }
+                       
+                       Integer countVal = NUM_0;
+                       
+                       String hostVal = getVMDCHostAllocation(hwData.dcHostAllocation, i);
+                       
+                       Virtual_Machine__c newVM = createVM(hwData, serverAlloc.Id, bpData, (vmBackroom!=''?'-'+vmBackroom:'')+ zoneVal, counter, i, null, hostVal);
+                       newVM.Zone__c = currentZone;
+       
+                       System.debug('Hostval=>' + hostVal);
+                       vmToInsert.add(newVM);
+                       counter++;
+                   } 
+               }
+               else{
+                   //create VIP VMs
+                   if(hwData.createVIP){    
+                       hasMediaNAT = hwData.mediaNAT;
+                       Virtual_Machine__c newVMVIP = createVIPVM(serverAlloc.Id, bpData, counter, VMName, hasMediaNAT, hostNameVIP);                         
+                       newVMVIP.CyberArk_Type__c = hwData.cyberArkType;
+                       vmToInsert.add(newVMVIP);
+                       counter++;
+                   }
+                   
+                   String code = hwData.code != null ? hwData.code : hwData.name;
+                   
+                   //Create other/detail/looping VMs 
+                   vmCount = dataCenter == 'DC1' ? NUM_1 : NUM_2;
+                   vmCount = mapCodeToCounter != null && mapCodeToCounter.get(code) != null ? mapCodeToCounter.get(code) : vmCount;
+                   String startIP = '';
+                   for(Integer i = NUM_1; i <= hwData.numOfHardware; i++){ 
+                       
+                       zoneVal = '-';
+                       //Integer countVal = NUM_0;
+                       //countVal = mapCodeToCounter != null && mapCodeToCounter.get(hwData.code) != null ? mapCodeToCounter.get(hwData.code) : vmCount;
+                       mapCodeToCounter.put(hwData.code, vmCount);
+                       
+                       String hostVal = getVMDCHostAllocation(hwData.dcHostAllocation, i); 
+          
+                       Virtual_Machine__c newVM = createVM(hwData, serverAlloc.Id, bpData,(vmBackroom!=''?'-'+vmBackroom:'')+ zoneVal, counter, vmCount, mapCodeToCounter, hostVal);
+                       vmToInsert.add(newVM);
+                       startIP = hwData.Code == 'K8M' && (vmCount == NUM_1 || vmCount == NUM_2) ? newVM.Client_IP_Native__c : startIP; 
+                       counter++; 
+                       vmCountKM = hwData.Code == 'K8M' ? vmCountKM + zoneInterval : NUM_1;
+                       vmCountKW = hwData.Code == 'K8W' ? vmCountKW + zoneInterval : NUM_1;  
+                       vmCount += zoneInterval;
+                       mapCodeToCounter.put(code, vmCount);
+                       counter = hwData.Code == 'K8M' && hwData.numOfHardware == 1 ? counter + 2 : counter;
+                       
+                       system.debug('createVM::Code::' + code + ' - Counter::' + mapCodeToCounter.get(code));
+                   } 
+                   
+                   if(hwData.code == 'K8M'){
+                       
+                       for(Agility_Configuration__c agiToUpdate : agi){
+                           
+                           if(bpData.Project_Tracker__c == agiToUpdate.Region__r.Project_Tracker__c){
+                               if((agiToUpdate.BackRoom2Check__c == false && dataCenter == 'DC1') || 
+                                  (agiToUpdate.BackRoom2Check__c == true && dataCenter == 'DC2')){
+                                      agiToUpdate.StartingIP__c = startIP;
+                                      agiListToUpdate.add(agiToUpdate);
+                                  }
+                           } 
+                       } 
+                   } 
+               } 
+           }   
+           
+           //create defaut trailer VMs
+           List<Virtual_Machine__c> newTrailerVM = processTrailerVMs(serverAlloc.Id, bpData, counter, masterExists, isServerAllocExpress); 
+           vmToInsert.addAll(newTrailerVM);
+           counter++;
+       } 
+       
+       if(vmToInsert <> null && vmToInsert.size() > 0){
+           Decimal counter = 0;
+           Id currentServerAllocationID;
+           
+           List<Blueprint_Calculator__c> mmPoolCal = [SELECT MM_Pool_Size__c FROM Blueprint_Calculator__c WHERE Id=:mmPoolId];
+           for(Virtual_Machine__c vm : vmToInsert){
+               if(hasMMPoolTemplate && !String.isBlank(vm.host__c) && mmPoolCal.size() > 0) {
+                 if(!vm.Server_Type__c.contains('MM Pool')) {
+                    vm.host__c =  (Integer.valueOf(mmPoolCal[0].MM_Pool_Size__c) + Integer.valueOf(vm.host__c)) +'';
+                 }
+               }
+               if(vm.Server_Allocation__c != currentServerAllocationID){
+                   currentServerAllocationID = vm.Server_Allocation__c;
+                   counter = 0;
+               }
+               counter++;
+               vm.Order__c = counter;
+           }
+           
+           insert vmToInsert;
+       } 
+       
+       if(agiListToUpdate <> null && agiListToUpdate.size() > 0){
+           update agiListToUpdate;   
+       } 
+   } 
+   
+   /**
+* @author Gelyn Sebetero
+* @desc to process VM DC Host Allocation
+* @param hwDCHostAllocation - String dcHostAllocation value
+* @param vmCnt - Integer to get the current vm count 
+* @return String getVMDCHostAllocation - Host__c in VM value
+*/            
+   public static String getVMDCHostAllocation(String hwDCHostAllocation, Integer vmCnt){
+       
+       String hostVal = '';
+       Integer hostCnt = vmCnt - 1; 
+       if(hwDCHostAllocation <> null && hwDCHostAllocation.contains(',')){ 
+           
+           List<String> dcHostAllocationList = hwDCHostAllocation.split(',');
+           
+           if(dcHostAllocationList.size() > 0 && dcHostAllocationList.size() >= vmCnt){
+               if(dcHostAllocationList[hostCnt] != null){
+                   hostVal = dcHostAllocationList[hostCnt];
+               }
+           } 
+       }else if(hwDCHostAllocation <> null && !hwDCHostAllocation.contains(',') && vmCnt == 1){  
+           hostVal = hwDCHostAllocation; 
+       }else if(hwDCHostAllocation <> null && !hwDCHostAllocation.contains(',') && vmCnt > 1){
+           hostVal = '';
+       }
+       
+       return hostVal;
+       
+   }
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to create Hosted Virtual Machine records 
+* @param bpData - Blueprint object
+* @param serverAllocId - Set of Server Allocation Id 
+* @param isServerAllocExpress - Boolean to check for express
+* @return List<Virtual_Machine__c> - List of Hosted VMs to be created prior to other VMs
+*/       
+   public static List<Virtual_Machine__c> createHostedVM(String serverAllocId, Blueprint__c bpData, Boolean isServerAllocExpress, String dataCenter){
+       
+       List<Virtual_Machine__c> newHostedVM = new List<Virtual_Machine__c>();  
+       
+       Integer counter = NUM_1;
+       Integer loopCnt = NUM_0;  
+       
+       if(isServerAllocExpress == true){
+           String clientHosted = setIPVal(bpData.Client_Hosted_Backroom_IP_Network__c, counter); 
+           String clientMgmt = setIPVal(bpData.Client_Mgmt_NAT_IP_Network__c, counter);  
+           String clientMedia = setIPVal(bpData.Client_Media_NAT_IP_Network__c, counter);
+           
+           Virtual_Machine__c expressHostedVM = new Virtual_Machine__c(); 
+           
+           expressHostedVM.Name = 'Hosted LAN Firewall VIP';
+           expressHostedVM.Description__c = 'Hosted LAN Firewall VIP';
+           expressHostedVM.Server_Allocation__c = String.valueOf(serverAllocId);
+           expressHostedVM.Client_IP_Native__c = clientHosted;
+           expressHostedVM.Client_Mgmt_NAT__c = clientMgmt;
+           expressHostedVM.Client_Media_NAT__c = clientMedia; 
+           expressHostedVM.Server_Type__c = '';
+           expressHostedVM.Media_NAT__c = 'Yes'; 
+           expressHostedVM.IPC_Hostname__c = '';
+           expressHostedVM.Beeks_Hostname__c = '';
+           expressHostedVM.Domain__c = '';
+           expressHostedVM.CPU__c = HOSTED_VM_CPU;
+           expressHostedVM.RAM__c = HOSTED_VM_RAM;
+           expressHostedVM.HDD__c = HOSTED_VM_HDD;
+           expressHostedVM.Server__c = 1;   
+           expressHostedVM.CyberArk_Type__c = '';
+           expressHostedVM.Loaded__c = 'Add';
+           newHostedVM.add(expressHostedVM); 
+       }
+       else{
+           
+           for(Integer i = NUM_1; i<=HOSTED_VM_LIMIT; i++){ 
+               String clientHosted = setIPVal(bpData.Client_Hosted_Backroom_IP_Network__c, counter); 
+               String clientMgmt = setIPVal(bpData.Client_Mgmt_NAT_IP_Network__c, counter); 
+               String clientMedia = setIPVal(bpData.Client_Media_NAT_IP_Network__c, counter);
+               
+               loopCnt = i > NUM_1 ? loopCnt + NUM_1 : NUM_0;
+               
+               Virtual_Machine__c hostedVM = new Virtual_Machine__c(); 
+               
+               // added for 55069
+                String IPCHostName = bpData.Project_Tracker__r.EnterpriseId__c + (dataCenter == 'DC1'? '-P1' : '-P2') + '-FW' + String.valueOf(loopCnt); 
+               hostedVM.Name = i == NUM_1 ? 'Hosted LAN Firewall VIP' : 'Hosted LAN Firewall ' + String.valueOf(loopCnt);
+               hostedVM.Description__c = i == NUM_1 ? 'Hosted LAN Firewall VIP' : 'Hosted LAN Firewall ' + String.valueOf(loopCnt);
+               hostedVM.Server_Allocation__c = String.valueOf(serverAllocId);
+               hostedVM.Client_IP_Native__c = clientHosted;
+               hostedVM.Client_Mgmt_NAT__c = clientMgmt;
+               hostedVM.Client_Media_NAT__c = clientMedia; 
+               hostedVM.Server_Type__c = '';
+               hostedVM.Media_NAT__c = 'Yes'; 
+               hostedVM.IPC_Hostname__c = IPCHostName;
+               hostedVM.Beeks_Hostname__c = IPCHostName;
+               hostedVM.Domain__c = IPCHostName + '.cx.ipc.com';
+               hostedVM.CPU__c = HOSTED_VM_CPU;
+               hostedVM.RAM__c = HOSTED_VM_RAM;
+               hostedVM.HDD__c = HOSTED_VM_HDD;
+               hostedVM.Server__c = i == NUM_1 ? NUM_0 : loopCnt;   
+               hostedVM.CyberArk_Type__c = '';
+               hostedVM.Loaded__c = 'Add';
+               newHostedVM.add(hostedVM);
+               counter++;
+           }  
+       } 
+       return newHostedVM;
+   }     
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to create VIP VMs 
+* @param bpData - Blueprint object
+* @param serverAllocId - Set of Server Allocation Id 
+* @param counter - Integer counter value
+* @param VMName - String VM Name value
+* @param hostNameVIP - String VM host Name value
+* @param hasMediaNAT - Boolean to check if VM has mediaNat
+* @return Virtual_Machine__c - Virtual Machine object
+*/     
+   public static Virtual_Machine__c createVIPVM(String serverAllocId, Blueprint__c bpData, Integer counter, 
+                                                String VMName, Boolean hasMediaNAT, String hostNameVIP){
+                                                    
+                                                    String clientHosted = setIPVal(bpData.Client_Hosted_Backroom_IP_Network__c, counter); 
+                                                    String clientMgmt = setIPVal(bpData.Client_Mgmt_NAT_IP_Network__c, counter); 
+                                                    String clientMedia = setIPVal(bpData.Client_Media_NAT_IP_Network__c, counter);
+                                                    
+                                                    Virtual_Machine__c vmVIP = new Virtual_Machine__c(); 
+                                                    vmVIP.Name = VMName;
+                                                    vmVIP.Description__c = VMName;
+                                                    vmVIP.Server_Allocation__c = serverAllocId;
+                                                    vmVIP.Client_IP_Native__c = clientHosted;
+                                                    vmVIP.Client_Mgmt_NAT__c = clientMgmt;
+                                                    vmVIP.Client_Media_NAT__c = hasMediaNAT == true ? clientMedia : ''; 
+                                                    vmVIP.Server_Type__c = '';
+                                                    vmVIP.Media_NAT__c = hasMediaNAT == true ? 'Yes' : 'No';
+                                                    vmVIP.IPC_Hostname__c = hostNameVIP;
+                                                    vmVIP.Beeks_Hostname__c = hostNameVIP;
+                                                    vmVIP.Domain__c = hostNameVIP + '.cx.ipc.com';
+                                                    //vmVIP.CPU__c = NUM_0;
+                                                    //vmVIP.RAM__c = NUM_0;
+                                                    //vmVIP.HDD__c = NUM_0; 
+                                                    vmVIP.CyberArk_Type__c = '';
+                                                    vmVIP.Loaded__c = 'Add';
+                                                    return vmVIP;
+                                                }         
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to create looping Virtual Machine records
+* @param bchData - Blueprint Calculator Hardware object
+* @param bpData - Blueprint object
+* @param serverAllocId - Set of Server Allocation Id
+* @param dataCenter - String data center value
+* @param counter - Integer counter value
+* @param vmCounter - Integer VM counter value
+* @return Virtual_Machine__c - Virtual Machine object
+*/       
+   public static Virtual_Machine__c createVM(HardwareData bchData, String serverAllocId, 
+                                             Blueprint__c bpData, String zoneVal, 
+                                             Integer counter, Integer vmCounter,
+                                             Map<String, Integer> mapCodeToCounter, String hostVal)
+   {
+       String clientHosted = setIPVal(bpData.Client_Hosted_Backroom_IP_Network__c, counter); 
+       String clientMgmt = setIPVal(bpData.Client_Mgmt_NAT_IP_Network__c, counter); 
+       String clientMedia = setIPVal(bpData.Client_Media_NAT_IP_Network__c, counter);
+       
+       System.debug('HostVal 754::' + hostVal);
+       //String zoneValue = zoneVal == null || zoneVal == '' ? '-' : zoneVal;
+       //System.debug('zoneValue::' + zoneValue);
+       //String IPCHostName = bpData.Project_Tracker__r.EnterpriseId__c + zoneVal + bchData.code + vmCounter; 
+       String code = bchData.code != null ? bchData.code : bchData.name;   
+       String IPCHostName = bpData.Project_Tracker__r.EnterpriseId__c + zoneVal + bchData.code; 
+       IPCHostName += mapCodeToCounter != null && mapCodeToCounter.get(code) != null ? mapCodeToCounter.get(code) : vmCounter;
+       Boolean hasMediaNAT = !(bchData.code == 'SBC' || bchData.code == 'ION' || 
+                               bchData.code == 'K8M' || bchData.code == 'IONVIP' ||
+                               bchData.code == 'CFSVIP' || bchData.code == 'CFS2'); 
+       
+       String VMName = bchData.name + ' ' + vmCounter;     
+       
+       Decimal bchDataCPU = bchData.cpu != null ? bchData.cpu / bchData.numOfHardware : null;
+       Decimal bchDataRAM = bchData.ram != null ? bchData.ram / bchData.numOfHardware : null;
+       Decimal bchDataHDD = bchData.hdd != null ? bchData.hdd / bchData.numOfHardware : null;
+       
+       Virtual_Machine__c newVM = new Virtual_Machine__c(); 
+       newVM.Name = VMName;
+       newVM.Description__c = VMName;
+       newVM.Server_Allocation__c = serverAllocId;
+       newVM.Client_IP_Native__c = clientHosted;
+       newVM.Client_Mgmt_NAT__c = clientMgmt;
+       //newVM.Client_Media_NAT__c = hasMediaNAT == true ? clientMedia : ''; 
+       newVM.Client_Media_NAT__c = bchData.mediaNAT == true ? clientMedia : '';
+       newVM.Server_Type__c = bchData.serverType;
+       //newVM.Media_NAT__c = hasMediaNAT == true ? 'Yes' : 'No';
+       newVM.Media_NAT__c = bchData.mediaNAT == true ? 'Yes' : 'No';
+       newVM.IPC_Hostname__c = bchData.code != null ? IPCHostName : '';
+       newVM.Beeks_Hostname__c = bchData.code != null ? IPCHostName : '';
+       newVM.Domain__c = IPCHostName + '.cx.ipc.com';
+       newVM.Server__c = vmCounter;
+       newVM.CyberArk_Type__c = bchData.cyberArkType;
+       newVM.CPU__c = bchDataCPU;
+       newVM.RAM__c = bchDataRAM;
+       newVM.HDD__c = bchDataHDD;
+       newVM.Host__c = hostVal;
+       newVM.Loaded__c = 'Add';
+       newVM.Code__c = bchData.code;
+       return newVM;
+   } 
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to defalult trailer Virtual Machine records 
+* @param bpData - Blueprint object
+* @param serverAllocId - Set of Server Allocation Id 
+* @param counter - Integer counter value
+* @param masterExists - Boolean to check if Kubernetes Master exist
+* @param isServerAllocExpress - Boolean to check if Blueprint is Express
+* @return Virtual_Machine__c - Virtual Machine object
+*/           
+   public static List<Virtual_Machine__c> processTrailerVMs(String serverAllocId, Blueprint__c bpData, 
+                                                            Integer counter, Boolean masterExists, Boolean isServerAllocExpress)
+   {
+       
+       List<String> trailerVMCodeList = new List<String>{'AGIL', 'AGIL-SLIC', 'AGIL-NDT', 'AGIL-EXT-IP-RTAG', 'AGIL-SC-SIP'}; 
+           Map<String, String> cyberArkTypeMapTrailer = getCyberArkType(trailerVMCodeList);
+       
+       List<Virtual_Machine__c> trailerVMtoInsert = new List<Virtual_Machine__c>(); 
+       String dataCenter = '';
+       //Check if DC1 or DC2
+       if(bpData.Data_Center_Code__c == bpData.Project_Tracker__r.Backroom1__c){
+           dataCenter = 'DC1';
+       }else{
+           dataCenter = 'DC2';
+       }
+       Integer vmCount = dataCenter == 'DC1' ? NUM_1 : NUM_2; 
+       
+       //create httpsVIP VM  
+       String cyberArkTypeVal1 = cyberArkTypeMapTrailer.get(trailerVMCodeList[0]); 
+       String trailerVMName1 = 'CSP - HTTPS VIP';
+       String code1 = 'AGIL' + vmCount;
+       if(masterExists == true){  
+           List<Virtual_Machine__c> newTrailerVM1 = createTrailerVM(serverAllocId, bpData, counter, 0, trailerVMName1, true, true, cyberArkTypeVal1, code1, false); 
+           trailerVMtoInsert.addAll(newTrailerVM1);
+           counter++;
+       }  
+       
+       //create SLIC VIP  VM
+       String cyberArkTypeVal2 = cyberArkTypeMapTrailer.get(trailerVMCodeList[1]); 
+       String code2 = 'AGIL' + vmCount + '-SLIC';
+       for(Integer i = NUM_1; i <= NUM_2; i++){   
+           String trailerVMName2 = 'CSP - SLIC VIP ' + i;
+           List<Virtual_Machine__c> newTrailerVM2 = createTrailerVM(serverAllocId, bpData, counter, i, trailerVMName2, false, true, cyberArkTypeVal2, code2, true); 
+           trailerVMtoInsert.addAll(newTrailerVM2); 
+           counter++;
+           
+       } 
+       
+       //create NDT VIP  VM 
+       String cyberArkTypeVal3 = cyberArkTypeMapTrailer.get(trailerVMCodeList[2]); 
+       String code3 = 'AGIL' + vmCount + '-NDT';
+       for(Integer i = NUM_1; i <= NUM_2; i++){  
+           String trailerVMName3 = 'CSP - NDT VIP ' + i;  
+           List<Virtual_Machine__c> newTrailerVM3 = createTrailerVM(serverAllocId, bpData, counter, i,trailerVMName3, false, true, cyberArkTypeVal3, code3, true); 
+           trailerVMtoInsert.addAll(newTrailerVM3); 
+           counter++;
+       }            
+       
+       //create RabbitMQ VM 
+       String cyberArkTypeVal4 = cyberArkTypeMapTrailer.get(trailerVMCodeList[3]); 
+       String code4 = 'AGIL' + vmCount + '-EXT-IP-RTAG';
+       String trailerVMName4 = 'CSP - RabbitMQ External IP for RTAG'; 
+       List<Virtual_Machine__c> newTrailerVM4 = createTrailerVM(serverAllocId, bpData, counter, 0, trailerVMName4, true, true, cyberArkTypeVal4, code4, false); 
+       trailerVMtoInsert.addAll(newTrailerVM4);
+       counter++; 
+       
+       //create Unigy Soft Client VM 
+       String cyberArkTypeVal5 = cyberArkTypeMapTrailer.get(trailerVMCodeList[4]); 
+       String code5 = 'AGIL' + vmCount + '-SC-SIP';
+       String trailerVMName5 = 'CSP - Unigy Soft Client SIP Service VIP'; 
+       List<Virtual_Machine__c> newTrailerVM5 = createTrailerVM(serverAllocId, bpData, counter, 0, trailerVMName5, true, true, cyberArkTypeVal5, code5, true); 
+       trailerVMtoInsert.addAll(newTrailerVM5);
+       counter++;  
+       
+       //create Additional IP for Future Servcies VM
+       String trailerVMName6 = 'CSP - Additional IP for Future Services';
+       Integer loopEnd = isServerAllocExpress == true ? NUM_1 : NUM_6; 
+       for(Integer i = NUM_1; i <= loopEnd; i++){  
+           List<Virtual_Machine__c> newTrailerVM6 = createTrailerVM(serverAllocId, bpData, counter, vmCount, trailerVMName6, false, false, '', '', false); 
+           trailerVMtoInsert.addAll(newTrailerVM6);
+           counter++;
+       }
+       
+       return trailerVMtoInsert;
+   }     
+   
+   /**
+* @author Gelyn Sebetero
+* @desc Process to create looping Virtual Machine records 
+* @param bpData - Blueprint object
+* @param serverAllocId - Set of Server Allocation Id 
+* @param trailerVMName - String VM Name value
+* @param counter - Integer counter value 
+* @param mediaNat - Boolean to check if mediaNat is yes or no
+* @param hasIPCHostName - Boolean to check if IPCHostName is blank or not
+* @return Virtual_Machine__c - Virtual Machine object
+*/     
+   public static List<Virtual_Machine__c> createTrailerVM(String serverAllocId, Blueprint__c bpData, Integer counter, Integer vmCounter,
+                                                          String trailerVMName, Boolean mediaNat, Boolean hasIPCHostName, String cyberArkTypeVal, 
+                                                          String code, Boolean isVIPVM)
+   {
+       
+       List<Virtual_Machine__c> trailerVMs = new List<Virtual_Machine__c>();  
+       
+       String clientHosted = setIPVal(bpData.Client_Hosted_Backroom_IP_Network__c, counter); 
+       String clientMgmt = setIPVal(bpData.Client_Mgmt_NAT_IP_Network__c, counter); 
+       String clientMedia = setIPVal(bpData.Client_Media_NAT_IP_Network__c, counter);
+       
+       //String IPCHostName = hasIPCHostName == true ? bpData.Project_Tracker__r.EnterpriseId__c + '-EN03-AGIL' + vmCounter : '';    
+       String IPCHostName = hasIPCHostName == true ? bpData.Project_Tracker__r.EnterpriseId__c + '-' + code : ''; 
+       IPCHostName = isVIPVM == true ? IPCHostName + '-VIP' + (vmCounter != null && vmCounter != 0 ? String.valueOf(vmCounter) : '')  : IPCHostName;
+       
+       Virtual_Machine__c trailerVM = new Virtual_Machine__c(); 
+       
+       trailerVM.Name = trailerVMName;
+       trailerVM.Description__c = trailerVMName;
+       trailerVM.Server_Allocation__c = String.valueOf(serverAllocId);
+       trailerVM.Client_IP_Native__c = clientHosted;
+       trailerVM.Client_Mgmt_NAT__c = clientMgmt;
+       trailerVM.Client_Media_NAT__c = mediaNat == true ? clientMedia : ''; 
+       trailerVM.Server_Type__c = '';
+       trailerVM.Media_NAT__c = mediaNat == true ? 'Yes' : 'No'; 
+       trailerVM.IPC_Hostname__c = hasIPCHostName == true ? IPCHostName : '';
+       trailerVM.Beeks_Hostname__c = hasIPCHostName == true ? IPCHostName : '';
+       trailerVM.Domain__c = hasIPCHostName == true ? IPCHostName + '.cx.ipc.com' : '';
+       //trailerVM.CPU__c = NUM_0;
+       //trailerVM.RAM__c = NUM_0;
+       //trailerVM.HDD__c = NUM_0;
+       trailerVM.Server__c = NUM_0;
+       trailerVM.CyberArk_Type__c = cyberArkTypeVal; //hasIPCHostName == true ? 'Agility_Ingress_Httpsv1' : ''; 
+       trailerVM.Loaded__c = 'Add';
+       trailerVMs.add(trailerVM);  
+       
+       return trailerVMs;
+   }          
+   
+   /**
+* @author Jimboy De Castro
+* @desc wrapper class for blueprint calculator hardware data
+*/         
+   public class HardwareData{
+       public String name{get;set;}
+       public String code{get;set;}
+       public String serverType{get;set;}
+       public String cyberArkType{get;set;}        
+       public Integer numOfHardware{get;set;}
+       public Decimal cpu{get;set;}
+       public Decimal ram{get;set;}
+       public Decimal hdd{get;set;}
+       public Boolean createVIP{get;set;}
+       public String dcHostAllocation{get;set;} 
+       public Boolean mediaNAT{get;set;} 
+       
+       /**
+* @author Jimboy De Castro
+* @desc wrapper class for blueprint calculator hardware data
+* @param bchData - Blueprint Calculator Hardware object 
+* @param isDataCenterTwo - Boolean to check data center is two
+*/            
+       public HardwareData(Blueprint_Calculator_Hardware__c bchData, Boolean isDataCenterTwo){
+           this.name = bchData.Name;
+           this.code = bchData.Code__c;
+           this.serverType = bchData.Server_Type__c;
+           this.cyberArkType = bchData.CyberArk_Type__c;
+           this.createVIP = bchData.Create_VIP__c;
+           this.numOfHardware = Integer.valueOf(bchData.Data_Center_1__c);
+           this.cpu = bchData.Data_Center_1_CPU__c;
+           this.ram = bchData.Data_Center_1_RAM_GB__c;
+           this.hdd = bchData.Data_Center_1_HDD_GB__c; 
+           this.dcHostAllocation = bchData.DC1HostAllocation__c;
+           this.mediaNAT = bchData.Media_NAT__c == 'Yes' ? true : false;  
+           if(isDataCenterTwo){
+               this.numOfHardware = Integer.valueOf(bchData.Data_Center_2__c);
+               this.cpu = bchData.Data_Center_2_CPU__c;
+               this.ram = bchData.Data_Center_2_RAM_GB__c;
+               this.hdd = bchData.Data_Center_2_HDD_GB__c; 
+               this.dcHostAllocation = bchData.DC2HostAllocation__c; 
+           }            
+       }
+   }
+}

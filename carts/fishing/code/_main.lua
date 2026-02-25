@@ -51,6 +51,7 @@ function _init()
    game_state = "playing"
    start_coroutine(nxt_ord, "nxt_ord")
    start_coroutine(create_enemies, "create_enemies")
+   create_kelp(64, 64)
    gen_room(roomx * roomw * 8, roomy * roomw * 8, diff)
    -- sfx(12)
 end

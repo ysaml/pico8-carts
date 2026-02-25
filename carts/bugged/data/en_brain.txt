@@ -1,0 +1,1 @@
+brains=split2d"hed,0,3,asp,0.2,-0.2,wai,0,40,asp,2,0.1|hed,-0.1,2|wai,0,0"

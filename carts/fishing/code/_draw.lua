@@ -98,7 +98,11 @@ function draw_self(s)
     local foo = function(s)
         local state = s.state or "only"
         local z = s.z or 0
-        draw_anim(s.x, s.y - 1 + z, s.name, state, s.animt, s.faceleft)
+        local shake = s.shake or 0
+        shake = sin(t * 0.5) * shake
+        -- TODO fix shake effect
+        s.shake -= 0.1
+        draw_anim(s.x + shake, s.y - 1 + z, s.name, state, s.animt, s.faceleft)
     end
     draw_outline(foo, s.c or 0, s)
     foo(s)
@@ -123,7 +127,13 @@ anim_info = {
     },-- 25,26,27
     trash = {
         static = split '8',
-        dt = 0.1
+        dt = 0
+    },
+    kelp = {
+        small = split '104',
+        medium = split '109,110,111',
+        large = split '105,106,107,108',
+        dt = 0.05
     }
 }
 
@@ -141,16 +151,6 @@ function draw_anim(x, y, char, state, t, xflip)
     local hei = s.height or 1
     local xflip = xflip or false
     spr(spri, x - wid * 4, y - hei * 4, wid, hei, xflip)
-end
-
-function animt_to_step(animt, char, state)
-    local state = state or "only"
-    return flr(animt / anim_info[char].dt) % #anim_info[char]-1
-end
-
-function anim_get_steps(char, state)
-    local state = state or "only"
-    return #anim_info[char]-1
 end
 
 function draw_room(x, y)

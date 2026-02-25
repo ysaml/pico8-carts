@@ -1,0 +1,85 @@
+function dobrain(e,depth)
+    --★ remove robustness
+    if braincheck(e)==false then return end
+    local depth=depth or 1
+    if depth>100 then
+     if #msg>0 then
+      msg[1].t=5
+     else
+      add(msg,{txt="infinite loop",t=5})
+     end
+     return
+    end 
+    -- robustness code end
+    
+    local mybra=brains[e.brain]
+    local quit=false
+    if e.bri<#mybra then
+     local cmd=mybra[e.bri]
+     local par1=mybra[e.bri+1]
+     local par2=mybra[e.bri+2]
+     if cmd=="hed" then
+      --set heading / speed
+      e.ang=par1
+      e.spd=par2
+      e.aspt=nil
+      e.flw=false
+     elseif cmd=="wai" then
+      --wait x frames
+      e.wait=par1
+      e.dist=par2
+      quit=true
+     elseif cmd=="asp" then
+      --animate speed
+      e.aspt=par1
+      e.asps=par2
+     elseif cmd=="adr" then
+      --animate direction
+      e.adrt=par1
+      e.adrs=par2
+      e.flw=false
+     elseif cmd=="got" then
+      --goto
+      e.brain=par1
+      e.bri=par2-3
+     elseif cmd=="lop" then
+      --loop
+      e.loop=e.loop and e.loop+1 or 1
+      if e.loop<par1 then
+       e.bri=par2-3
+      else
+       e.loop=0
+      end
+     elseif cmd=="fir" then
+      --fire
+      --- ★ robustness check ---
+      if par1<1 or par1>#pats then 
+       par1=1
+      end
+      ------------------
+      patshoot(e,par1,par2)
+     elseif cmd=="clo" then
+      --clone
+      for i=1,par1 do
+       local myclo=copylist(e)
+       myclo.wait+=i*par2
+       myclo.bri+=3
+       add(enemies,myclo)
+      end
+     elseif cmd=="flw" then
+      --follow
+      e.flw=true
+      e.adrs=par1
+      --par2??
+     elseif cmd=="mov" then
+      e.movx=par1
+      e.movy=par2
+     else
+      --★ extra robustness
+      return
+     end
+     e.bri+=3
+     if quit then return end
+     dobrain(e,depth+1)
+    end
+   end

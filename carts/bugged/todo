@@ -1,0 +1,42 @@
+
+fly bee - slowing honey
+spider - ensnaring cobwebs 
+cicada siguro medyo maraming bullets? 
+moth- mostly moves side ways and behind the player
+-- animate the intro
+powerups 
+
+upgrades 
+- remove nearby bullets after losing invincibility 
+- enemies take damage when touching orb
+-- bombs?
+- squid region
+EXPORT FOO.HTML -P CRTPLATE
+
+-- function pick_attacker()
+--    if emode == "test" then return end
+--    local en = 0
+--    if #enemies == 1 then
+--       en = enemies[1]
+--    else
+--       en = pick_enemy()
+--    end
+--    if en != nil then
+--       en.wait = en.wait or 0
+--       en.wait *= 0.9
+--    end
+-- end
+
+-- function pick_enemy(tbl, count)
+--    count = count or 1
+--    if count > 10 then return {} end
+--    local ens = tbl or shallow_copy(enemies)
+--    local x = ens[#ens - flr(rnd(min(5, #ens)))]
+--    if x != nil and x.isclone then
+--       del(ens, x)
+--       return pick_enemy(ens, count + 1)
+--    else
+--       return x
+--    end
+-- end
+

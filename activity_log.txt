@@ -119,4 +119,8 @@
  irrrr___rrrr_r_ig.....rrriiggg.........rrrrrrrrrrrrrrrrri.......rrrri.rrrrirrrgg
  .ggggr_ri.........i..r____rri...ri.r__rr_i.......rrr_rrrrrrrii....rrrrrrrrrrrrii
  ..rrr__rrrrrrrrr_r___r_________rrrrrrrrrrrrr_iiii.........riggg..ggggggggggggggg
+ gggggggggggggggggggggggggggggggggggggggg.........rig.......rrrrr__rrri......ggg.
+ .......gggg..gg.........gg.........ii..i.........irrrrr_i.........rrrrrrrrrrri..
+ .......rrr_____i.........rrrrrrggggggggggggggggrrrrrrrrrrrrri.........irr_i.....
+ ....rr_ri.......rr___rrrrrrrrrrrrri.........i.........ii....i.........ii........
  
