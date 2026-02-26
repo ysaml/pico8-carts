@@ -17,26 +17,28 @@ function noise2d(x, y)
   return (sin(x*rnd() + y*0.12) + sin(x*rnd() - y*0.15) + sin(x*rnd() + y*0.25))/30
 end
 
--- spawn kelp field clumped into corners
+-- spawn kelp field clumped into corners, snapped to 8x8 grid
 function spawn_kelp_field()
-  local step = 10
-  for rx = 0, 2 do
-    for ry = 0, 2 do
-      local cx = rx * 128 + 64
-      local cy = ry * 128 + 64
-      local rad = 55
-      for x = cx - rad, cx + rad, step do
-        for y = cy - rad, cy + rad, step do
+  local margin = 8 -- 2 cells kept clear on every edge
+  for rmx = 0, 2 do
+    for rmy = 0, 2 do
+      local cx = rmx * 128 + 64
+      local cy = rmy * 128 + 64
+      local rad = 56  -- multiple of 8
+      -- iterate over inner 8x8 grid cells only (skip edge margin)
+      for gx = rmx * 128 + margin, (rmx + 1) * 128 - margin - 8, 8 do
+        for gy = rmy * 128 + margin, (rmy + 1) * 128 - margin - 8, 8 do
+          local x = gx + 4  -- cell center
+          local y = gy + 4
           -- distance to nearest corner bias
           local dx = abs(x - cx)
           local dy = abs(y - cy)
           local corner_dist = min(dx, dy)
-          local corner_bias = corner_dist / (rad)
-          local threshold = 0.1 - corner_bias * 0.1
-          
+          local corner_bias = corner_dist / rad
+          local threshold = 0.15 - corner_bias * 0.15
           local n = noise2d(x, y)
           if n > threshold then
-            create_kelp(x, y )
+            create_kelp(x, y)
           end
         end
       end

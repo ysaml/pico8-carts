@@ -155,3 +155,59 @@
  .....rrri.....rrrrrrrrrrrrrrrrrrrrrrr___mmi.........rrrrrrrrrrrrrrrrrr_____r____
  ___rrrrrrr__i.........rrim...rrrrrrrrri.........rri.........rrrrrrrrrrrrrrrrrrrr
  rrrri..rrrrrr___r_________rrrrrrrrrri.........
+2026-02-26 02:53:48 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ crrrri.........i.........rrr_________rrrrrrrrrii...rrrri.rri..rrrrr_rrrrrr______
+ ___rrrrrrrrrrrrrrrrrrrrri.........rrrrri....rrr_r__rrrrrrrrrrrrrrrrrrrrrrrrrr___
+ ____rri....rrrr_r_rrrrrrrrrrrrrrrrrrrrrrrrrrri.........ii.........rrrrrrrrrrrrrr
+ rrrr_rr___rrrrrrrri.........cggggggggggggggggggggrrrrrrrrrrrrrrrrrrrrrrrrri...rr
+ rrrr_________rrrrrrrrg.........rrrrrrrrrrrrrrrrrrrrrrrrr_r_________gg.rggrrrrrii
+ ........i.gg..rrrrrrig.........g.........rrrrrrrrrii........rrrrrrrrrrrrrrrrrrrr
+ r_rrr_rri....r_rrrr_rrrrr_rrrr_________rrrrrrrrrrrrrrrrrrrrrrrrrrr__rrgg........
+ .rrrrrrii......rrrrrrrri..rr_rr___rr________rr__rr_rrrrrrrrrrrrr_rr___rrrrr_r___
+ rrg...rrrig..rrrg.rrrrrrg.....rrr__rrrrrrrrii....rrrrrrrr______rrrrrrrrrrrrrrrrr
+ r_________rrrii.........rrrrrrrrrrrrr_________rrrrrrrrr_________rrrrrrrrrrrrrrrr
+ rrrr________rrr_________rrrrrrrrrrrr_________rii..i.........ri.iiii.ii.........r
+ rrrrr_rrrrrrrrrr_________ggg.rrrr_rrrrrrrrrrr_________rriigggggggggggggggggggggg
+ rrrrrg.........g..rr__r_________i...rrrrrr____rrrrr______rrrrrrrrrrrrrrrrrrr_ggg
+ .........grri.........rrrrrrrrrrr_________rrrrrr_rrrrr_rr_________rrrrrrii.....r
+ rrrrrrrr___ri....i.........rrrrrrrrrrrrrrrrrr_rrr_r_________rrrrrrrrrrrrrii.....
+ ....rrrrrrrig.........rrrrrr_rrr_ri.........rrrrr_r_________iccccccccc.........r
+ rrrrrrrrrrrrrrrr_________rrrrrrrrrrrr_i..rr_rrrr_ri..rr_rr__r__rrrrcc.rrrggggggg
+ ggrgggggggggrgggggggggggggggrrggggggggggggrrrr_r_________rrrrrr____rrr_rrr______
+ ___rrrr__r_rrr_rrrrrrr_________rrrrrrrrr_rrrr_________rrrii.rrii.........rrrr_rr
+ rrrrrrr_rrr________rrriii.........rrrrr_________rrrrrrrr___rrri.........rrr____r
+ rr_________rrrrr_rrrrr_________rrrr________rrrrrrrrii.........ii...irrrr__rrr_rr
+ ___rrg........rrrrr_rrrii..rr_r___rr__rrr__rrrrrr___rr_rr_________gcccccc..rrrr_
+ rii.........iiirii...rrrrrrrrrr_________rrc.........rc...rrrrrrrrr_________iiiii
+ ...ii.........rrrrr__rrrrc.....rrr_________ii.....rrrr____rrrr_________rrrrrrr__
+ _______rrrrrrrrrrr_____iii.......rric.......cc........rrrrrr_rr___rr__rrr_______
+ rii...rrrrrrrrr____rrr_rr___rrr_rrrr___r__rrrrrrrrrrrrr_________r_r_______r___rr
+ rrrrrri.....rrrrrrc.....rirrrrrrcgggrrrrrggrrrr____i.........rrrg.rrrrrg..rr_rrr
+ rrrrrrrrr_g.........gggg..ggggggggggggggggggggggggggggrrrigg.........rrr______ri
+ ...irr_________rr_____rr_________rrrrggggrrrrrrrrrrrrrrrrrrrrrrrrrrrri.........r
+ rr_rrrrrrrrrrr_________rrrrr_______rrrr_ggggrrrgggggggggrrgggggggrrggrrrrrrrrrii
+ 
+2026-02-26 08:18:05 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ c.crrrrrri.........csssssssssssssssssssssssrrrrrrrrrrrrrrrrrrrr__sg.........ggg.
+ ......rrrg.rrrrrr___r__rrgggrrrigrrr_rr__rrrrrrrrrrg.rr______rr__rrrrrrrrrrr___r
+ rrrrr_______r________r__rrr_________rrrrrrrrr____rrr_________r_r___rr__rr_______
+ __rrrrr_________rrr_rrrr____rrrrrrrrrrrrr__rrrrrrrrrrrrrri.....rrrrrr_______rrrr
+ rrri.........rrrrrr_ri.........irrrrrrrrrrrrrrrrrrrrrrr__r_rr_rri.........rrrrrr
+ rrrrrrrrrrrrrrrr_r_________rrrrrrrrg.........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrig...
+ ......gg.........rrrrrrrrrrrrrrrrrrrr_________rrrrrrrrri.........rrrrri.........
+ rrg....rrrr_rrrrrrrrrr__rrrrrii.........rrrr__rii....rrrr_rrrrrrrgg.........rrrr
+ rrrrrrrrgg.........rrrrrrrrrrrrrrrrrr_r_________r__rr_rr____rrrrrrrrrrrrr__rrrrr
+ rrrrrrrr_________rrrrrrrri.........ii.........gg.ggg....gg........gggggggggggggg
+ gggggggggggggggggggggggggggggg...ggggggggggggggggg....gggggggggggggggggg..gggggg
+ gggggggggggggggggggggggggggggggggggggggg..ggggggggggggggggggggggggggggg..ggggggg
+ gggggggggggggggggggggrrrrrri.........rrrrrrrrrrr_________riii..ii.....ii....ii..
+ .......rrrgggggggggggggggggggrrrrrrii.........i.i......rrrrrrrrrg.........rrrrr_
+ ________rri.rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr_rrrrrrrri.........rrrrrrrrrrrrrr
+ _rrrrrrrrr____rr_rrrrrrrrrrrrrri.irr_ii.........rrrrri.........i.....rrrrrrri...
+ ..rrrrrrrrrrrrrrrrrrrrr_____r_rrrrrr_________rrrr_________rrrrr_________ri...ggg
+ ggggggggggggggggggggggggggggggggggggggggggggggggrrrr___rrr_________rr__r________
+ _rrr___r_rr_________rrrrrr_rrrr______rrrrrrr_________rrrrr_______rr__rrrrrrrrrrr
+ __r__rrrr__rrrrrr___r_________rrrr__r_rr__r___r_____rr________rr_____ri...rrrr_r
+ r_r__rrrr_______rrrrrr_________rrr__rrr_rr_rr_rrrr__rr__rrrrr___rrr__rrrrrrrr_gg
+ .........ggg.rrrrrrrrrrrii....rrr_________rrrrrrrr_rr__rrrrr___rrrr____rrrr___rr
+ 

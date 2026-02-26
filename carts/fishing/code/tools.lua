@@ -3,6 +3,11 @@ function dist(x1, y1, x2, y2)
    return sqrt(dx * dx + dy * dy)
 end
 
+function dist_sq(x1, y1, x2, y2)
+   local dx, dy = x2 - x1, y2 - y1
+   return dx * dx + dy * dy
+end
+
 function collide_objgroup(obj, group)
    for obj2 in all(objs[group]) do
       if obj2 ~= obj then
@@ -40,8 +45,8 @@ function hcenter(s)
    return 64 - #s * 2
 end
 function po(t, x, y, c, bg)
-   bg = bg or 7
-   c = c or 0
+   bg = bg or 0
+   c = c or 7
    ?"\#" .. c .. t, x, y, bg
 end
 
@@ -89,10 +94,52 @@ end
 
 function group(name) return all(objs[name]) end
 
+-- helper: get room key from world coords
+function room_key(x, y)
+  return flr(x / 128) .. "," .. flr(y / 128)
+end
+
+-- add object to its room's list
+function add_to_room(obj)
+  if not obj.x or not obj.y then return end
+  local key = room_key(obj.x, obj.y)
+  if not rooms[key] then rooms[key] = {} end
+  add(rooms[key], obj)
+  obj._room_key = key
+end
+
+-- remove object from old room, add to new room
+function update_room_membership(obj)
+  if not obj.x or not obj.y then return end
+  local new_key = room_key(obj.x, obj.y)
+  if obj._room_key != new_key then
+    -- remove from old room
+    if obj._room_key and rooms[obj._room_key] then
+      del(rooms[obj._room_key], obj)
+    end
+    -- add to new room
+    add_to_room(obj)
+  end
+end
+
+-- remove object from any room
+function remove_from_room(obj)
+  if obj._room_key and rooms[obj._room_key] then
+    del(rooms[obj._room_key], obj)
+  end
+  obj._room_key = nil
+end
+
 function get_objs_in_room(group_name, room_x, room_y)
-   local res = {}
-   local rx_min = room_x * 128
-   local rx_max = (room_x + 1) * 128
+  -- fast lookup: check if ingredients, use rooms table
+  if group_name == "ingr" then
+    local key = room_x .. "," .. room_y
+    return rooms[key] or {}
+  end
+  -- fallback for other groups: slow search (shouldn't happen often)
+  local res = {}
+  local rx_min = room_x * 128
+  local rx_max = (room_x + 1) * 128
    local ry_min = room_y * 128
    local ry_max = (room_y + 1) * 128
    for obj in all(objs[group_name]) do
@@ -130,6 +177,7 @@ function register_to_regs(o)
 end
 
 function delete_registered(o)
+   remove_from_room(o)
    for reg in all(o.regs) do
       del(reg, o)
    end

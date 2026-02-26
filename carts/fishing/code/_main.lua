@@ -40,6 +40,7 @@ function _init()
    objs.ingr = {}
    objs.tiles = {}
    objs.en = {}
+   rooms = {}  -- spatial partition: rooms["rx,ry"] = {ingr list}
    orders = {}
    rx = 1
    ry = 1
@@ -48,6 +49,7 @@ function _init()
    frx = 0.87
 
    pl = create_pl(roomx, roomy)
+   init_inv()
    debug = "-"
    diff = 0
    game_state = "playing"
@@ -60,6 +62,7 @@ end
 
 -- always runs regardless of game state
 function update_persistent()
+   if inv and game_state == "playing" then upd_inv() end
    update_coroutines()
    update_objects()
    update_camera()
@@ -69,6 +72,7 @@ end
 
 -- state: playing
 function update_playing()
+   update_outside_room()
    if not pl then
       game_state = "game_over"
       return
@@ -76,23 +80,6 @@ function update_playing()
    if freeze > 0.1 then
       freeze -= 1
       return
-   end
-   -- stagger ingr-vs-ingr collision: check a few per frame
-   local ingrs = get_objs_in_room("ingr", rx, ry)
-   local n = #ingrs
-   if n > 1 then
-      local start = t % n + 1
-      for i = start, min(start + 2, n) do
-         local en = ingrs[i]
-         if en then
-            local col = collide_objgroup(en, "ingr")
-            if col then
-               local a = atan2(col.x - en.x, col.y - en.y)
-               en.vx -= cos(a) * 0.2
-               en.vy -= sin(a) * 0.2
-            end
-         end
-      end
    end
 end
 
@@ -157,17 +144,18 @@ function draw_playing()
    local cx = flr(xmod / 16) * 16
    local cy = flr(ymod / 16) * 16
    for y = 0, 18, 2 do
-      for x = 0, 18, 2 do
+      for x = 0, 18, 1 do
          local wx = cx + x * 8
          local wy = cy + y * 8
          p = sin((time() - wx * 0.01 - wy * 0.02) * 0.2)
-         if (p < 1) fillp(░) if (p < 0.8) fillp(ˇ) if (p > 0.5) rectfill(wx, wy, wx + 15, wy + 15, 6)
+         if (p < 0.8) fillp(ˇ) if (p > 0.5) rectfill(wx, wy, wx + 15, wy + 15, 6)
       end
    end
    fillp()
    draw_objects()
    draw_gui()
-   print(debug, 0, 0, 7)
+   camera()
+   if inv then draw_inv_hud() end
 end
 
 function draw_shop()

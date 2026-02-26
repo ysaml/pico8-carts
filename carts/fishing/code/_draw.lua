@@ -2,36 +2,10 @@ blk_pal = split "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"
 red_pal = split "8,8,8,8,8,14,7,14,15,7,7,8,8,14,7"
 
 function draw_gui()
-    -- rect(3, 3, 3 + 48, 3 + 10, 7)
-    -- line(3, 14, 51, 14, 13)
-
-    -- local x2
-    -- if pl then
-    --     x2 = 4 + 46 * pl.hp / pl.hpmax
-    -- else
-    --     x2 = 4
-    -- end
-
-    -- rectfill(4, 4, x2, 4 + 8, 2)
-    -- line(5, 5, x2 - 1, 5, 8)
-
-    -- local txt
-    -- if pl then
-    --     txt = pl.hp .. "/" .. pl.hpmax
-    -- else
-    --     txt = "0/0"
-    -- end
-    -- po(txt, 3 + 24, 9)
-
-    -- local xx, yy = 127 - 2, 9
-    -- if diff > 12 then
-    --     txt = "loop - " .. flr(diff - 12)
-    -- else
-    --     txt = flr(diff / 3) .. " - " .. flr(diff) % 3 .. "/3 - " .. flr(diff * 4) % 4 .. "/4"
-    -- end
-    -- po(txt, xx, yy, 2)
-
-
+    if inv then
+        if inv.placing then draw_place_cursor() return end
+        draw_held_tool()
+    end
 end
 
 function draw_smoke(s)
@@ -132,14 +106,18 @@ anim_info = {
         dt = 0.05
     },
     -- TODO work on the static sprites for different food and junk
-    food = {
-        static = split '24,25,26,27',
-        dt = 100
-    },-- 25,26,27
+    -- food = {
+    --     static = split '24,25,26,27',
+    --     dt = 100
+    -- },-- 25,26,27
     plastic = 8,
     paper = 9,
     cigarette = 10,
     can = 11,
+    kelp_leaf = 24,
+    celery = 25,
+    cabbage = 26,
+    peas = 27,
     kelp = {
         small = split '104',
         medium = split '109,110,111',

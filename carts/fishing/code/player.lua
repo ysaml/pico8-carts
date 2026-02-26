@@ -13,6 +13,8 @@ function create_pl(x, y)
     p.name = "pl"
     p.state = "idle"
     p.faceleft = true
+    p.facedx = 1
+    p.facedy = 0
     p.update = update_pl
     p.regs = { objs.to_update, objs.to_draw[2] }
     register_to_regs(p)
@@ -26,22 +28,29 @@ function update_pl(p)
         return
     end
 
+    -- freeze player when inventory is open
+    if inv and (inv.open or inv.placing) then
+        p.vx *= frx
+        p.vy *= frx
+        return
+    end
+
     p.inv = max(p.inv - 0.01, 0)
 
-    col = collide_objgroup(p, "enemies")
+    -- col = collide_objgroup(p, "enemies")
     -- if col and col.attacking then
     --     take_damage(1)
     -- end
 
-    if p.ded then
-        create_explosion(p.x, p.y, 16, 7)
-        add_shake(16)
-        delete_registered(p)
-        pl = nil
-    end
-    if p.hp <= 0 then
-        p.ded = true
-    end
+    -- if p.ded then
+    --     create_explosion(p.x, p.y, 16, 7)
+    --     add_shake(16)
+    --     delete_registered(p)
+    --     pl = nil
+    -- end
+    -- if p.hp <= 0 then
+    --     p.ded = true
+    -- end
 
     local dir = butarr[1 + (btn() & 0b1111)]
 
@@ -55,11 +64,18 @@ function update_pl(p)
     -- store facing direction for anim and shooting
     p.fx = dirx[dir] * p.throwforce
     p.fy = diry[dir] * p.throwforce
+    -- track last input direction for tool box
+    if dirx[dir] != 0 or diry[dir] != 0 then
+      local dx, dy = dirx[dir], diry[dir]
+      local l = sqrt(dx*dx+dy*dy)
+      p.facedx = dx/l
+      p.facedy = dy/l
+    end
     p.x += p.vx
     p.y += p.vy
 
     --    debug="x"..p.x.."y"..p.y
-    if btnp(4) and p.ingr[1] then
+    if btnp(4) and not btn(5) and p.ingr[1] then
         p.ingr[1]:drop()
     end
     local newstate
@@ -74,7 +90,7 @@ function update_pl(p)
         p.animt = 0
     end
     if abs(p.vx) > 0 then
-        p.faceleft = p.vx < 0
+        p.faceleft = p.vx > 0
     end
     
     -- check room transitions

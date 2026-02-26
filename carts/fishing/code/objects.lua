@@ -124,25 +124,26 @@ end
 function nxt_ord()
   local ingr_in_room = #get_objs_in_room("ingr", rx, ry)
   if ingr_in_room < 5 then
-     spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), "food")
+     spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), rnd(food))
   end
   yield(rndrange(120, 240))
   if rnd() < 0.5 then
-    spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), "trash")
+    spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), rnd(trash))
   end
   yield(rndrange(120, 240))
   nxt_ord()
 end
-
-function spawn_ingr(x, y, ingr)
-  local s = create_obj(x + rndrange(15), y + rndrange(15))
-  s.z = -65
+trash = split'plastic,paper,cigarette,can'
+food = split 'kelp_leaf,celery,cabbage,peas'
+function spawn_ingr(x, y, ingr, z)
+  local s = create_obj(x , y)
+  s.z = z or -65
   s.vz = 0.8
   s.ang = 0
   s.buffer = -1
-  s.name = (ingr == "food") and "food" or rnd(split'plastic,paper,cigarette,can')
+  s.name = ingr
   s.state = "static"
-  s.isfood = (ingr == "food")
+  s.isfood = food[ingr] ~= nil
   s.flr = false
   s.always_update = true
   s.update = upd_ingr
@@ -155,7 +156,6 @@ function spawn_ingr(x, y, ingr)
     s.flw, s.drp, s.bot = false, true, nil
     del(pl.ingr, s)
     del(pl.ingr_nam, s.name)
-    
     -- rebuild the stack links
     pl.top = pl.ingr[#pl.ingr]
     local prev = pl
@@ -163,215 +163,123 @@ function spawn_ingr(x, y, ingr)
       item.bot = prev
       prev = item
     end
-    
+    update_room_membership(s)  -- in case it was dropped in a different room
     create_explosion(s.x, s.y, 5)
   end
   s.regs = { objs.to_update, objs.to_draw[2], objs.ingr }
   register_to_regs(s)
+  add_to_room(s)  -- track in room spatial partition
 end
 function upd_ingr(s)
   if s.animt < 300 and s.flr and s.isfood then
      s.animt += 0.5
   end
-  s.buffer = max(-1, s.buffer - 0.05) -- buffer to prevent immediate pickup after dropping
-  if s.flr and collide_objobj(s, pl) and not s.flw and s.buffer < 0 then
-    s.bot = nil
-    s.drp = create_explosion(s.x, s.y, 5)
-    add(pl.ingr, s)
-    add(pl.ingr_nam, s.name)
-    sfx(6)
-    s.flw = true
-  end
-  if s.flw then
-    if not pl.top then
-      pl.top = s
-      s.bot = pl
-    elseif not s.bot then
-      s.bot = pl.top
-      pl.top = s
-    end
-    if s.bot then
-      local x, y = s.bot.x, s.bot.y
-      if dist(x, y, s.x, s.y) > 12 then
-        s.ang += mid(-1, atan2(y - s.y, x - s.x) - s.ang, 1)
-        s.vx = sin(s.ang) * 1.5
-        s.vy = cos(s.ang) * 1.5
-      end
-    end
-  end
-  -- move down
   if not s.flr then
-    s.vx = sin(t /128 ) * rnd(0.5)
-    s.z += s.vz
-    s.x += s.vx
-    if s.z > 0 then
+    if s.z >= 0 then
       s.flr = true
       create_explosion(s.x, s.y, 5)
     end
+    s.vx = sin(t /60 ) * rnd(0.5)
+    s.z += s.vz
+    s.x += s.vx
   else
     s.z = abs(sin(t / 128 + s.animt)) * 1.5
   end
   s.x += s.vx
   s.y += s.vy
-  if not s.flw then
-    stay_in_box(
-      s,
-      roomx - 64,
-      roomy - 64 - 2,
-      roomx + 63,
-      roomy + 61
-    )
-  end
+  -- check if object moved to a different room
 end
 
 function create_fish(x, y)
   local f = create_obj(x, y)
-  f.w = 6
-  f.target_x = x
-  f.target_y = y
-  f.wander_radius = 40
-  f.acc = 0.2
-  f.maxspd = 1
-  f.wander_timer = 0
-  f.wander_dir = rnd(1)
-  f.poison = false
-  f.poison_timer = 0
-  f.name = "fish"
-  f.state = "wander"
-  f.update = update_fish
-  f.hunger = 0
-  f.kill = function(e)
-    create_explosion(e.x, e.y, 12)
-    delete_registered(e)
-    sfx(8)
+  -- compress static data into a few lines
+  f.w,f.acc,f.maxspd,f.name,f.state = 6,0.2,1,"fish","wander"
+  f.target_x,f.target_y,f.hunger = x,y,0
+  -- use a simple 'kill' method that reuses global functions
+  f.eaten = function(s) 
+    s.hunger += 1 
   end
-  f.regs = { objs.to_update, objs.to_draw[2], objs.en }
+  f.kill = function(s) 
+    create_explosion(s.x, s.y, 12)
+    delete_registered(s)
+    sfx(8) 
+  end
+  f.update,f.regs = update_fish,{objs.to_update, objs.to_draw[2], objs.en}
   register_to_regs(f)
 end
 
 function update_fish(f)
+  -- 1. update stats (shorthand)
   f.animt += 0.01
   f.hunger -= 0.01
-  
-  -- handle poison effect
+  if (f.hunger < 0) f.hungry = true
+  if (f.hunger > 5) f.hungry = false
+
+  -- 2. poison effect (simplified)
   if f.poison then
-    f.c = 11  -- green color
-    f.poison_timer -= 1
-    if f.poison_timer <= 0 then
-      f.poison = false
-      f.c = 0  -- back to normal
-    end
+    f.c,f.poison_timer = 11,f.poison_timer-1
+    if(f.poison_timer <= 0) f.poison,f.c = false,0
   end
-  
-  -- find nearest ingredient
-  local nearest = nil
-  local nearest_dist = 999
-  if f.hunger < 0 then  -- only seek food if hungry
-    local room_ingrs = get_objs_in_room("ingr", rx, ry)
-    for ingr in all(room_ingrs) do
-      if ingr.flr and not ingr.flw then  -- only floor ingredients not following player
-        local d = dist(f.x, f.y, ingr.x, ingr.y)
-        if d < nearest_dist then
-          nearest = ingr
-          nearest_dist = d
-        end
+
+  -- 3. find food (only if hungry)
+  local tar, d_sq, near_d = nil, 0, 10000
+  if f.hungry then
+    for i in all(get_objs_in_room("ingr", rx, ry)) do
+      if i.flr and not i.flw then
+        d_sq = dist_sq(f.x, f.y, i.x, i.y)
+        if d_sq < near_d then tar,near_d = i,d_sq end
       end
     end
   end
-  
-  if f.state == "wander" then
-    -- pick a new room position once we reach the current target
-    local dist_from_target = dist(f.x, f.y, f.target_x, f.target_y)
-    if dist_from_target < 3 then
-      f.target_x = rx * 128 + rndrange(0,128)
-      f.target_y = ry * 128 + rndrange(0, 128)
+
+  -- 4. state machine (using if/elseif to save CPU)
+  local s = f.state
+  if s == "wander" then
+    if dist_sq(f.x, f.y, f.target_x, f.target_y) < 9 then
+      f.target_x, f.target_y = rx*128+rnd(128), ry*128+rnd(128)
     end
-    -- move toward target (same logic as chase)
-    local angle = atan2(f.target_x - f.x, f.target_y - f.y)
-    f.vx += cos(angle) * f.acc * 0.7
-    f.vy += sin(angle) * f.acc * 0.7
-    -- switch to chase if ingredient nearby
-    if nearest and nearest_dist < 30 then
-      f.state = "chase"
-      f.target = nearest
-      f.wander_timer = 100
-    end
-  elseif f.state == "chase" then
-    if f.target and nearest_dist < 40 then
-      -- eat if close enough
-      if nearest_dist < 4 then
-        if t % 20 == 0 then
-          sfx(7)
-          f.target.shake = 100
-          f.target.flash = 20
-        end
-        f.wander_timer -= 1 -- short pause before wandering
-        if f.wander_timer <= 0 then
-          f.state = "eat"
-        end
+    move_to(f, f.target_x, f.target_y, 0.7)
+    if(tar and near_d < 900) f.state,f.target,f.wander_timer = "chase",tar,100
+
+  elseif s == "chase" then
+    if tar and near_d < 1600 then
+      if near_d < 22 then
+        if(t%20==0) sfx(7) f.target.shake,f.target.flash = 100,20
+        f.wander_timer -= 1
+        if(f.wander_timer <= 0) f.state = "eat"
       else
-        -- chase the target
-        local angle = atan2(f.target.x - f.x, f.target.y - f.y)
-        f.vx += cos(angle) * f.acc
-        f.vy += sin(angle) * f.acc
+        move_to(f, tar.x, tar.y, 1)
       end
     else
-      -- lost target, go back to wandering
-      f.state = "wander"
-      f.target = nil
+      f.state,f.target = "wander",nil
+    end
+
+  elseif s == "eat" then
+    local t=f.target
+    if t.isfood then
+      for i=1,3 do create_smoke(f.x,f.y,rnd(2)+2,14) end
+    else
+      f.poison,f.poison_timer = true,50
+      create_explosion(f.x,f.y,8,3)
     end
     
-  elseif f.state == "eat" then
-    -- brief pause after eating
-    -- create effects based on food type
-    if f.target.isfood then  -- good food
-      for i = 1, 3 do
-        create_smoke(f.x, f.y, rndrange(2, 4), 14)  -- pink heart color
-      end
-    else  -- junk food
-      f.poison = true
-      f.poison_timer = 50  
-      create_explosion(f.x, f.y, 8, 3)  -- green poison effect
-    end
-    
-    -- remove from player's ingredient chain if it was following
-    if f.target.flw then
-      del(pl.ingr, f.target)
-      del(pl.ingr_nam, f.target.name)
-    end
-    f.hunger = 10
-    f.target.eat(f.target)  -- trigger the ingredient's drop logic
-    f.target = nil
-    f.wander_timer -= 1
-    if f.wander_timer <= 0 then
-      f.state = "wander"
-      f.wander_timer = rndrange(60, 120)
-    end
+    if(t.flw) del(pl.ingr,t) del(pl.ingr_nam,t.name)
+    f:eaten(f)
+    t.eat(t)
+    f.target,f.state,f.wander_timer = nil,"wander",rnd(60)+60
   end
-  
-  -- apply friction and speed limit
-  f.vx *= 0.85
-  f.vy *= 0.85
-  
-  local spd = sqrt(f.vx * f.vx + f.vy * f.vy)
-  if spd > f.maxspd then
-    f.vx = f.vx / spd * f.maxspd
-    f.vy = f.vy / spd * f.maxspd
-  end
-  
-  f.x += f.vx
-  f.y += f.vy
 
-  stay_in_box(
-    f,
-    roomx - 64,
-    roomy - 64,
-    roomx + 63,
-    roomy + 63
-  )
+  -- 5. physicals (pre-calculated friction)
+  f.vx,f.vy = f.vx*0.85, f.vy*0.85
+  f.x,f.y = f.x+f.vx, f.y+f.vy
+  if(abs(f.vx) > 0.05) f.faceleft = f.vx < 0
+end
 
-  -- update facing direction from actual velocity
-  if abs(f.vx) > 0.05 then f.faceleft = f.vx < 0 end
+-- helper function to save tokens in the main loop
+function move_to(f,tx,ty,mult)
+  local a = atan2(tx-f.x, ty-f.y)
+  f.vx += cos(a) * f.acc * mult
+  f.vy += sin(a) * f.acc * mult
 end
 
 function create_kelp(x, y)
@@ -390,6 +298,7 @@ function create_kelp(x, y)
   end
   k.regs = { objs.to_update, objs.to_draw[2], objs.ingr }
   register_to_regs(k)
+  add_to_room(k)  -- track in room spatial partition
 end
 
 function update_kelp(k)
@@ -402,6 +311,53 @@ function update_kelp(k)
     elseif k.state == "medium" then
       k.state = "large"
       k.flr = true
+    end
+  end
+end
+
+function update_outside_room()
+  if t % 1000 == 0 then
+    for f in all(objs.en) do
+      local fish_room_x = flr(f.x / 128)
+      local fish_room_y = flr(f.y / 128)
+      if fish_room_x != rx or fish_room_y != ry then
+        f.hunger -= 2
+        if f.hunger <= 0 then
+          -- find nearby kelp in its room
+          local room_ingrs = get_objs_in_room("ingr", fish_room_x, fish_room_y)
+          local nearest_kelp = nil
+          local nearest_dist = 10000
+          for ingr in all(room_ingrs) do
+            if ingr.name == "kelp" and ingr.flr then
+              local dist = dist_sq(f.x, f.y, ingr.x, ingr.y)
+              if dist < nearest_dist then
+                nearest_kelp = ingr
+                nearest_dist = dist
+              end
+            end
+          end
+          if nearest_kelp then
+            -- eat the kelp
+            nearest_kelp.eat(nearest_kelp)
+            -- move fish to kelp
+            f.x = nearest_kelp.x
+            f.y = nearest_kelp.y
+            f.eaten(f)
+          end
+        end
+      end
+    end
+  end
+  
+  if t % 500 == 0 then
+    for f in all(objs.en) do
+      local fish_room_x = flr(f.x / 128)
+      local fish_room_y = flr(f.y / 128)
+      if fish_room_x != rx or fish_room_y != ry then
+        -- move to random position in its room
+        f.x = fish_room_x * 128 + rnd(128)
+        f.y = fish_room_y * 128 + rnd(128)
+      end
     end
   end
 end
