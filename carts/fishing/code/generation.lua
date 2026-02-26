@@ -1,16 +1,45 @@
 
-function gen_room(rmx, rmy, dif)
-  local mx = flr(rmx / 8 - roomw * 0.5) % 32
-  local my = flr(rmy / 8 - roomw * 0.5) % 32
-
+function gen_room(dif)
   zone = flr(diff / 3)
   if zone > 2 then
     zone = flr(rnd(3))
   end
-  for x = 8,23 do
-    for y = 8,23 do
+  for x = 0, 47 do
+    for y = 0, 47 do
       local c = flr(rnd(7)+1)+zone*8
-      mset((mx + x) % 32, (my + y) % 32, c)
+      mset(x, y, c)
+    end
+  end
+end
+
+-- perlin-like noise using sine waves
+function noise2d(x, y)
+  return (sin(x*rnd() + y*0.12) + sin(x*rnd() - y*0.15) + sin(x*rnd() + y*0.25))/30
+end
+
+-- spawn kelp field clumped into corners
+function spawn_kelp_field()
+  local step = 10
+  for rx = 0, 2 do
+    for ry = 0, 2 do
+      local cx = rx * 128 + 64
+      local cy = ry * 128 + 64
+      local rad = 55
+      for x = cx - rad, cx + rad, step do
+        for y = cy - rad, cy + rad, step do
+          -- distance to nearest corner bias
+          local dx = abs(x - cx)
+          local dy = abs(y - cy)
+          local corner_dist = min(dx, dy)
+          local corner_bias = corner_dist / (rad)
+          local threshold = 0.1 - corner_bias * 0.1
+          
+          local n = noise2d(x, y)
+          if n > threshold then
+            create_kelp(x, y )
+          end
+        end
+      end
     end
   end
 end

@@ -22,6 +22,10 @@ end
 function update_pl(p)
     p.animt += 0.01
 
+    if game_state == "transition" then
+        return
+    end
+
     p.inv = max(p.inv - 0.01, 0)
 
     col = collide_objgroup(p, "enemies")
@@ -72,13 +76,24 @@ function update_pl(p)
     if abs(p.vx) > 0 then
         p.faceleft = p.vx < 0
     end
-    stay_in_box(
-        p,
-        roomx - roomw * 4,
-        roomy - roomw * 4,
-        roomx + roomw * 4 - 1,
-        roomy + roomw * 4 - 3
-    )
+    
+    -- check room transitions
+    local next_rx, next_ry = rx, ry
+    if p.x < rx * 128 and rx > 0 then
+        next_rx = rx - 1
+    elseif p.x > (rx + 1) * 128 and rx < 2 then
+        next_rx = rx + 1
+    end
+    if p.y < ry * 128 and ry > 0 then
+        next_ry = ry - 1
+    elseif p.y > (ry + 1) * 128 and ry < 2 then
+        next_ry = ry + 1
+    end
+    
+    if next_rx != rx or next_ry != ry then
+        start_transition(next_rx, next_ry)
+    end
+
     if t%15 == 0 then
         create_bubble(p.x, p.y, 3)
     end

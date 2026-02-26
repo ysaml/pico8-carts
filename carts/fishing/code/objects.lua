@@ -3,10 +3,12 @@ function create_obj(x, y)
     x=x or 0, y=y or 0,
     vx=0, vy=0,
     w=4, h=4,
-    z=0, c=0,
-    animt=0,
+    z=0, c=0, 
+    animt = rnd(1),
     faceleft=false,
     draw=draw_self,
+    health=0,
+    outline=true,
   }
 end
 
@@ -20,6 +22,7 @@ function create_smoke(x, y, spd, c)
     vy = spd * sin(a),
     c = 7,
     r = rndrange(1, 5),
+    always_update = true,
     update = update_smoke,
     draw = draw_smoke,
     regs = { objs.to_update, objs.to_draw[3] }
@@ -48,6 +51,7 @@ function create_explosion(x, y, r, c)
     w = r,
     p = 0,
     c = c or 6,
+    always_update = true,
     draw = draw_explosion,
     regs = { objs.to_draw[3] }
   }
@@ -65,6 +69,7 @@ function create_bubble(x, y, spd)
     vy = -spd,
     c = 7,
     r = rndrange(2, 4),
+    always_update = true,
     update = update_bubble,
     draw = draw_bubble,
     regs = { objs.to_update, objs.to_draw[3] }
@@ -95,6 +100,7 @@ function make_sparkle(x, y, r, col)
     col = col,
     dx = 0,
     dy = 0,
+    always_update = true,
     draw = draw_sparkle,
     update = move_sparkle,
     regs = { objs.to_update, objs.to_draw[3] }
@@ -115,15 +121,14 @@ function move_sparkle(s)
   s.r *= 0.95
 end
 
-function init_spawn_table()
-  burger = split "food,food,food,trash"
-end
 function nxt_ord()
-  if #objs.ingr < 5 then
-     spawn_ingr(60, 60, "food")
-     if rnd() < 0.5 then
-        spawn_ingr(60, 60, "trash")
-     end
+  local ingr_in_room = #get_objs_in_room("ingr", rx, ry)
+  if ingr_in_room < 5 then
+     spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), "food")
+  end
+  yield(rndrange(120, 240))
+  if rnd() < 0.5 then
+    spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), "trash")
   end
   yield(rndrange(120, 240))
   nxt_ord()
@@ -132,49 +137,44 @@ end
 function spawn_ingr(x, y, ingr)
   local s = create_obj(x + rndrange(15), y + rndrange(15))
   s.z = -65
-  s.vz = 1
+  s.vz = 0.8
   s.ang = 0
-  s.buf = -1
-  s.name = ingr
+  s.buffer = -1
+  s.name = (ingr == "food") and "food" or rnd(split'plastic,paper,cigarette,can')
   s.state = "static"
   s.isfood = (ingr == "food")
   s.flr = false
+  s.always_update = true
   s.update = upd_ingr
   s.eat = function(s)
     delete_registered(s)
   end
   s.drop = function(s)
     sfx(4)
-    s.vx, s.vy = pl.fx, pl.fy
-    s.buf = 1
-    s.flw, s.drp, s.bot = false, true
-    if #pl.ingr == 1 then
-      s.bot = nil
-      pl.top = nil
-    end
-    if pl.ingr[2] then
-      pl.top = pl.ingr[2]
-      pl.ingr[2].bot = pl
-    end
-    for i = 3, #pl.ingr do
-      if pl.ingr[i] then
-        pl.top = pl.ingr[i]
-        pl.ingr[i].bot = pl.ingr[i - 1]
-      end
-    end
+    s.vx, s.vy, s.buffer = pl.fx, pl.fy, 1
+    s.flw, s.drp, s.bot = false, true, nil
     del(pl.ingr, s)
     del(pl.ingr_nam, s.name)
+    
+    -- rebuild the stack links
+    pl.top = pl.ingr[#pl.ingr]
+    local prev = pl
+    for i, item in ipairs(pl.ingr) do
+      item.bot = prev
+      prev = item
+    end
+    
     create_explosion(s.x, s.y, 5)
   end
   s.regs = { objs.to_update, objs.to_draw[2], objs.ingr }
   register_to_regs(s)
 end
 function upd_ingr(s)
-  if s.animt < 300 then
+  if s.animt < 300 and s.flr and s.isfood then
      s.animt += 0.5
   end
-  s.buf = max(-1, s.buf - 0.1)
-  if s.flr and collide_objobj(s, pl) and not s.flw and s.buf < 0 then
+  s.buffer = max(-1, s.buffer - 0.05) -- buffer to prevent immediate pickup after dropping
+  if s.flr and collide_objobj(s, pl) and not s.flw and s.buffer < 0 then
     s.bot = nil
     s.drp = create_explosion(s.x, s.y, 5)
     add(pl.ingr, s)
@@ -201,7 +201,9 @@ function upd_ingr(s)
   end
   -- move down
   if not s.flr then
+    s.vx = sin(t /128 ) * rnd(0.5)
     s.z += s.vz
+    s.x += s.vx
     if s.z > 0 then
       s.flr = true
       create_explosion(s.x, s.y, 5)
@@ -211,19 +213,15 @@ function upd_ingr(s)
   end
   s.x += s.vx
   s.y += s.vy
-  stay_in_box(
-    s,
-    roomx - roomw * 4,
-    roomy - roomw * 4 - 2,
-    roomx + roomw * 4 - 1,
-    roomy + roomw * 4 - 3
-  )
-end
-
-function create_enemies()
-  if (#objs.en < 1) create_fish(64, 64)
-  yield(300)
-  start_coroutine(create_enemies, "create_enemies")
+  if not s.flw then
+    stay_in_box(
+      s,
+      roomx - 64,
+      roomy - 64 - 2,
+      roomx + 63,
+      roomy + 61
+    )
+  end
 end
 
 function create_fish(x, y)
@@ -240,8 +238,8 @@ function create_fish(x, y)
   f.poison_timer = 0
   f.name = "fish"
   f.state = "wander"
-  f.animt = rnd(0.05)
   f.update = update_fish
+  f.hunger = 0
   f.kill = function(e)
     create_explosion(e.x, e.y, 12)
     delete_registered(e)
@@ -253,6 +251,7 @@ end
 
 function update_fish(f)
   f.animt += 0.01
+  f.hunger -= 0.01
   
   -- handle poison effect
   if f.poison then
@@ -267,12 +266,15 @@ function update_fish(f)
   -- find nearest ingredient
   local nearest = nil
   local nearest_dist = 999
-  for ingr in all(objs.ingr) do
-    if ingr.flr and not ingr.flw then  -- only floor ingredients not following player
-      local d = dist(f.x, f.y, ingr.x, ingr.y)
-      if d < nearest_dist then
-        nearest = ingr
-        nearest_dist = d
+  if f.hunger < 0 then  -- only seek food if hungry
+    local room_ingrs = get_objs_in_room("ingr", rx, ry)
+    for ingr in all(room_ingrs) do
+      if ingr.flr and not ingr.flw then  -- only floor ingredients not following player
+        local d = dist(f.x, f.y, ingr.x, ingr.y)
+        if d < nearest_dist then
+          nearest = ingr
+          nearest_dist = d
+        end
       end
     end
   end
@@ -281,8 +283,8 @@ function update_fish(f)
     -- pick a new room position once we reach the current target
     local dist_from_target = dist(f.x, f.y, f.target_x, f.target_y)
     if dist_from_target < 3 then
-      f.target_x = rndrange(0,128)
-      f.target_y = rndrange(0, 128)
+      f.target_x = rx * 128 + rndrange(0,128)
+      f.target_y = ry * 128 + rndrange(0, 128)
     end
     -- move toward target (same logic as chase)
     local angle = atan2(f.target_x - f.x, f.target_y - f.y)
@@ -300,7 +302,8 @@ function update_fish(f)
       if nearest_dist < 4 then
         if t % 20 == 0 then
           sfx(7)
-          f.target.shake = 5
+          f.target.shake = 100
+          f.target.flash = 20
         end
         f.wander_timer -= 1 -- short pause before wandering
         if f.wander_timer <= 0 then
@@ -327,7 +330,7 @@ function update_fish(f)
       end
     else  -- junk food
       f.poison = true
-      f.poison_timer = 100  -- 5 seconds at 60fps
+      f.poison_timer = 50  
       create_explosion(f.x, f.y, 8, 3)  -- green poison effect
     end
     
@@ -336,6 +339,7 @@ function update_fish(f)
       del(pl.ingr, f.target)
       del(pl.ingr_nam, f.target.name)
     end
+    f.hunger = 10
     f.target.eat(f.target)  -- trigger the ingredient's drop logic
     f.target = nil
     f.wander_timer -= 1
@@ -358,26 +362,28 @@ function update_fish(f)
   f.x += f.vx
   f.y += f.vy
 
+  stay_in_box(
+    f,
+    roomx - 64,
+    roomy - 64,
+    roomx + 63,
+    roomy + 63
+  )
+
   -- update facing direction from actual velocity
   if abs(f.vx) > 0.05 then f.faceleft = f.vx < 0 end
-
-  -- stay_in_box(
-  --   f,
-  --   roomx - roomw * 4 + 4,
-  --   roomy - roomw * 4 + 4,
-  --   roomx + roomw * 4 - 5,
-  --   roomy + roomw * 4 - 7
-  -- )
 end
 
 function create_kelp(x, y)
   local k = create_obj(x, y)
   k.name = "kelp"
-  k.animt = rnd(0.05)
   k.state = "large"
   k.isfood = true
-  k.update = update_kelp
   k.flr = true
+  k.outline = true
+  k.draw = draw_self
+  k.update = update_kelp
+  k.life = 0
   k.eat = function(s)
     s.state = "small"
     s.flr = false
@@ -388,7 +394,9 @@ end
 
 function update_kelp(k)
   k.animt += 0.01
-  if t % 500 == 0 then
+  k.life += 1
+  -- stagger regrowth check per-kelp using animt offset
+  if k.life % 2000 == 0 and k.state != "large" then
     if k.state == "small" then
       k.state = "medium"
     elseif k.state == "medium" then

@@ -123,4 +123,35 @@
  .......gggg..gg.........gg.........ii..i.........irrrrr_i.........rrrrrrrrrrri..
  .......rrr_____i.........rrrrrrggggggggggggggggrrrrrrrrrrrrri.........irr_i.....
  ....rr_ri.......rr___rrrrrrrrrrrrri.........i.........ii....i.........ii........
- 
+ .ii.........iirrrrrg.........r__i.........rrrrr_____rrrrrrrrrri.........rrrrr___
+ _r_rii.........ii.........ii......rr_r_ri.........rrr_______rii........rr___rr_r
+ _rr_rr______rrrrr___ii......rrr____r_________rr__r_r_rr____rr__rrr_r___ri......r
+ r_r_r_________rrrrri.........rrg.........rrrr______rr_rrr__rrrr_____r_rrr__rr__r
+ rr_rr_________rrrr__r_r_r_r_rrr_________rrr_r____gggggggggggggg.........r_rrr___
+ rrr_________rrg.......ri........r_rrrr_________ri.........rrrr__rr_rr_rrr_rrrr_r
+ rrr_rrrrrrrrrrrrrrrrrrrrri..ri.........rrrrr_________rrrrrrr____rrr__rrrr__rrrrr
+ _________rr_________r_r__rrrrrr_________rr_r_________gg..g.........rrrrrrrrrrrrr
+ rrrrrrrrrrrr_rrrrrrrrrrrrrrr_____rrrrrrrrrrrrr__i.........ggggggrrrrrrrrgggggggg
+ r__gggrrrggggii.........rrg.ggrr_______rr_ii.........rrrr___rrrr__ri.....rrrrrrr
+ _________r___rrrrrr_________rrrr__rrr_r_rrrrrr_rrrr__rr_r_rri.iri.......rr_r____
+ ____r__rrrrr__rrr_rrrrrr___rrrr_rr_____rrrrrr_rr__rr_rrrrr___r_______rrrr____r__
+ _______rrr_rr__rrrrrrrrrrri...rrr__r_____rr_rrrr___rrrrr________r________r______
+ ___rrrr_________rr________rrr_________r_r___r_r_________rrr__rr_________rr_rr___
+ ____rrr_________r___rrr_________rr_______r__r_________ii.r_r___rr_r_________rr__
+ _______r__r_r_________rr_r___rr_ri.....rrr__rrrrrrr_rr_rr_________r____rr_rr__rr
+ __r__r___rr_____rr_____rrr_rrrr___r_r_rrr_r_rrrrrrr_rrrr__rrrrrrrrrrrrrr_rrr__rr
+ r_rirr__rr_rr__r__rr_r_rrrrrrrrrr_rrrr___rrrrrrrr_ri....r_rr_____rrrrrg....rrrrr
+ rrrr_________r_________r_________rrrrrrrrrrrrrrrri.........ir_rr_________ii.
+2026-02-25 06:57:09 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ c.........rrrr_________r_________i......rrrrrrrrrrrrrrrrrrrrrrrrr_____r________r
+ _rr_rrrr__r____rr___rr_______rr_________rrrr_rr_rrr_rrrr_rrrr_rrrrrrr_rr_r_rr___
+ ___r_______r_________rrr_rr_rrrrr_______r_rr__rrr_r________r_________rr_____r___
+ ______r_rrr____ggggggggggggr_rr_________rigg....rr_r__r_________ri.........i....
+ .....iiiii.iiiiiiiiii.iiiiiiiii.i
+2026-02-26 01:08:23 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ ci..ii..iii.........r
+2026-02-26 01:12:36 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ cccc.........iiiiiii.........rrrrrrrrr__rrrrrrrrriirrrrrrrrrii.........rrrri....
+ .....rrri.....rrrrrrrrrrrrrrrrrrrrrrr___mmi.........rrrrrrrrrrrrrrrrrr_____r____
+ ___rrrrrrr__i.........rrim...rrrrrrrrri.........rri.........rrrrrrrrrrrrrrrrrrrr
+ rrrri..rrrrrr___r_________rrrrrrrrrri.........

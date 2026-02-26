@@ -88,14 +88,42 @@ function update_coroutines()
 end
 
 function group(name) return all(objs[name]) end
+
+function get_objs_in_room(group_name, room_x, room_y)
+   local res = {}
+   local rx_min = room_x * 128
+   local rx_max = (room_x + 1) * 128
+   local ry_min = room_y * 128
+   local ry_max = (room_y + 1) * 128
+   for obj in all(objs[group_name]) do
+      if obj.x >= rx_min and obj.x <= rx_max and obj.y >= ry_min and obj.y <= ry_max then
+         add(res, obj)
+      end
+   end
+   return res
+end
+
 function update_objects()
    local uobjs = objs.to_update
+   local rx_min = rx * 128
+   local rx_max = (rx + 1) * 128
+   local ry_min = ry * 128
+   local ry_max = (ry + 1) * 128
+   
    for obj in all(uobjs) do
-      obj:update()
+      -- always update player, following objects, and objects that don't have x/y or are in the current room
+      if obj == pl or obj.flw or obj.always_update or not obj.x or not obj.y then
+         obj:update()
+      elseif game_state == "playing" and (obj.x >= rx_min and obj.x <= rx_max and obj.y >= ry_min and obj.y <= ry_max) then
+         obj:update()
+      end
    end
 end
 
 function register_to_regs(o)
+   -- if #objs.to_update > 45 then
+   --    return
+   -- end
    for reg in all(o.regs) do
       add(reg, o)
    end
@@ -117,9 +145,7 @@ function all_colors_to(c)
          pal(i, c)
       end
    else
-      for i = 0, 15 do
-         pal(i, i)
-      end
+      pal()
    end
 end
 

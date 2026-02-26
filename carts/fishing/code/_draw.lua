@@ -64,12 +64,15 @@ function draw_bubble(s)
 end
 
 function draw_objects()
+    -- screen bounds for culling
+    local sx0, sy0 = xmod - 8, ymod - 8
+    local sx1, sy1 = xmod + 136, ymod + 136
     for i = 0, 4 do
         local dobjs = objs.to_draw[i]
         --sorting objects by depth
-        for i = 2, #dobjs do
-            if dobjs[i - 1].y > dobjs[i].y then
-                local k = i
+        for j = 2, #dobjs do
+            if dobjs[j - 1].y > dobjs[j].y then
+                local k = j
                 while k > 1 and dobjs[k - 1].y > dobjs[k].y do
                     local s = dobjs[k]
                     dobjs[k] = dobjs[k - 1]
@@ -83,29 +86,37 @@ function draw_objects()
             for s in all(dobjs) do
                 s.vx *= frx
                 s.vy *= frx
-                ovalfill(s.x - 5, s.y - 1, s.x + 4, s.y + 6, 0)
+                if s.x > sx0 and s.x < sx1 and s.y > sy0 and s.y < sy1 then
+                    ovalfill(s.x - 5, s.y - 1, s.x + 4, s.y + 6, 0)
+                end
             end
         end        
         for obj in all(dobjs) do
-            obj.draw(obj)
-        end
-        for obj in all(dobjs) do
-            obj.draw(obj)
+            if obj.x > sx0 and obj.x < sx1 and obj.y > sy0 and obj.y < sy1 then
+                obj.draw(obj)
+            end
         end
     end
 end
 function draw_self(s)
     local foo = function(s)
+        local sprx = s.x
         local state = s.state or "only"
         local z = s.z or 0
-        local shake = s.shake or 0
-        shake = sin(t * 0.5) * shake
-        -- TODO fix shake effect
-        s.shake -= 0.1
-        draw_anim(s.x + shake, s.y - 1 + z, s.name, state, s.animt, s.faceleft)
+        if (s.shake and s.shake > 0)s.shake -= 1 sprx += sin(t / 7) 
+        if s.flash and s.flash > 0 then
+            s.flash -= 1
+            pal(red_pal)
+            draw_anim(sprx, s.y - 1 + z, s.name, state, s.animt, s.faceleft)
+        else
+            draw_anim(sprx, s.y - 1 + z, s.name, state, s.animt, s.faceleft)
+        end
     end
-    draw_outline(foo, s.c or 0, s)
+    if s.outline then
+        draw_outline(foo, s.c or 0, s)
+    end
     foo(s)
+    pal()
 end
 
 anim_info = {
@@ -125,27 +136,27 @@ anim_info = {
         static = split '24,25,26,27',
         dt = 100
     },-- 25,26,27
-    trash = {
-        static = split '8',
-        dt = 0
-    },
+    plastic = 8,
+    paper = 9,
+    cigarette = 10,
+    can = 11,
     kelp = {
         small = split '104',
         medium = split '109,110,111',
         large = split '105,106,107,108',
-        dt = 0.05
+        dt = 0.065
     }
 }
 
 function draw_anim(x, y, char, state, t, xflip)
     local s,dt
-    -- if type(anim_info[char])=='number' then 
-    --     s={anim_info[char]} 
-    --     dt=0
-    -- else
+    if type(anim_info[char])=='number' then 
+        s={anim_info[char]} 
+        dt=0
+    else
         s=anim_info[char][state]
         dt=anim_info[char].dt
-    -- end
+    end
     local spri = s[flr(t / dt) % #s + 1]
     local wid = s.width or 1
     local hei = s.height or 1
@@ -154,46 +165,12 @@ function draw_anim(x, y, char, state, t, xflip)
 end
 
 function draw_room(x, y)
-    local ax = x - roomw * 4
-    local ay = y - roomw * 4
-    -- rectfill(ax - 7, ay - 11, ax + roomw * 8 - 1 + 7, ay + roomw * 8 - 1 + 2, 0)
-    local mx = flr(ax / 8)
-    local my = flr(ay / 8)
-    local rx = mx * 8 - ax
-    local ry = my * 8 - ay
-        for x = 0, roomw do
-            for y = 0, roomw do
-                local s = mget((mx + x) % 32, (my + y) % 32)
-                local sx = s % 16 * 8
-                local sy = flr(s / 16) * 8
-
-                local xx = ax + x * 8 + rx
-                local yy = ay + y * 8 + ry
-                local xw, yh = 8, 8
-
-                if x == 0 then
-                    local oxx = xx
-                    xx = max(xx, ax)
-                    xw -= xx - oxx
-                    sx += xx - oxx
-                end
-                if y == 0 then
-                    local oyy = yy
-                    yy = max(yy, ay)
-                    yh -= yy - oyy
-                    sy += yy - oyy
-                end
-                if x == roomw then
-                    local xx2 = min(xx + 8, ax + roomw * 8)
-                    xw = xx2 - xx
-                end
-                if y == roomw or y == roomw - 1 then
-                    local yy2 = min(yy + 8, ay + roomw * 8 - 4)
-                    yh = yy2 - yy
-                end
-                sspr(sx, sy, xw, yh, xx, yy)
-            end
-        end
+    -- x, y is the center of the room
+    -- we can just draw the whole 3x3 map, or just the visible part
+    -- map(cel_x, cel_y, sx, sy, cel_w, cel_h)
+    -- the map is at 0,0 to 47,47
+    -- we want to draw the map at world coordinates 0,0
+    map(0, 0, 0, 0, 48, 48)
 end
 
 function draw_outline(draw, c, arg)
