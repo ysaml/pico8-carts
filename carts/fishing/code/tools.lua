@@ -45,8 +45,8 @@ function hcenter(s)
    return 64 - #s * 2
 end
 function po(t, x, y, c, bg)
-   bg = bg or 0
-   c = c or 7
+   bg = bg or 7
+   c = c or 0
    ?"\#" .. c .. t, x, y, bg
 end
 
@@ -204,4 +204,28 @@ function add_shake(p)
    local a = rnd(1)
    shkx += p * cos(a)
    shky += p * sin(a)
+end
+
+-- check if a tile at world coordinates is solid (rock)
+function is_solid_tile(wx, wy)
+  local tx = flr(wx / 8)
+  local ty = flr(wy / 8)
+  return fget(mget(tx, ty), 0)
+end
+
+-- check what type of special tile is at world coordinates
+function get_tile_type(wx, wy)
+  local tx = flr(wx / 8)
+  local ty = flr(wy / 8)
+  local tile = mget(tx, ty)
+  
+  if fget(tile, 0) then
+    return "rock"
+  elseif fget(tile, 1) then
+    return "chest"
+  elseif fget(tile, 2) then
+    return "rare_item"
+  end
+  
+  return nil
 end

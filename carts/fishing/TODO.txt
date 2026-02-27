@@ -1,0 +1,10 @@
+
+-- progression
+--- fish ID/ CODEX
+
+-- crafting system
+--- craft tools
+
+-- crop system
+--- add crop timer etc.
+-- MAP generation like add secrets etc.

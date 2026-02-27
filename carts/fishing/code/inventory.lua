@@ -4,17 +4,16 @@
 itms = {
   gloves = { spr=120, tool=true },
   scissors    = { spr=121, tool=true },
-  kelp        = { spr=105, stack=true },
-  kelp_leaf = { spr=24, stack=true},
-  celery = { spr=25, stack=true},
-  cabbage = { spr=26, stack=true},
-  peas = { spr=27, stack=true},
-  plastic     = { spr=8,   stack=true},
-  paper       = { spr=9,   stack=true },
-  cigarette   = { spr=10,  stack=true },
-  can         = { spr=11,  stack=true },
+  kelp        = { spr=105, stack=true, max_stack=10 },
+  kelp_leaf = { spr=24, stack=true, max_stack=5},
+  celery = { spr=25, stack=true, max_stack=5},
+  cabbage = { spr=26, stack=true, max_stack=5},
+  peas = { spr=27, stack=true, max_stack=5},
+  plastic     = { spr=8,   stack=true, max_stack=8},
+  paper       = { spr=9,   stack=true, max_stack=8 },
+  cigarette   = { spr=10,  stack=true, max_stack=10 },
+  can         = { spr=11,  stack=true, max_stack=10 },
 }
-max_stack = 9
 function init_inv()
   inv = {
     open = false,
@@ -46,7 +45,8 @@ function inv_add(name, n)
       if remaining <= 0 then break end
       local s = inv.slots[i]
       if s and s.name == name then
-        local space = max_stack - s.n
+        local max = def.max_stack or 99
+        local space = max - s.n
         if space > 0 then
           local add_amount = min(space, remaining)
           s.n += add_amount
@@ -61,7 +61,8 @@ function inv_add(name, n)
     for i = 1, 15 do
       if remaining <= 0 then break end
       if not inv.slots[i] then
-        local add_amount = min(max_stack, remaining)
+        local max = def.max_stack or 99
+        local add_amount = min(max, remaining)
         inv.slots[i] = {
           name = name, spr = def.spr,
           n = add_amount, tool = def.tool, stack = def.stack
@@ -269,12 +270,53 @@ function upd_inv_tool()
   elseif tool.name == "scissors" then
     local hit = find_tool_target(function(i) return i.name == "kelp" and i.flr end)
     if hit then
-      if inv_add("kelp") then
-        hit.eat(hit)
-        spawn_ingr(hit.x, hit.y, "kelp_leaf", 0)
-        create_smoke(hit.x, hit.y, 2)
-        sfx(7)
-      end
+      hit.eat(hit)
+      spawn_ingr(hit.x, hit.y, "kelp_leaf", 0)
+      create_smoke(hit.x, hit.y, 2)
+      sfx(7)
+    end
+  end
+  
+  -- check for tile interactions
+  check_tile_interaction(tool)
+end
+
+function check_tile_interaction(tool)
+  -- check tile in front of player
+  local check_x = pl.x + pl.facedx * 12
+  local check_y = pl.y + pl.facedy * 12
+  
+  local tile_type = get_tile_type(check_x, check_y)
+  
+  if tile_type == "chest" then
+    -- open chest
+    local tx = flr(check_x / 8)
+    local ty = flr(check_y / 8)
+    mset(tx, ty, 0)  -- remove chest tile
+    
+    -- give random reward
+    local rewards = {"kelp", "food", "plastic", "paper", "cigarette", "can"}
+    local reward = rnd(rewards)
+    if inv_add(reward) then
+      create_bubble(check_x, check_y, 5)
+      sfx(8)  -- chest open sound
+    end
+    
+  elseif tile_type == "rare_item" then
+    -- collect rare item
+    local tx = flr(check_x / 8)
+    local ty = flr(check_y / 8)
+    local tile = mget(tx, ty)
+    mset(tx, ty, 0)  -- remove item tile
+    
+    -- determine what rare item it is based on tile
+    local rare_items = {"kelp_leaf", "celery", "cabbage", "peas"}
+    local item_index = (tile - 112) % #rare_items + 1
+    local item_name = rare_items[item_index]
+    
+    if inv_add(item_name) then
+      create_bubble(check_x, check_y, 4)
+      sfx(9)  -- rare item collect sound
     end
   end
 end
@@ -311,6 +353,29 @@ function draw_held_tool()
     if hit then
       rect(hit.x - 4, hit.y - 4, hit.x + 3, hit.y + 3, rnd(split'0,7,6,12,14,15'))
     end
+  end
+  
+  -- show interaction hint for tiles
+  show_tile_interaction_hint(tool)
+end
+
+function show_tile_interaction_hint(tool)
+  -- check tile in front of player
+  local check_x = pl.x + pl.facedx * 12
+  local check_y = pl.y + pl.facedy * 12
+  
+  local tile_type = get_tile_type(check_x, check_y)
+  
+  if tile_type == "chest" then
+    -- highlight chest
+    local tx = flr(check_x / 8) * 8
+    local ty = flr(check_y / 8) * 8
+    rect(tx, ty, tx + 7, ty + 7, 10)  -- yellow highlight for chest
+  elseif tile_type == "rare_item" then
+    -- highlight rare item
+    local tx = flr(check_x / 8) * 8
+    local ty = flr(check_y / 8) * 8
+    rect(tx, ty, tx + 7, ty + 7, 11)  -- cyan highlight for rare item
   end
 end
 
@@ -381,9 +446,9 @@ function draw_inv_menu()
   local ox = 40
   local oy = 32
   -- bg panel
-  local x = 6
-  rectfill(32 +x,30, 95 -x, 61, 0)
-  rect(31 +x,29, 96 -x, 62, 7)
+  local x = 4
+  rectfill(32 +x,28, 95 -x, 63, 0)
+  rect(37,29, 90, 62, 7)
 
   for i = 1, 15 do
     local c = (i - 1) % inv.cols
@@ -423,7 +488,7 @@ function draw_inv_menu()
   local sel = inv.slots[inv.cur]
   if sel then
     local nm = sel.name
-    if sel.tool then nm = nm .. "." end
-    po(nm, 38, oy + h + 3)
+    if sel.tool then nm = nm .. " *" end
+    po(nm, 38, oy + h + 4)
   end
 end
