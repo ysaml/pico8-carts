@@ -31,7 +31,7 @@ function _init()
    memset(0x5f70, 0xff, 16)
    fade(-100,0,30)
 
-   shake, t, freeze, selectedoption = 0, 0, 0, 0
+   shake, t = 0, 0
    coroutines = {}
    objs.to_update = {}
    for i = 0, 4 do
@@ -65,7 +65,6 @@ function _init()
        if fget(tile, 0) then rock_count += 1 end
      end
    end
-   debug = "rocks:"..rock_count
    -- sfx(12)
 end
 
@@ -76,20 +75,12 @@ function update_persistent()
    update_objects()
    update_camera()
    timer:update()
-   t += 1
 end
 
 -- state: playing
 function update_playing()
    update_outside_room()
-   if not pl then
-      game_state = "game_over"
-      return
-   end
-   if freeze > 0.1 then
-      freeze -= 1
-      return
-   end
+   t += 1
 end
 
 -- state: shop
@@ -110,10 +101,10 @@ function update_transition()
    local target_camy = roomy - 64 - 4
    
    -- move player slightly into the new room
-   if pl.x < rx * 128 + 8 then pl.x += 1 end
-   if pl.x > (rx + 1) * 128 - 8 then pl.x -= 1 end
-   if pl.y < ry * 128 + 8 then pl.y += 1 end
-   if pl.y > (ry + 1) * 128 - 8 then pl.y -= 1 end
+   -- if pl.x < rx * 128 + 8 then pl.x += 1 end
+   -- if pl.x > (rx + 1) * 128 - 8 then pl.x -= 1 end
+   -- if pl.y < ry * 128 + 8 then pl.y += 1 end
+   -- if pl.y > (ry + 1) * 128 - 8 then pl.y -= 1 end
    
    if abs(camx - target_camx) < 1 and abs(camy - target_camy) < 1 then
       camx = target_camx
@@ -130,7 +121,6 @@ function start_transition(next_rx, next_ry)
    game_state = "transition"
 end
 
-t = 0
 function _update60()
    update_persistent()
    if     game_state == "playing"   then update_playing()
@@ -165,6 +155,7 @@ function draw_playing()
    draw_gui()
    camera()
    if inv then draw_inv_hud() end
+   -- po(debug, rx + 64, ry + 120)
 end
 
 function draw_shop()
@@ -177,21 +168,10 @@ function draw_game_over()
    cls(0)
    camera()
    po("game over", 64, 64 - 16)
-   local txt
-   if diff > 12 then
-      txt = "you were looping, you beat the game!" .. flr((diff - 12) * 4)
-   else
-      txt = "you got to " .. flr(diff / 3) .. " - " .. flr(diff) % 3 .. "/3 - " .. flr(diff * 4) % 4 .. "/4" .. "!"
-   end
-   po(txt, 64, 64 + 4 * cos(t))
-   if t % 0.2 < 0.15 then
-      po("press ❎ to try again", 64, 64 + 15)
-   end
 end
 
 function _draw()
-   if     game_state == "playing"   then draw_playing()
-   elseif game_state == "transition" then draw_playing()
+   if     game_state == "playing" or game_state == "transition" then draw_playing()
    elseif game_state == "shop"      then draw_shop()
    elseif game_state == "game_over" then draw_game_over()
    end

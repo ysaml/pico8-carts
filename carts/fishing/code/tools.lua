@@ -20,7 +20,17 @@ function collide_objgroup(obj, group)
 
    return false
 end
+function unpack_split(...)
+   return unpack(split(...))
+ end
 
+function split2d(s)
+   local arr = split(s, "|", false)
+   for k, v in pairs(arr) do
+      arr[k] = split(v)
+   end
+   return arr
+end
 function collide_objobj(obj1, obj2)
    return abs(obj1.x - obj2.x) < (obj1.w + obj2.w) / 2
          and abs(obj1.y - obj2.y) < (obj1.h + obj2.h) / 2
@@ -47,6 +57,8 @@ end
 function po(t, x, y, c, bg)
    bg = bg or 7
    c = c or 0
+   x = x or 2
+   y = y or 121
    ?"\#" .. c .. t, x, y, bg
 end
 
@@ -159,7 +171,7 @@ function update_objects()
    
    for obj in all(uobjs) do
       -- always update player, following objects, and objects that don't have x/y or are in the current room
-      if obj == pl or obj.flw or obj.always_update or not obj.x or not obj.y then
+      if obj == pl or obj.always_update or not obj.x or not obj.y then
          obj:update()
       elseif game_state == "playing" and (obj.x >= rx_min and obj.x <= rx_max and obj.y >= ry_min and obj.y <= ry_max) then
          obj:update()

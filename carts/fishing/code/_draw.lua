@@ -105,19 +105,6 @@ anim_info = {
         eat = split'80, 81, 82, 83, 84',
         dt = 0.05
     },
-    -- TODO work on the static sprites for different food and junk
-    -- food = {
-    --     static = split '24,25,26,27',
-    --     dt = 100
-    -- },-- 25,26,27
-    plastic = 8,
-    paper = 9,
-    cigarette = 10,
-    can = 11,
-    kelp_leaf = 24,
-    celery = 25,
-    cabbage = 26,
-    peas = 27,
     kelp = {
         small = split '104',
         medium = split '109,110,111',
@@ -128,12 +115,14 @@ anim_info = {
 
 function draw_anim(x, y, char, state, t, xflip)
     local s,dt
-    if type(anim_info[char])=='number' then 
-        s={anim_info[char]} 
-        dt=0
+    local ai=anim_info[char]
+    if ai then
+        s=ai[state] or ai
+        dt=ai.dt or 1
     else
-        s=anim_info[char][state]
-        dt=anim_info[char].dt
+        -- fall back to single static sprite from item registry
+        s={itms[char] and itms[char].spr or 0}
+        dt=1
     end
     local spri = s[flr(t / dt) % #s + 1]
     local wid = s.width or 1

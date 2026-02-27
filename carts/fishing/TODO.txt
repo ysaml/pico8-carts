@@ -12,3 +12,7 @@
 -- MAP generation like add secrets etc.
 
 -- implement terarria worldlike map
+
+bugs 
+- do not allow fish near the edges
+- tilemap collission

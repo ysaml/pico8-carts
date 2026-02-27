@@ -9,6 +9,7 @@ function create_obj(x, y)
     draw=draw_self,
     health=0,
     outline=true,
+    can_pick=false,
   }
 end
 
@@ -122,19 +123,12 @@ function move_sparkle(s)
 end
 
 function nxt_ord()
-  local ingr_in_room = #get_objs_in_room("ingr", rx, ry)
-  if ingr_in_room < 5 then
-     spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), rnd(food))
-  end
-  yield(rndrange(120, 240))
-  if rnd() < 0.5 then
+  if #get_objs_in_room("ingr", rx, ry) < 50 then
     spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), rnd(trash))
   end
   yield(rndrange(120, 240))
   nxt_ord()
 end
-trash = split'plastic,paper,cigarette,can'
-food = split 'kelp_leaf,celery,cabbage,peas'
 function spawn_ingr(x, y, ingr, z)
   local s = create_obj(x , y)
   s.z = z or -65
@@ -143,46 +137,28 @@ function spawn_ingr(x, y, ingr, z)
   s.buffer = -1
   s.name = ingr
   s.state = "static"
-  s.isfood = food[ingr] ~= nil
+  s.isfood = itms[ingr] and itms[ingr].cat=="f"
   s.flr = false
   s.always_update = true
   s.update = upd_ingr
-  s.eat = function(s)
+  s.use = function(s)
     delete_registered(s)
-  end
-  s.drop = function(s)
-    sfx(4)
-    s.vx, s.vy, s.buffer = pl.fx, pl.fy, 1
-    s.flw, s.drp, s.bot = false, true, nil
-    del(pl.ingr, s)
-    del(pl.ingr_nam, s.name)
-    -- rebuild the stack links
-    pl.top = pl.ingr[#pl.ingr]
-    local prev = pl
-    for i, item in ipairs(pl.ingr) do
-      item.bot = prev
-      prev = item
-    end
-    update_room_membership(s)  -- in case it was dropped in a different room
-    create_explosion(s.x, s.y, 5)
   end
   s.regs = { objs.to_update, objs.to_draw[2], objs.ingr }
   register_to_regs(s)
   add_to_room(s)  -- track in room spatial partition
 end
 function upd_ingr(s)
-  if s.animt < 300 and s.flr and s.isfood then
-     s.animt += 0.5
-  end
   if not s.flr then
     if s.z >= 0 then
       s.flr = true
-      create_explosion(s.x, s.y, 5)
+      s.can_pick = true
+      create_explosion(s.x, s.y, 4)
     end
     s.vx = sin(t /60 ) * rnd(0.5)
     s.z += s.vz
     s.x += s.vx
-  else
+  elseif s.z < 8 then
     s.z = abs(sin(t / 128 + s.animt)) * 1.5
   end
   s.x += s.vx
@@ -225,7 +201,7 @@ function update_fish(f)
   local tar, d_sq, near_d = nil, 0, 10000
   if f.hungry then
     for i in all(get_objs_in_room("ingr", rx, ry)) do
-      if i.flr and not i.flw then
+      if i.flr then
         d_sq = dist_sq(f.x, f.y, i.x, i.y)
         if d_sq < near_d then tar,near_d = i,d_sq end
       end
@@ -239,21 +215,18 @@ function update_fish(f)
       f.target_x, f.target_y = rx*128+rnd(128), ry*128+rnd(128)
     end
     move_to(f, f.target_x, f.target_y, 0.7)
-    if(tar and near_d < 900) f.state,f.target,f.wander_timer = "chase",tar,100
+    if(tar) f.state,f.target,f.wander_timer = "chase",tar,100
 
   elseif s == "chase" then
-    if tar and near_d < 1600 then
-      if near_d < 22 then
-        if(t%20==0) sfx(7) f.target.shake,f.target.flash = 100,20
-        f.wander_timer -= 1
-        if(f.wander_timer <= 0) f.state = "eat"
-      else
-        move_to(f, tar.x, tar.y, 1)
-      end
+    if near_d < 22 then
+      if(f.wander_timer%20==0) sfx(7) f.target.shake,f.target.flash = 100,20
+      f.wander_timer -= 1
+      if(f.wander_timer <= 0) f.state = "eat"
+    elseif tar then
+      move_to(f, tar.x, tar.y, 1)
     else
-      f.state,f.target = "wander",nil
+      f.state = "wander"
     end
-
   elseif s == "eat" then
     local t=f.target
     if t.isfood then
@@ -262,10 +235,8 @@ function update_fish(f)
       f.poison,f.poison_timer = true,50
       create_explosion(f.x,f.y,8,3)
     end
-    
-    if(t.flw) del(pl.ingr,t) del(pl.ingr_nam,t.name)
     f:eaten(f)
-    t.eat(t)
+    t.use(t)
     f.target,f.state,f.wander_timer = nil,"wander",rnd(60)+60
   end
 
@@ -287,14 +258,14 @@ function create_kelp(x, y)
   k.name = "kelp"
   k.state = "large"
   k.isfood = true
-  k.flr = true
+  k.can_pick = true
   k.outline = true
   k.draw = draw_self
   k.update = update_kelp
   k.life = 0
-  k.eat = function(s)
+  k.use = function(s)
     s.state = "small"
-    s.flr = false
+    s.can_pick = false
   end
   k.regs = { objs.to_update, objs.to_draw[2], objs.ingr }
   register_to_regs(k)
@@ -310,7 +281,7 @@ function update_kelp(k)
       k.state = "medium"
     elseif k.state == "medium" then
       k.state = "large"
-      k.flr = true
+      k.can_pick = true
     end
   end
 end
@@ -328,7 +299,7 @@ function update_outside_room()
           local nearest_kelp = nil
           local nearest_dist = 10000
           for ingr in all(room_ingrs) do
-            if ingr.name == "kelp" and ingr.flr then
+            if ingr.name == "kelp" and ingr.can_pick then
               local dist = dist_sq(f.x, f.y, ingr.x, ingr.y)
               if dist < nearest_dist then
                 nearest_kelp = ingr
@@ -337,8 +308,8 @@ function update_outside_room()
             end
           end
           if nearest_kelp then
-            -- eat the kelp
-            nearest_kelp.eat(nearest_kelp)
+            -- use the kelp
+            nearest_kelp.use(nearest_kelp)
             -- move fish to kelp
             f.x = nearest_kelp.x
             f.y = nearest_kelp.y

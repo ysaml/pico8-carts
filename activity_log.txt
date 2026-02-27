@@ -219,4 +219,39 @@
  rrrrrr_ggggggggggggrrrrigggg.gggggggggg.ggrrr___rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr__
  _____rrrrrrrriii.........igrr_________r_____rrrrrrr_______rrrrrrrr_ggggggggggggg
  gggggggggggrrggggggggggggggggggrrrrriggggggggrrrrggrrrrggggrrrrrrrrrrrrrr_______
+ .rrrrrrrrrrrrrrgg.........rrrrrr__ii.........irrrrrrrrri.........ii..ii..ii.....
+ ....rrrrrr_________rrrrrr_________rrrrrrrrrrrrr_________rrrrrrrrrrr_rrrr___rrr_r
+ r_r_r_________r_________rrrrrr_ii......rrrrrrr____iiiiii.........ri.........rrrr
+ r_rr__rrr____rr_rrr_________iiii..rrrrrrrrrrrrrrrrrrrrrrr_rr____rrrr______rrrrrr
+ rr___rrrii.........irii.........rrrrrrrrrrrr_____rrrrrr_rri.......rrrrrrrr_rrr_r
+ rr____rrrr_______rr_________rrrrrrrrrrrrrrrrrrrrrr_________iiiirrrrrrrrrrr______
+ ___r_rrrrrrrrrrrrrr_________ri...irrrrrrrrrrrrrrrrrrrrri.........rrr_rrrrrrrrr_r
+ rr_________r_________rrrrrrrrrr_rrrrrrr__ri.....irrrii.........rr_____rrrrr__rrr
+ ___rrrr_________iii.........irrrrrrrrrrrrrrrrrrrrr_____rrrr___rrrrrrrrrrrr______
+ ___rr_________rrrrrrrrrrrrrr_ii.........iiirrrrri.........i.........rrrrrrr_rrrr
+ r_______rrrrr_rrrrr_r__rr_______rr_____rrrr__rrrrrrr_rrrrrrrrrrrr_r____rr_rr__rr
+ rrrrrrrrrr_rrrr__rr___rrrrr_________rrrrr__rrrrr_______rrr_______rrr__rrrrr_____
+ _rrrr__rrrr_________rrrrr_rrrr_rrrrr_________rrrrr____rrrr_________rrrr_________
+ rr_________rrrrrrr________rrrrrrrrrrri.ii.........riiii.........irrrr_riii......
+ ...iirrrrrrrrrrrrr_rr_i...rrrrr_rrrr________rr__rrrrrrr__rr_rr___rr_rrrrr__rrrr_
+ _rrrr________rr____rrrr__rrrrrrrrrrrrrrrrr_rrrrrigg.........grrrrrr_______ri...r
+ rrrrrrrrrr_________rrrrr_________rrr__rrirrrrgggg.gii.........rrrrrrr__rrr_rrr__
+ rrr_rrrr___rrrrrrrrrrr___rrrrrrrrrrrrrr_________rrr_rrr_rr__r_r_r_rrrrrrr_r_____
+ ____rrrrrrrrrrrrrrr_________ii.....i..i.....rrrrrrrggggg....gggggggggggggggggggg
+ ggggggggggggggriggrrgggggggggggggrgggrrggggrrrgrrrrgggggggggggggggggggggggrggrrg
+ rrgrrgrgrrrrrrrrrrrrrrrgg........rrrrrrrrrrrri......rrrrrrrgg........grrrrrrrrrr
+ rr_________rririi.........rr____rrri.i......i.ii..iggggggggggggggggggggggggggggg
+ rrrrrrrrrrrrriggggggggg.........rrrrrrrr_rrrrrrri.........rrrrrrrrrrrrrri....irr
+ rrrrr_ri.........rrrrrrr_r_________rrrii......rrrrrrr_r______rrr__rrr__r_rrrgrrr
+ __r_________rrrrrrrrrrii.........rr_rrrrrrr__rrrg.........ggrr__rr__rrrrrrr_____
+ _rr___r_________rrr________iiii.........ii.........ii.rrr_________rrrrrrrrrrrrrr
+ rr_________rri.rii.iii.........rrrrrrri.........irr________rrrrrr______r________
+ _r_________rrrrrrrrr_________rrrrrrrrrrrrrrii.........iii.........rrrrrrrrrrrrrr
+ rrrrrg...g.grrrrri.......irrrrrriirrii.......i..i.gg.........iiiiiirrrrrg.......
+ .rrr____rrrr_rrr_____rrrrrrrrrri.........ii.irrrrrrrrr_________r______rriirrrrrr
+ rrrrrrrrrrrr_________rrrr_r____rrrrrrrrrr_________rrrrrrrrr_________rrrrr_______
+ __rrrrrr_rrrrrr_________rrrrrri.........rrr____rr_________rr_________rr_r_______
+ _rrrr_r_________ri.........rrrrrrrrr_r_________r_______rrrr_r_ggg.........rrii..
+ ...r__i.........rrr______rrr_______rrrr_______rrrrr_r_________rrrrrrr_________rr
+ rrrrrrrrrrrr_rrrrr_________rrrrrrrrrrr_________rrrrrrrrrrrrrrrrrrrrr________i...
  
