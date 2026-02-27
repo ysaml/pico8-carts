@@ -122,3 +122,4 @@
 [24697255] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
 [25279911] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
 [25901131] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[26143139] run_cart current_filename: C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
