@@ -71,8 +71,32 @@ function update_pl(p)
       p.facedx = dx/l
       p.facedy = dy/l
     end
-    p.x += p.vx
-    p.y += p.vy
+    -- tile collision detection - check before moving
+    local new_x = p.x + p.vx
+    local new_y = p.y + p.vy
+    
+    -- check horizontal collision
+    if is_solid_tile(new_x, p.y) then
+      p.vx = 0
+      new_x = p.x
+    end
+    
+    -- check vertical collision  
+    if is_solid_tile(p.x, new_y) then
+      p.vy = 0
+      new_y = p.y
+    end
+    
+    -- check diagonal collision (corner case)
+    if is_solid_tile(new_x, new_y) then
+      p.vx = 0
+      p.vy = 0
+      new_x = p.x
+      new_y = p.y
+    end
+    
+    p.x = new_x
+    p.y = new_y
 
     --    debug="x"..p.x.."y"..p.y
     if btnp(4) and not btn(5) and p.ingr[1] then

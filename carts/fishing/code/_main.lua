@@ -57,6 +57,15 @@ function _init()
    create_fish(64,64)
    spawn_kelp_field()
    gen_room(diff)
+   -- debug: check tile generation
+   local rock_count = 0
+   for x = 0, 47 do
+     for y = 0, 47 do
+       local tile = mget(x, y)
+       if fget(tile, 0) then rock_count += 1 end
+     end
+   end
+   debug = "rocks:"..rock_count
    -- sfx(12)
 end
 

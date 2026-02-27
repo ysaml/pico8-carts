@@ -4,10 +4,82 @@ function gen_room(dif)
   if zone > 2 then
     zone = flr(rnd(3))
   end
+  
+  -- clear room first
+  for x = 0, 47 do
+    for y = 0, 47 do
+      mset(x, y, 0)
+    end
+  end
+  
+  -- generate terrain
   for x = 0, 47 do
     for y = 0, 47 do
       local c = flr(rnd(7)+1)+zone*8
       mset(x, y, c)
+    end
+  end
+  
+  -- add rocks (solid tiles)
+  generate_rocks()
+  
+  -- add chests (rare)
+  generate_chests()
+  
+  -- add rare items stuck in rocks
+  generate_rare_items()
+end
+
+function generate_rocks()
+  local rock_count = flr(rnd(15)) + 5  -- 5-20 rocks per room
+  for i = 1, rock_count do
+    local x = flr(rnd(40)) + 4  -- avoid edges
+    local y = flr(rnd(40)) + 4
+    -- use tiles 32-47 for different rock types
+    local rock_tile = 56 + flr(rnd(7))
+    mset(x, y, rock_tile)
+    fset(rock_tile, 0, true)  -- set solid flag
+  end
+end
+
+function generate_chests()
+  -- 10% chance for a chest per room
+  if rnd() < 0.1 then
+    local x = flr(rnd(40)) + 4
+    local y = flr(rnd(40)) + 4
+    -- make sure it's not on a rock
+    if not fget(mget(x, y), 0) then
+      mset(x, y, 47)  -- chest tile
+      fset(47, 1, true)  -- set chest flag
+    end
+  end
+end
+
+function generate_rare_items()
+  local item_count = flr(rnd(3)) + 1  -- 1-3 rare items per room
+  for i = 1, item_count do
+    local x = flr(rnd(40)) + 4
+    local y = flr(rnd(40)) + 4
+    -- check if adjacent to a rock
+    local has_adjacent_rock = false
+    for dx = -1, 1 do
+      for dy = -1, 1 do
+        if dx != 0 or dy != 0 then
+          local adj_tile = mget(x + dx, y + dy)
+          if fget(adj_tile, 0) then  -- check solid flag
+            has_adjacent_rock = true
+            break
+          end
+        end
+      end
+      if has_adjacent_rock then break end
+    end
+    
+    if has_adjacent_rock and not fget(mget(x, y), 0) and not fget(mget(x, y), 1) then
+      -- use tiles 49-63 for rare items
+      local item_tile = 112 + flr(rnd(7))
+      mset(x, y, item_tile)
+      fset(item_tile, 2, true)  -- set rare item flag
     end
   end
 end

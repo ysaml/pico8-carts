@@ -210,4 +210,13 @@
  __r__rrrr__rrrrrr___r_________rrrr__r_rr__r___r_____rr________rr_____ri...rrrr_r
  r_r__rrrr_______rrrrrr_________rrr__rrr_rr_rr_rrrr__rr__rrrrr___rrr__rrrrrrrr_gg
  .........ggg.rrrrrrrrrrrii....rrr_________rrrrrrrr_rr__rrrrr___rrrr____rrrr___rr
+ __r_r_______rrrrrrrr_________rrrrrrrrrrrrr___ri....rrrr___rr_______r_r_r____rr__
+ ___rr____rrrrrrrri.........rrrrrrrrrrrrrrrrrrrrrrrrr_ii.....rr_rrrrrr__rrrrr____
+ _rrrrrrrrrrgggrrggrrrrrrrrrrrrrrrrrrrrrrrri.........irg.gg
+2026-02-26 22:32:24 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ crrrrrrrrrrrrrrrrr_rrrrrrrrrr__rrc.........cc.........i.........i...rrrrrrrrrrrr
+ i.........cggggggggg.gggg.g..g.gggggg.gggggggg..ggggggggggggggg........rrrrrrrrr
+ rrrrrr_ggggggggggggrrrrigggg.gggggggggg.ggrrr___rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr__
+ _____rrrrrrrriii.........igrr_________r_____rrrrrrr_______rrrrrrrr_ggggggggggggg
+ gggggggggggrrggggggggggggggggggrrrrriggggggggrrrrggrrrrggggrrrrrrrrrrrrrr_______
  
