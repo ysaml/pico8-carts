@@ -58,10 +58,10 @@ function draw_objects()
         --actually drawing
         if i == 2 then
             for s in all(dobjs) do
-                s.vx *= frx
-                s.vy *= frx
+                s.vx *= 0.87
+                s.vy *= 0.87
                 if s.x > sx0 and s.x < sx1 and s.y > sy0 and s.y < sy1 then
-                    ovalfill(s.x - 5, s.y - 1, s.x + 4, s.y + 6, 0)
+                    ovalfill(s.x - 4, s.y - 1, s.x + 3, s.y + 6, 0)
                 end
             end
         end        

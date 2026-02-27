@@ -29,9 +29,9 @@ function update_pl(p)
     end
 
     -- freeze player when inventory is open
-    if inv and (inv.open or inv.placing) then
-        p.vx *= frx
-        p.vy *= frx
+    if inv.open then
+        p.vx *= 0.87
+        p.vy *= 0.87
         return
     end
 
@@ -71,32 +71,16 @@ function update_pl(p)
       p.facedx = dx/l
       p.facedy = dy/l
     end
-    -- tile collision detection - check before moving
-    local new_x = p.x + p.vx
-    local new_y = p.y + p.vy
-    
-    -- check horizontal collision
-    if is_solid_tile(new_x, p.y) then
-      p.vx = 0
-      new_x = p.x
-    end
-    
-    -- check vertical collision  
-    if is_solid_tile(p.x, new_y) then
-      p.vy = 0
-      new_y = p.y
-    end
-    
-    -- check diagonal collision (corner case)
-    if is_solid_tile(new_x, new_y) then
-      p.vx = 0
-      p.vy = 0
-      new_x = p.x
-      new_y = p.y
-    end
-    
-    p.x = new_x
-    p.y = new_y
+        -- collision: check tile 8px ahead in facing direction
+        local ahead_x = p.x + p.facedx * 8
+        local ahead_y = p.y + p.facedy * 8
+        if is_solid_tile(ahead_x, ahead_y) then
+            p.vx = 0
+            p.vy = 0
+        else
+            p.x += p.vx
+            p.y += p.vy
+        end
 
     --    debug="x"..p.x.."y"..p.y
     if btnp(4) and not btn(5) and p.ingr[1] then
@@ -119,14 +103,14 @@ function update_pl(p)
     
     -- check room transitions
     local next_rx, next_ry = rx, ry
-    if p.x < rx * 128 and rx > 0 then
+    if p.x < rx * 128 and rx > world_min_idx then
         next_rx = rx - 1
-    elseif p.x > (rx + 1) * 128 and rx < 2 then
+    elseif p.x > (rx + 1) * 128 and rx < world_max_idx then
         next_rx = rx + 1
     end
-    if p.y < ry * 128 and ry > 0 then
+    if p.y < ry * 128 and ry > world_min_idx then
         next_ry = ry - 1
-    elseif p.y > (ry + 1) * 128 and ry < 2 then
+    elseif p.y > (ry + 1) * 128 and ry < world_max_idx then
         next_ry = ry + 1
     end
     

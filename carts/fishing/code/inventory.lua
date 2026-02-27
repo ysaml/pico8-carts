@@ -27,8 +27,7 @@ itms={
 -- cat: f=food  t=trash   pick_id: which tool id can collect it
 -- to add a new item just append a pipe-segment here, nothing else needed
 for _,d in ipairs(split2d(
-  "kelp_leaf,24,5,f,2|celery,25,5,f,2|cabbage,26,5,f,2|peas,27,5,f,2|"..
-  "plastic,8,8,t,2|paper,9,8,t,2|stick,10,10,t,2|can,11,10,t,2"))do
+  "kelp_leaf,24,5,f,2|celery,25,5,f,2|cabbage,26,5,f,2|peas,27,5,f,2|plastic,8,8,t,2|paper,9,8,t,2|stick,10,10,t,2|can,11,10,t,2"))do
   itms[d[1]]={spr=d[2],stack=true,max_stack=d[3],cat=d[4],pikby={d[5]}}
 end
 -- auto-derive food, trash, crafts lists from itms
@@ -50,7 +49,7 @@ function init_inv()
        cslots={nil,nil,nil,nil}}
   for i=1,15 do inv.slots[i]=nil end
   -- slot 8=equip (tools only), slots 3/13=blocked
-  inv_add("gloves") inv_add("net") inv_add("scissors")
+  inv_add("gloves") inv_add("net") inv_add("scissors") inv_add("kelp",5) 
 end
 
 function inv_tool()
@@ -235,22 +234,25 @@ function upd_inv_menu()
 end
 
 function upd_inv_place()
-  local dx,dy=0,0
-  if btnp(0)then dx=-8 end if btnp(1)then dx=8 end
-  if btnp(2)then dy=-8 end if btnp(3)then dy=8 end
-  local nx,ny=flr((inv.px+dx)/8)*8,flr((inv.py+dy)/8)*8
-  local ex,ey=nx+4-pl.x,ny+4-pl.y
-  if ex*ex+ey*ey<=576 then inv.px=nx inv.py=ny end
-  if btnp(5)then
-    local s=inv.slots[inv.pslot]
+  -- always place in front of player
+  local fx = pl.x 
+  local fy = pl.y 
+  local gx = flr(fx/8)*8
+  local gy = flr(fy/8)*8
+  if btnp(5) then
+    local s = inv.slots[inv.pslot]
     if s then
-      if not item_at_grid(inv.px+4,inv.py+4)then
-        inv_place(s.name,inv.px+4,inv.py+4)inv_rem(inv.pslot)sfx(6)
-      else sfx(10)end
+      if not item_at_grid(gx +4, gy+4) then
+        inv_place(s.name, gx+4, gy+4)
+        inv_rem(inv.pslot)
+        sfx(6)
+      else
+        sfx(10)
+      end
     end
-    if not inv.slots[inv.pslot]then inv.placing=false end
+    if not inv.slots[inv.pslot] then inv.placing = false end
   end
-  if btnp(4)then inv.placing=false end
+  if btnp(4) then inv.placing = false end
 end
 
 function upd_inv_tool()
@@ -346,19 +348,15 @@ function draw_held_tool()
 end
 
 function draw_place_cursor()
-  local cx,cy=flr(pl.x/8)*8,flr(pl.y/8)*8
-  for gx=cx-24,cx+24,8 do for gy=cy-24,cy+24,8 do
-    local dx,dy=gx+4-pl.x,gy+4-pl.y
-    if dx*dx+dy*dy<=576 then
-      local col=(t+gx*0.5+gy*0.3)%30<15 and 7 or 6
-      pset(gx,gy,col)pset(gx+7,gy,col)pset(gx,gy+7,col)pset(gx+7,gy+7,col)
-    end
-  end end
-  local x,y=inv.px,inv.py
-  local c=(t%30<20)and 7 or 6
-  rectfill(x+1,y+1,x+6,y+6,1)rect(x,y,x+7,y+7,c)
-  local s=inv.slots[inv.pslot]
-  if s then spr_outline(s.spr,x,y)po(s.n,x+4,y+4)end
+  -- highlight tile in front of player
+  local fx = pl.x
+  local fy = pl.y
+  local gx = flr(fx/8)*8
+  local gy = flr(fy/8)*8
+  rectfill(gx+1, gy+1, gx+6, gy+6, 1)
+  rect(gx, gy, gx+7, gy+7, blink_col())
+  local s = inv.slots[inv.pslot]
+  if s then spr_outline(s.spr, gx, gy) po(s.n, gx+4, gy+4) end
 end
 
 function draw_inv_hud()
@@ -378,12 +376,12 @@ function draw_inv_menu()
     local ix,iy=ox+c*sz,oy+r*sz
     if i==13 then
       -- player sprite below equip slot
-      spr(32,ix,iy)
+      spr(52,ix,iy)
     else
       local s=inv.slots[i]
-      if i==8 then rect(ix,iy,ix+7,iy+7,(t%20<10)and 10 or 9)end
+      if i==8 then rect(ix,iy,ix+7,iy+7, 9)end
       if i==inv.swap_from then
-        rect(ix-2,iy-2,ix+9,iy+9,(t%20<10)and 10 or 9)
+          rect(ix-2,iy-2,ix+9,iy+9,blink_col())
       end
       if i==inv.cur then
         rect(ix-1,iy-1,ix+8,iy+8,7)
@@ -405,15 +403,15 @@ function draw_inv_menu()
     local ix,iy,ci=40+(i-1)*10,62,i+15
     local s=inv.cslots[i]
     rect(ix,iy,ix+7,iy+7,5)
-    if ci==inv.swap_from then rect(ix-1,iy-1,ix+9,iy+9,(t%20<10)and 10 or 9)end
+    if ci==inv.swap_from then rect(ix-2,iy-2,ix+9,iy+9,blink_col())end
     if ci==inv.cur then rect(ix-1,iy-1,ix+8,iy+8,7)end
     if s then spr_outline(s.spr,ix,iy)if s.n>1 then po(s.n)end end
   end
-  local mc=matched and 11 or 5
-  po(">",78+sin(t*0.01)*2,64,mc)
+  local mc=matched and 11 or 8
+  print("=",78,64,mc)
   if matched then
     local od=itms[matched.out[1]]
-    if od then spr_outline(od.spr,83,70)if matched.out[2]>1 then po(matched.out[2])end end
+    if od then spr_outline(od.spr,80,62)if matched.out[2]>1 then po(matched.out[2])end end
   end
   if inv.swap_from>0 then
     if inv.swap_from==inv.cur then
@@ -425,4 +423,8 @@ function draw_inv_menu()
   elseif inv.cur>=16 then
     local s=inv.cslots[inv.cur-15]if s then po(s.name)end
   end
+end
+
+function blink_col()
+  return flr(t / 10) % 2 == 0 and 10 or 9
 end

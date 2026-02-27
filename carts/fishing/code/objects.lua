@@ -4,7 +4,7 @@ function create_obj(x, y)
     vx=0, vy=0,
     w=4, h=4,
     z=0, c=0, 
-    animt = rnd(1),
+    animt = rnd'1',
     faceleft=false,
     draw=draw_self,
     health=0,
@@ -14,7 +14,7 @@ function create_obj(x, y)
 end
 
 function create_smoke(x, y, spd, c)
-  local a = rnd(1)
+  local a = rnd'1'
   local spd = 0.25 * spd + rnd(0.5 * spd)
   local s = {
     x = x,
@@ -61,7 +61,7 @@ function create_explosion(x, y, r, c)
 end
 
 function create_bubble(x, y, spd)
-  local a = rnd(100)
+  local a = rnd'100'
   local spd = 0.25 * spd + rnd(0.5 * spd)
   local s = {
     x = x,
@@ -122,13 +122,14 @@ function move_sparkle(s)
   s.r *= 0.95
 end
 
-function nxt_ord()
-  if #get_objs_in_room("ingr", rx, ry) < 50 then
-    spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), rnd(trash))
-  end
-  yield(rndrange(120, 240))
-  nxt_ord()
-end
+-- TODO:just put trash at set interval to nearby chunks
+-- function nxt_ord()
+--   if #get_objs_in_room("ingr", rx, ry) < 50 then
+--     spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), rnd(trash))
+--   end
+--   yield(rndrange(120, 240))
+--   nxt_ord()
+-- end
 function spawn_ingr(x, y, ingr, z)
   local s = create_obj(x , y)
   s.z = z or -65
@@ -155,10 +156,9 @@ function upd_ingr(s)
       s.can_pick = true
       create_explosion(s.x, s.y, 4)
     end
-    s.vx = sin(t /60 ) * rnd(0.5)
+    s.vx = sin(t/60)
     s.z += s.vz
-    s.x += s.vx
-  elseif s.z < 8 then
+  else
     s.z = abs(sin(t / 128 + s.animt)) * 1.5
   end
   s.x += s.vx
@@ -212,7 +212,7 @@ function update_fish(f)
   local s = f.state
   if s == "wander" then
     if dist_sq(f.x, f.y, f.target_x, f.target_y) < 9 then
-      f.target_x, f.target_y = rx*128+rnd(128), ry*128+rnd(128)
+      f.target_x, f.target_y = rx*128+rnd'128', ry*128+rnd'128'
     end
     move_to(f, f.target_x, f.target_y, 0.7)
     if(tar) f.state,f.target,f.wander_timer = "chase",tar,100
@@ -230,14 +230,14 @@ function update_fish(f)
   elseif s == "eat" then
     local t=f.target
     if t.isfood then
-      for i=1,3 do create_smoke(f.x,f.y,rnd(2)+2,14) end
+      for i=1,3 do create_smoke(f.x,f.y,rnd'2'+2,14) end
     else
       f.poison,f.poison_timer = true,50
       create_explosion(f.x,f.y,8,3)
     end
     f:eaten(f)
     t.use(t)
-    f.target,f.state,f.wander_timer = nil,"wander",rnd(60)+60
+    f.target,f.state,f.wander_timer = nil,"wander",rnd'60'+60
   end
 
   -- 5. physicals (pre-calculated friction)
@@ -286,49 +286,48 @@ function update_kelp(k)
   end
 end
 
-function update_outside_room()
-  if t % 1000 == 0 then
-    for f in all(objs.en) do
-      local fish_room_x = flr(f.x / 128)
-      local fish_room_y = flr(f.y / 128)
-      if fish_room_x != rx or fish_room_y != ry then
-        f.hunger -= 2
-        if f.hunger <= 0 then
-          -- find nearby kelp in its room
-          local room_ingrs = get_objs_in_room("ingr", fish_room_x, fish_room_y)
-          local nearest_kelp = nil
-          local nearest_dist = 10000
-          for ingr in all(room_ingrs) do
-            if ingr.name == "kelp" and ingr.can_pick then
-              local dist = dist_sq(f.x, f.y, ingr.x, ingr.y)
-              if dist < nearest_dist then
-                nearest_kelp = ingr
-                nearest_dist = dist
-              end
-            end
-          end
-          if nearest_kelp then
-            -- use the kelp
-            nearest_kelp.use(nearest_kelp)
-            -- move fish to kelp
-            f.x = nearest_kelp.x
-            f.y = nearest_kelp.y
-            f.eaten(f)
-          end
-        end
-      end
-    end
-  end
-  
-  if t % 500 == 0 then
-    for f in all(objs.en) do
-      local fish_room_x = flr(f.x / 128)
-      local fish_room_y = flr(f.y / 128)
-      if fish_room_x != rx or fish_room_y != ry then
-        -- move to random position in its room
-        f.x = fish_room_x * 128 + rnd(128)
-        f.y = fish_room_y * 128 + rnd(128)
-      end
-    end
-  end
-end
+-- function update_outside_room()
+--   if t % 1000 == 0 then
+--     for f in all(objs.en) do
+--       local fish_room_x = flr(f.x / 128)
+--       local fish_room_y = flr(f.y / 128)
+--       if fish_room_x != rx or fish_room_y != ry then
+--         f.hunger -= 2
+--         if f.hunger <= 0 then
+--           -- find nearby kelp in its room
+--           local room_ingrs = get_objs_in_room("ingr", fish_room_x, fish_room_y)
+--           local nearest_kelp = nil
+--           local nearest_dist = 10000
+--           for ingr in all(room_ingrs) do
+--             if ingr.name == "kelp" and ingr.can_pick then
+--               local dist = dist_sq(f.x, f.y, ingr.x, ingr.y)
+--               if dist < nearest_dist then
+--                 nearest_kelp = ingr
+--                 nearest_dist = dist
+--               end
+--             end
+--           end
+--           if nearest_kelp then
+--             -- use the kelp
+--             nearest_kelp.use(nearest_kelp)
+--             -- move fish to kelp
+--             f.x = nearest_kelp.x
+--             f.y = nearest_kelp.y
+--             f.eaten(f)
+--           end
+--         end
+--       end
+--     end
+--   end
+--   if t % 500 == 0 then
+--     for f in all(objs.en) do
+--       local fish_room_x = flr(f.x / 128)
+--       local fish_room_y = flr(f.y / 128)
+--       if fish_room_x != rx or fish_room_y != ry then
+--         -- move to random position in its room
+--         f.x = fish_room_x * 128 + rnd'128'
+--         f.y = fish_room_y * 128 + rnd'128'
+--       end
+--     end
+--   end
+-- end

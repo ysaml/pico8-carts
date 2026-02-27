@@ -11,8 +11,21 @@ for i = 0, 4 do
 end
 
 col_drk = split '1, 1, 1, 1, 2, 1, 5, 6, 2, 4, 9, 3, 1, 1, 8, 9'
-
+rx, ry, roomx, roomy = 0, 0, 0, 0
 roomw = 16
+world_size = 3
+world_min_idx = 0
+world_max_idx = 2
+menu_idx = 1
+size_idx = 1
+has_save = false
+has_map_save = false
+saved_world_size = 3
+pending_world_size = 3
+pending_load = false
+
+menu_opts = { "new game", "load game" }
+size_opts = { "small", "medium", "large" }
 
 firstinit = true
 function _init()
@@ -29,9 +42,39 @@ function _init()
    end
    poke(0x5f5f, 0x10)
    memset(0x5f70, 0xff, 16)
-   fade(-100,0,30)
-
+   init_save_data()
    shake, t = 0, 0
+   menu_idx = 1
+   size_idx = 1
+   game_state = "menu"
+   fade()
+end
+
+function init_save_data()
+   cartdata("fishing_save")
+   has_map_save = dget(2) == 1
+   has_save = dget(0) == 1 and has_map_save
+   saved_world_size = flr(dget(1))
+   if saved_world_size < 1 or saved_world_size > 3 then
+      saved_world_size = 3
+   end
+end
+
+function save_game_meta()
+   dset(0, 1)
+   dset(1, world_size)
+    dset(2, 1)
+   has_save = true
+   has_map_save = true
+   saved_world_size = world_size
+end
+
+function init_game(ws, is_load)
+   world_size = ws or 3
+   world_min_idx = 0
+   world_max_idx = world_size - 1
+
+   if timer and timer.reset then timer:reset() end
    coroutines = {}
    objs.to_update = {}
    for i = 0, 4 do
@@ -40,46 +83,93 @@ function _init()
    objs.ingr = {}
    objs.tiles = {}
    objs.en = {}
-   rooms = {}  -- spatial partition: rooms["rx,ry"] = {ingr list}
+   rooms = {}
    orders = {}
-   rx = 1
-   ry = 1
+
+   rx = flr(world_size / 2)
+   ry = flr(world_size / 2)
    roomx = rx * 128 + 64
    roomy = ry * 128 + 64
-   frx = 0.87
+
+   camx = roomx - 64
+   camy = roomy - 68
+   shkx, shky, camrx, camry = 0, 0, 0, 0
 
    pl = create_pl(roomx, roomy)
    init_inv()
    debug = "-"
-   diff = 0
-   game_state = "playing"
-   start_coroutine(nxt_ord, "nxt_ord")
-   create_fish(64,64)
-   spawn_kelp_field()
-   gen_room(diff)
-   -- debug: check tile generation
-   local rock_count = 0
-   for x = 0, 47 do
-     for y = 0, 47 do
-       local tile = mget(x, y)
-       if fget(tile, 0) then rock_count += 1 end
-     end
+   if is_load and has_map_save then
+      load_generated_map()
+   else
+      gen_room()
+      save_generated_map()
+      save_game_meta()
    end
-   -- sfx(12)
+   game_state = "playing"
+end
+
+function start_game_transition(ws, is_load)
+   pending_world_size = ws or 3
+   pending_load = is_load and true or false
+   game_state = "menu_fadeout"
+   fade(0, -100, 30)
+   timer:start(30, function()
+      init_game(pending_world_size, pending_load)
+      fade()
+   end)
 end
 
 -- always runs regardless of game state
 function update_persistent()
-   if inv and game_state == "playing" then upd_inv() end
    update_coroutines()
    update_objects()
    update_camera()
    timer:update()
 end
 
+function update_menu()
+   if not has_save and menu_idx == 2 then menu_idx = 1 end
+
+   if btnp(2) then
+      menu_idx -= 1
+      if menu_idx < 1 then menu_idx = 2 end
+      if not has_save and menu_idx == 2 then menu_idx = 1 end
+   end
+   if btnp(3) then
+      menu_idx += 1
+      if menu_idx > 2 then menu_idx = 1 end
+      if not has_save and menu_idx == 2 then menu_idx = 1 end
+   end
+
+   if btnp(5) then
+      if menu_idx == 1 then
+         game_state = "menu_size"
+      elseif menu_idx == 2 and has_save then
+         start_game_transition(saved_world_size, true)
+      end
+   end
+end
+
+function update_menu_size()
+   if btnp(2) then
+      size_idx -= 1
+      if size_idx < 1 then size_idx = 3 end
+   end
+   if btnp(3) then
+      size_idx += 1
+      if size_idx > 3 then size_idx = 1 end
+   end
+   if btnp(4) then
+      game_state = "menu"
+   end
+   if btnp(5) then
+      start_game_transition(size_idx, false)
+   end
+end
+
 -- state: playing
 function update_playing()
-   update_outside_room()
+   if inv then upd_inv() end
    t += 1
 end
 
@@ -123,7 +213,10 @@ end
 
 function _update60()
    update_persistent()
-   if     game_state == "playing"   then update_playing()
+   if     game_state == "menu"      then update_menu()
+   elseif game_state == "menu_size" then update_menu_size()
+   elseif game_state == "menu_fadeout" then
+   elseif game_state == "playing"   then update_playing()
    elseif game_state == "transition" then update_transition()
    elseif game_state == "shop"      then update_shop()
    elseif game_state == "game_over" then update_game_over()
@@ -155,8 +248,49 @@ function draw_playing()
    draw_gui()
    camera()
    if inv then draw_inv_hud() end
-   -- po(debug, rx + 64, ry + 120)
+   po(game_state, rx + 64, ry + 120)
 end
+
+   function draw_title()
+      cls(0)
+      camera()
+      spr(169, 46, 20, 2, 2)
+      po("spilledspaghet", 30, 52, 7)
+   end
+
+   function draw_menu()
+      draw_title()
+
+      for i = 1, 2 do
+         local y = 74 + (i - 1) * 10
+         local disabled = (i == 2 and not has_save)
+         local col = disabled and 5 or 7
+         if i == menu_idx and not disabled then
+            rect(24, y - 1, 103, y + 7, 7)
+            rectfill(25, y, 102, y + 6, 1)
+            col = 10
+         end
+         print(menu_opts[i], 32, y, col)
+      end
+      print("❎ select", 8, 116, 6)
+   end
+
+   function draw_menu_size()
+      draw_title()
+      print("new game", 44, 66, 7)
+
+      for i = 1, 3 do
+         local y = 78 + (i - 1) * 9
+         local col = 7
+         if i == size_idx then
+            rect(34, y - 1, 93, y + 7, 7)
+            rectfill(35, y, 92, y + 6, 1)
+            col = 10
+         end
+         print(size_opts[i], 42, y, col)
+      end
+      print("🅾️ back  ❎ start", 12, 116, 6)
+   end
 
 function draw_shop()
    cls(0)
@@ -171,7 +305,9 @@ function draw_game_over()
 end
 
 function _draw()
-   if     game_state == "playing" or game_state == "transition" then draw_playing()
+   if     game_state == "menu" or game_state == "menu_fadeout" then draw_menu()
+   elseif game_state == "menu_size" then draw_menu_size()
+   elseif game_state == "playing" or game_state == "transition" then draw_playing()
    elseif game_state == "shop"      then draw_shop()
    elseif game_state == "game_over" then draw_game_over()
    end
@@ -222,5 +358,5 @@ _pl = {
 _pi,_pe,_pf = 0,0,0
 
 function fade(from, to, f)
-   _pi,_pe,_pf  = from,to,f
+   _pi,_pe,_pf  = from or -100,to or 0,f or 30
 end

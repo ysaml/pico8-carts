@@ -255,3 +255,27 @@
  ...r__i.........rrr______rrr_______rrrr_______rrrrr_r_________rrrrrrr_________rr
  rrrrrrrrrrrr_rrrrr_________rrrrrrrrrrr_________rrrrrrrrrrrrrrrrrrrrr________i...
  
+2026-02-27 12:43:26 C:/Users/ACER/AppData/Roaming/pico-8/carts/undercooked/under.p8
+ crrrrrri........rrrrrrrr_rr________r_________i.........ii.........i.........i.........i....i..rrrrrrrrrrrrrrr_________rrrrrrr
+ rrrrrrrrrrrrg.........rrrr____r__rr_i.........ii....ii......iii...ii.........rrr
+ rrrrrrrrrrr_________ii.........i.........ii....i.........iii.........rrr________
+ _ggg...ggg.........ii......i...rrrii.........rg.........rrrrrrg...r_____rr___rrr
+ rrrrr_rrirrrrrrrrrrrrrr_________rrrrrrrrrrrrrrrrr_rrrrr_r____rrrrrrrrrrrrrrr_rrr
+ r_r__rr_r__r__r_gggggggiiiii.........riiirrrr__rrrrrrrrrrr__rrrrrrr___rrrrrrr_r_
+ __rrrrrrrrr_____rr_ri.........rrrg..gg.rrrrrrrrrrrrrrrrr__r________rrrrrrrr_____
+ rrrr______r___rrrr_________rrrrrrrrrrrrrrrrrrr_________rr_________rr__i.....rrrr
+ rrrrrr_________r_________rrrrrrrrrrrrrr___rr_________rrrrr_________rrrrrrr______
+ ___rr_________rrrrrrrrri.rrri.........rrrrr_________rrrrrrrg.....rrrrrrrrrrrr_rr
+ rrrr______rr_________rrrrr_rr___rr_r_r_________r_____rr_____gggggggggggggggggggg
+ ggggggggg...gg.........g.........gggggggggggggggggggggggg....g..gggggggggggggggg
+ ggggggggg........cg...rri.........rrrrr_r_________r_____r_r_________rrrii.......
+ ..rr_r__rrrrrrrr_rrrrrr_r_rrrrrrr___rrrggggggggggggggrg......rri.........iii..rr
+ iiii...i..iii.........iirrrrgg..rrri.........gg........gg.rrrrrrrrrrii.........r
+ rr_________rrr_________rrrrrrrrrrrrrrr_________iii.rrrrrrrr__rrrrrrrrr_rr_______
+ __r_________rrrgggg.......ggggggggggiii.........iii....ggg.rrrrrrrirr_____r_gggg
+ gggggggggggggggggggggr__rr_gggggggggggggggggrrrrrrrii.........gggg......gg......
+ ...iii..ii.........irrrrr_________r_________ii.........rr_rrrrrrrrrrrrrrgg......
+ ...rrrrrri.........rrr____rrr_________rrr_________ii.....i.ii....ii.........ii.r
+ r_rrrrrrrr_________gggg.gggggggggggggggggggggggggggggggggggggggggrrrrrrrr_r_____
+ ____rrrrrrrrrggg.rrri.........gggggggg..rrrrrrrrggggg.g.........g.........gggg.r
+ 

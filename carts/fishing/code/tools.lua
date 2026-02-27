@@ -76,8 +76,8 @@ function update_shake()
       shkx = 0
       shky = 0
    else
-      shkx *= -0.6 - rnd(0.2)
-      shky *= -0.6 - rnd(0.2)
+      shkx *= -0.6 - rnd'0.2'
+      shky *= -0.6 - rnd'0.2'
    end
 end
 
@@ -213,7 +213,7 @@ function lerp(a, b, i) return i * a + (1 - i) * b end
 function clamp(a, mi, ma) return min(max(a, mi), ma) end
 
 function add_shake(p)
-   local a = rnd(1)
+   local a = rnd'1'
    shkx += p * cos(a)
    shky += p * sin(a)
 end
