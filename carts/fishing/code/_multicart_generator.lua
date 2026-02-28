@@ -1,7 +1,7 @@
 function _init()
  cartdata("fishing_save")
  local size,seed=mid(1,flr(dget(10)),3),flr(dget(11))
- if seed<=0 then seed=flr(rnd(32767)) end
+ if seed<=0 then seed=flr(rnd'32767') end
 
  init_world_gen(size,seed)
  local used=save_world_state() or 0

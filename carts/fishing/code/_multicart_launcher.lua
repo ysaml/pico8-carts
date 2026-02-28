@@ -28,7 +28,7 @@ function _update60()
   if btnp(4) then mode="main" end
   if btnp(5) then
    dset(10,size_i)
-   dset(11,flr(rnd(32767)))
+   dset(11,flr(rnd'32767'))
    load("fishing_generator")
   end
  end

@@ -26,31 +26,21 @@ end
 function update_camera()
    local ocamx,ocamy=camx,camy
    camx=lerp(roomx-64,camx,0.1)
-   camy=lerp(roomy-68,camy,0.1)
+   camy=lerp(roomy-64,camy,0.1)
    camrx-=ocamx
    camry-=ocamy
-   update_shake()
 end
 
 function cmap(o)
  local ct,cb=false,false
  if o.cm then
   local x1,y1,x2,y2=o.x\8,o.y\8,(o.x+7)\8,(o.y+7)\8
-  local function fc(x,y) return fget(mget(x,y),0) end
   ct=fc(x1,y1)or fc(x1,y2)or fc(x2,y2)or fc(x2,y1)
  end
  if o.cw then cb=o.x<0 or o.x+8>w or o.y<0 or o.y+8>h end
  return ct or cb
 end
-
-function update_shake()
-   if abs(shkx)<0.5 and abs(shky)<0.5 then
-      shkx,shky=0,0
-   else
-      shkx*=-0.6-rnd'0.2'
-      shky*=-0.6-rnd'0.2'
-   end
-end
+function fc(x,y) return fget(mget(x,y),0) end
 
 function rndrange(low,high)
    if(not high)high,low=low,-low
@@ -87,9 +77,3 @@ end
 
 function lerp(a,b,i) return i*a+(1-i)*b end
 
-function get_tile_type(wx,wy)
-  local tile=mget(flr(wx/8),flr(wy/8))
-  if(fget(tile,0))return "rock"
-  if(fget(tile,1))return "chest"
-  if(fget(tile,2))return "rare_item"
-end
