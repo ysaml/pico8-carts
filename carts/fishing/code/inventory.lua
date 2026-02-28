@@ -1,19 +1,16 @@
 -- tool acts
 function _act_col(h)collect_item(h)end
--- TODO: fix game design issue where scissors can pick up kelp leaf by making a new act function that spawns a new kelp object and need logic if the kelp is used
 function _act_sci(h)h.use(h)spawn_ingr(h.x,h.y,"kelp_leaf",0)create_smoke(h.x,h.y,2)sfx(7)end
 
--- generic filter: checks obj's pikby list contains tool id, and obj is on floor
--- items declare pikby={1}  (1=gloves 2=net 3=scissors)
-function _can_pick(i,id)
-  local cp=itms[i.name] and itms[i.name].pikby
-  if not cp then return false end
-  for _,v in ipairs(cp)do if v==id then return true end end
-  return false
+function _flt_tool(id)
+  return function(i)
+    local p=itms[i.name] and itms[i.name].pikby
+    if(not p)return false
+    for v in all(p)do if(v==id)return true end
+    return false
+  end
 end
-function _flt_tool(id)return function(i)return _can_pick(i,id)end end
 
--- tools + special items (craft = recipe inputs; this key = output)
 itms={
   gloves  ={spr=120,tool=true,id=1,filter=_flt_tool(1),act=_act_col,
             craft={{"plastic",4},{"paper",1}}},
@@ -23,33 +20,28 @@ itms={
   kelp    ={spr=105,stack=true,max_stack=10,pikby={1,3},
             craft={{"kelp_leaf",2}}},
 }
--- register stackable items: "name,spr,max_stack,cat,pick_id"
--- cat: f=food  t=trash   pick_id: which tool id can collect it
--- to add a new item just append a pipe-segment here, nothing else needed
-for _,d in ipairs(split2d(
+for d in all(split2d(
   "kelp_leaf,24,5,f,2|celery,25,5,f,2|cabbage,26,5,f,2|peas,27,5,f,2|plastic,8,8,t,2|paper,9,8,t,2|stick,10,10,t,2|can,11,10,t,2"))do
   itms[d[1]]={spr=d[2],stack=true,max_stack=d[3],cat=d[4],pikby={d[5]}}
 end
--- auto-derive food, trash, crafts lists from itms
 food,trash,crafts={},{},{}
 for nm,def in pairs(itms)do
   if def.cat=="f"then add(food,nm)
   elseif def.cat=="t"then add(trash,nm)end
-  if def.craft then add(crafts,{inp=def.craft,out={nm,1}})end
+  if(def.craft)add(crafts,{inp=def.craft,out={nm,1}})
 end
 function spr_outline(s,x,y,f)
   all_colors_to(0)
-  spr(s,x-1,y,1,1,f)spr(s,x+1,y,1,1,f)spr(s,x,y-1,1,1,f)spr(s,x,y+1,1,1,f)
+  for dx=-1,1,2 do spr(s,x+dx,y,1,1,f)spr(s,x,y+dx,1,1,f)end
   all_colors_to()spr(s,x,y,1,1,f)
 end
 
 function init_inv()
-  inv={open=false,slots={},cur=1,cols=5,rows=3,
-       placing=false,px=0,py=0,pslot=0,cd=0,swap_from=0,
+  inv={open=false,slots={},cur=1,cols=5,
+       placing=false,pslot=0,cd=0,swap_from=0,
        cslots={nil,nil,nil,nil}}
   for i=1,15 do inv.slots[i]=nil end
-  -- slot 8=equip (tools only), slots 3/13=blocked
-  inv_add("gloves") inv_add("net") inv_add("scissors") inv_add("kelp",5) 
+  inv_add("gloves") inv_add("net") inv_add("scissors") inv_add("kelp",5)
 end
 
 function inv_tool()
@@ -68,13 +60,13 @@ function match_craft()
   for i=1,4 do local s=inv.cslots[i]
     if s then have[s.name]=(have[s.name]or 0)+s.n ht+=s.n end
   end
-  for _,r in ipairs(crafts) do
+  for r in all(crafts) do
     local need,nt={},0
-    for _,q in ipairs(r.inp) do need[q[1]]=(need[q[1]]or 0)+q[2] nt+=q[2] end
+    for q in all(r.inp) do need[q[1]]=(need[q[1]]or 0)+q[2] nt+=q[2] end
     if ht==nt then
       local ok=true
       for nm,cnt in pairs(need) do if(have[nm]or 0)~=cnt then ok=false break end end
-      if ok then return r end
+      if(ok)return r
     end
   end
 end
@@ -82,13 +74,13 @@ end
 function do_craft_from_slots()
   local r=match_craft()
   if not r then sfx(10)return end
-  for _,q in ipairs(r.inp) do
+  for q in all(r.inp) do
     local rem=q[2]
-    for i=1,4 do if rem<=0 then break end
+    for i=1,4 do if(rem<=0)break
       local s=inv.cslots[i]
       if s and s.name==q[1] then
         local t=min(s.n,rem) s.n-=t rem-=t
-        if s.n<=0 then inv.cslots[i]=nil end
+        if(s.n<=0)inv.cslots[i]=nil
       end
     end
   end
@@ -98,10 +90,10 @@ end
 function inv_add(name,n)
   n=n or 1
   local def=itms[name]
-  if not def then return false end
+  if(not def)return false
   local rem=n
   if def.stack then
-    for i=1,15 do if rem<=0 then break end
+    for i=1,15 do if(rem<=0)break
       if i!=8 and i!=13 then
         local s=inv.slots[i]
         if s and s.name==name then
@@ -113,14 +105,14 @@ function inv_add(name,n)
   end
   while rem>0 do
     local ok=false
-    for i=1,15 do if rem<=0 then break end
+    for i=1,15 do if(rem<=0)break
       if i!=8 and i!=13 and not inv.slots[i] then
         local a=min(def.max_stack or 99,rem)
         inv.slots[i]={name=name,spr=def.spr,n=a,tool=def.tool,stack=def.stack}
         rem-=a ok=true
       end
     end
-    if not ok then return false end
+    if(not ok)return false
   end
   return true
 end
@@ -128,15 +120,9 @@ end
 function inv_rem(i,n)
   n=n or 1
   local s=inv.slots[i]
-  if not s then return end
+  if(not s)return
   s.n-=n
-  if s.n<=0 then inv.slots[i]=nil end
-end
-
-function find_inv_item(name)
-  for i=1,15 do local s=inv.slots[i]
-    if s and s.name==name then return i end
-  end
+  if(s.n<=0)inv.slots[i]=nil
 end
 
 function upd_inv()
@@ -153,30 +139,26 @@ function upd_inv_menu()
   if inv.cur<=15 then
     local col=(inv.cur-1)%inv.cols
     local row=flr((inv.cur-1)/inv.cols)
-    local ocol,orow=col,row
-    -- horizontal: skip col 2 on row 2 (slot 13 = player sprite)
-    if btnp(0)then col-=1 if col<0 then col=4 end
-      if col==2 and row==2 then col=1 end
+    local orow=row
+    if btnp(0)then col-=1 if(col<0)col=4
+      if(col==2 and row==2)col=1
     end
-    if btnp(1)then col+=1 if col>4 then col=0 end
-      if col==2 and row==2 then col=3 end
+    if btnp(1)then col+=1 if(col>4)col=0
+      if(col==2 and row==2)col=3
     end
-    -- vertical: col 2 skips row 2 (slot 13)
-    if btnp(2)then
-      if row>0 then row-=1 end
-    end
+    if(btnp(2) and row>0)row-=1
     if btnp(3)then
       if row<2 then row+=1
         if col==2 and row==2 then inv.cur=16+min(col,3) row=orow end
       else inv.cur=16+min(col,3) end
     end
-    if inv.cur<=15 then inv.cur=row*inv.cols+col+1 end
+    if(inv.cur<=15)inv.cur=row*inv.cols+col+1
   else
-    if btnp(0)and inv.cur>16 then inv.cur-=1 end
-    if btnp(1)and inv.cur<20 then inv.cur+=1 end
+    if(btnp(0)and inv.cur>16)inv.cur-=1
+    if(btnp(1)and inv.cur<20)inv.cur+=1
     if btnp(2)then
       local tgt=11+(inv.cur-16)
-      if tgt==13 then tgt=12 end
+      if(tgt==13)tgt=12
       inv.cur=min(tgt,15)
     end
   end
@@ -187,18 +169,15 @@ function upd_inv_menu()
     elseif inv.swap_from>0 then
       local a=inv.swap_from
       if a==inv.cur then
-        -- double-select: place mode for non-tool items on regular slots
         if inv.cur<=15 and inv.cur!=8 then
           local s=inv.slots[inv.cur]
           if s and not s.tool then
             inv.placing=true inv.pslot=inv.cur inv.open=false
-            inv.px=flr(pl.x/8)*8 inv.py=flr(pl.y/8)*8
           end
         end
         inv.swap_from=0
       else
         local dst=inv.cur
-        -- block dead slots and non-tools into equip slot
         if dst==13 then sfx(10)
         else
           local sa,sb=get_uslot(a),get_uslot(dst)
@@ -224,7 +203,7 @@ function upd_inv_menu()
       end
     else
       local s=get_uslot(inv.cur)
-      if s then inv.swap_from=inv.cur end
+      if(s)inv.swap_from=inv.cur
     end
   end
 
@@ -234,49 +213,44 @@ function upd_inv_menu()
 end
 
 function upd_inv_place()
-  -- always place in front of player
-  local fx = pl.x 
-  local fy = pl.y 
-  local gx = flr(fx/8)*8
-  local gy = flr(fy/8)*8
+  local gx=flr(pl.x/8)*8
+  local gy=flr(pl.y/8)*8
   if btnp(5) then
-    local s = inv.slots[inv.pslot]
+    local s=inv.slots[inv.pslot]
     if s then
-      if not item_at_grid(gx +4, gy+4) then
-        inv_place(s.name, gx+4, gy+4)
+      if not item_at_grid(gx+4,gy+4) then
+        inv_place(s.name,gx+4,gy+4)
         inv_rem(inv.pslot)
         sfx(6)
-      else
-        sfx(10)
-      end
+      else sfx(10)end
     end
-    if not inv.slots[inv.pslot] then inv.placing = false end
+    if(not inv.slots[inv.pslot])inv.placing=false
   end
-  if btnp(4) then inv.placing = false end
+  if(btnp(4))inv.placing=false
 end
 
 function upd_inv_tool()
-  if not btnp(5)or btn(4)then return end
+  if(not btnp(5)or btn(4))return
   local t=inv_tool()
   if t then
     local def=itms[t.name]
     if def then
       local hit=find_tool_target(def.filter)
-      if hit then def.act(hit)end
+      if(hit)def.act(hit)
     end
   end
   check_tile_interaction()
 end
 
 function find_tool_target(filter)
-  local best,bd=nil,20
-  for ingr in all(get_objs_in_room("ingr",rx,ry))do
+  local best,bd=nil,400
+  for ingr in all(get_room_objs("ingr"))do
     local dx,dy=ingr.x-pl.x,ingr.y-pl.y
-    local d=sqrt(dx*dx+dy*dy)
+    local d=dx*dx+dy*dy
     if d<bd then
       local ok=true
-      if abs(pl.facedx)>0.1 then ok=ok and dx*pl.facedx>0 end
-      if abs(pl.facedy)>0.1 then ok=ok and dy*pl.facedy>0 end
+      if(abs(pl.facedx)>0.1)ok=ok and dx*pl.facedx>0
+      if(abs(pl.facedy)>0.1)ok=ok and dy*pl.facedy>0
       if ok and(not filter or filter(ingr))then best,bd=ingr,d end
     end
   end
@@ -285,8 +259,8 @@ end
 
 function item_at_grid(gx,gy)
   local gx2,gy2=flr(gx/8)*8,flr(gy/8)*8
-  for ingr in all(get_objs_in_room("ingr",rx,ry))do
-    if flr(ingr.x/8)*8==gx2 and flr(ingr.y/8)*8==gy2 then return true end
+  for ingr in all(get_room_objs("ingr"))do
+    if(flr(ingr.x/8)*8==gx2 and flr(ingr.y/8)*8==gy2)return true
   end
   return false
 end
@@ -295,50 +269,51 @@ function collect_item(hit)
   if inv_add(hit.name)then
     create_bubble(hit.x,hit.y,3)
     del(pl.ingr,hit)del(pl.ingr_nam,hit.name)
-    delete_registered(hit)sfx(6)return true
+    delete_registered(hit)
+    persist_current_room()
+    sfx(6)return true
   end
   return false
 end
 
 function inv_place(name,x,y)
   if name=="kelp"then create_kelp(x,y)else spawn_ingr(x,y,name,0)end
+  persist_current_room()
 end
 
--- check faced tile for chest/rare_item interaction (works with or without tool)
 function check_tile_interaction()
   local hit=find_tool_target(function(i)
     local tt=get_tile_type(i.x,i.y)
     return tt=="chest" or tt=="rare_item"
   end)
   if not hit then
-    -- also check the tile the player faces directly
     local cx,cy=pl.x+pl.facedx*12,pl.y+pl.facedy*12
     local tt=get_tile_type(cx,cy)
     if tt=="chest" then
       mset(flr(cx/8),flr(cy/8),0)
       if inv_add(rnd(trash))then create_bubble(cx,cy,5)sfx(8)end
+      persist_current_room()
     elseif tt=="rare_item" then
       local tx,ty=flr(cx/8),flr(cy/8)
       local tile=mget(tx,ty) mset(tx,ty,0)
       local item=(food)[(tile-112)%4+1]
       if inv_add(item)then create_bubble(cx,cy,4)sfx(9)end
+      persist_current_room()
     end
   end
 end
 
 function draw_held_tool()
-  if not pl then return end
+  if(not pl)return
   local tool=inv_tool()
-  -- tool-specific item highlight
   if tool then
     local def=itms[tool.name]
     spr_outline(tool.spr,pl.faceleft and pl.x+2 or pl.x-9,pl.y-8+sin(t*0.02)*1.5,pl.faceleft)
     if def and def.filter then
       local hit=find_tool_target(def.filter)
-      if hit then rect(hit.x-4,hit.y-4,hit.x+3,hit.y+3,rnd(split'0,7,6,12,14,15'))end
+      if(hit)rect(hit.x-4,hit.y-4,hit.x+3,hit.y+3,rnd(split'0,7,6,12,14,15'))
     end
   end
-  -- tile interaction highlight (always, regardless of tool)
   local cx,cy=pl.x+pl.facedx*12,pl.y+pl.facedy*12
   local tt=get_tile_type(cx,cy)
   if tt then
@@ -348,15 +323,12 @@ function draw_held_tool()
 end
 
 function draw_place_cursor()
-  -- highlight tile in front of player
-  local fx = pl.x
-  local fy = pl.y
-  local gx = flr(fx/8)*8
-  local gy = flr(fy/8)*8
-  rectfill(gx+1, gy+1, gx+6, gy+6, 1)
-  rect(gx, gy, gx+7, gy+7, blink_col())
-  local s = inv.slots[inv.pslot]
-  if s then spr_outline(s.spr, gx, gy) po(s.n, gx+4, gy+4) end
+  local gx=flr(pl.x/8)*8
+  local gy=flr(pl.y/8)*8
+  rectfill(gx+1,gy+1,gx+6,gy+6,1)
+  rect(gx,gy,gx+7,gy+7,blink_col())
+  local s=inv.slots[inv.pslot]
+  if s then spr_outline(s.spr,gx,gy) po(s.n,gx+4,gy+4) end
 end
 
 function draw_inv_hud()
@@ -365,7 +337,7 @@ function draw_inv_hud()
     local tool=inv_tool()
     if tool then rectfill(1,1,10,10,0)spr(tool.spr,2,2)po(tool.name,13,2)end
   end
-  if inv.placing then po("❎:place 🅾️:cancel")end
+  if(inv.placing)po("❎:place 🅾️:cancel")
 end
 
 function draw_inv_menu()
@@ -374,26 +346,22 @@ function draw_inv_menu()
   for i=1,15 do
     local c,r=(i-1)%inv.cols,flr((i-1)/inv.cols)
     local ix,iy=ox+c*sz,oy+r*sz
-    if i==13 then
-      -- player sprite below equip slot
-      spr(52,ix,iy)
+    if i==13 then spr(52,ix,iy)
     else
       local s=inv.slots[i]
-      if i==8 then rect(ix,iy,ix+7,iy+7, 9)end
-      if i==inv.swap_from then
-          rect(ix-2,iy-2,ix+9,iy+9,blink_col())
-      end
+      if(i==8)rect(ix,iy,ix+7,iy+7,9)
+      if(i==inv.swap_from)rect(ix-2,iy-2,ix+9,iy+9,blink_col())
       if i==inv.cur then
         rect(ix-1,iy-1,ix+8,iy+8,7)
         s_item=s
-        s_x, s_y = ix, iy
+        s_x,s_y=ix,iy
       end
-      if s then spr_outline(s.spr,ix,iy)if s.n>1 then po(s.n,ix+4,iy+4)end end
+      if s then spr_outline(s.spr,ix,iy) if(s.n>1)po(s.n,ix+4,iy+4) end
     end
   end
   if s_item then
     local lbl=s_item.name
-    if s_item.tool then lbl=lbl.." (tool)" end
+    if(s_item.tool)lbl=lbl.." (tool)"
     po(lbl,s_x+5,s_y-4)
   elseif inv.cur==8 then
     po("[equip]",s_x+5,s_y-4)
@@ -403,28 +371,28 @@ function draw_inv_menu()
     local ix,iy,ci=40+(i-1)*10,62,i+15
     local s=inv.cslots[i]
     rect(ix,iy,ix+7,iy+7,5)
-    if ci==inv.swap_from then rect(ix-2,iy-2,ix+9,iy+9,blink_col())end
-    if ci==inv.cur then rect(ix-1,iy-1,ix+8,iy+8,7)end
-    if s then spr_outline(s.spr,ix,iy)if s.n>1 then po(s.n)end end
+    if(ci==inv.swap_from)rect(ix-2,iy-2,ix+9,iy+9,blink_col())
+    if(ci==inv.cur)rect(ix-1,iy-1,ix+8,iy+8,7)
+    if s then spr_outline(s.spr,ix,iy) if(s.n>1)po(s.n) end
   end
   local mc=matched and 11 or 8
   print("=",78,64,mc)
   if matched then
     local od=itms[matched.out[1]]
-    if od then spr_outline(od.spr,80,62)if matched.out[2]>1 then po(matched.out[2])end end
+    if od then spr_outline(od.spr,80,62) if(matched.out[2]>1)po(matched.out[2]) end
   end
   if inv.swap_from>0 then
     if inv.swap_from==inv.cur then
       local s=get_uslot(inv.cur)
-      if s and not s.tool and inv.cur!=8 then po("❎:place")end
+      if(s and not s.tool and inv.cur!=8)po("❎:place")
     else po("❎:swap 🅾️:back")end
   elseif inv.cur==20 then
     po(matched and"❎"..matched.out[1]or"no match",nil,nil,mc)
   elseif inv.cur>=16 then
-    local s=inv.cslots[inv.cur-15]if s then po(s.name)end
+    local s=inv.cslots[inv.cur-15] if(s)po(s.name)
   end
 end
 
 function blink_col()
-  return flr(t / 10) % 2 == 0 and 10 or 9
+  return flr(t/10)%2==0 and 10 or 9
 end

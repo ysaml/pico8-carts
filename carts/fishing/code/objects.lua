@@ -12,124 +12,57 @@ function create_obj(x, y)
     can_pick=false,
   }
 end
-
-function create_smoke(x, y, spd, c)
-  local a = rnd'1'
-  local spd = 0.25 * spd + rnd(0.5 * spd)
-  local s = {
-    x = x,
-    y = y,
-    vx = spd * cos(a),
-    vy = spd * sin(a),
-    c = 7,
-    r = rndrange(1, 5),
-    always_update = true,
-    update = update_smoke,
-    draw = draw_smoke,
-    regs = { objs.to_update, objs.to_draw[3] }
+function create_smoke(x,y,spd,c)
+  local a=rnd'1'
+  spd=.25*spd+rnd(.5*spd)
+  register_to_regs{
+    x=x,y=y,
+    vx=spd*cos(a),vy=spd*sin(a),
+    c=7,r=rndrange(1,5),
+    always_update=true,
+    update=update_smoke,
+    draw=draw_smoke,
+    regs={objs.to_update,objs.to_draw[3]}
   }
-
-  register_to_regs(s)
 end
 
 function update_smoke(s)
-  s.x += s.vx
-  s.y += s.vy
-  s.vy -= 0.025
-  s.vx *= 0.8
-  s.r *= 0.95
-  s.c = s.r < 2 and (s.r < 1.5 and 5 or 6) or 7
-  if s.r < 0.8 then
-    delete_registered(s)
-  end
+  s.x+=s.vx s.y+=s.vy
+  s.vy-=.025 s.vx*=.8 s.r*=.95
+  s.c=s.r<2 and(s.r<1.5 and 5 or 6)or 7
+  if(s.r<.8)delete_registered(s)
 end
 
-function create_explosion(x, y, r, c)
-  local e = {
-    x = x,
-    y = y,
-    r = r,
-    w = r,
-    p = 0,
-    c = c or 6,
-    always_update = true,
-    draw = draw_explosion,
-    regs = { objs.to_draw[3] }
+function create_explosion(x,y,r,c)
+  register_to_regs{
+    x=x,y=y,r=r,w=r,p=0,
+    c=c or 6,
+    always_update=true,
+    draw=draw_explosion,
+    regs={objs.to_draw[3]}
   }
-
-  register_to_regs(e)
 end
 
-function create_bubble(x, y, spd)
-  local a = rnd'100'
-  local spd = 0.25 * spd + rnd(0.5 * spd)
-  local s = {
-    x = x,
-    y = y,
-    vx = (spd * cos(a)) + 1,
-    vy = -spd,
-    c = 7,
-    r = rndrange(2, 4),
-    always_update = true,
-    update = update_bubble,
-    draw = draw_bubble,
-    regs = { objs.to_update, objs.to_draw[3] }
+function create_bubble(x,y,spd)
+  register_to_regs{
+    x=x,y=y,
+    vx=spd*cos(rnd'100')+1,vy=-spd,
+    c=7,r=rndrange(2,4),
+    always_update=true,
+    update=update_bubble,
+    draw=draw_bubble,
+    regs={objs.to_update,objs.to_draw[3]}
   }
-  register_to_regs(s)
 end
 
 function update_bubble(s)
-  s.x += s.vx
-  s.y += s.vy
-  s.vy *= 0.9
-  s.vx *= 0.5
-  s.r *= 0.98
-  if s.r < 1.8 then
-    s.c = 6
-  end
-  if s.r < 0.7 then
-    delete_registered(s)
-  end
+  s.x+=s.vx s.y+=s.vy
+  s.vy*=.9 s.vx*=.5 s.r*=.98
+  if(s.r<1.8)s.c=6
+  if(s.r<.7)delete_registered(s)
 end
 
 
-function make_sparkle(x, y, r, col)
-  local s = {
-    x = x + 4,
-    y = y + 4,
-    r = r,
-    col = col,
-    dx = 0,
-    dy = 0,
-    always_update = true,
-    draw = draw_sparkle,
-    update = move_sparkle,
-    regs = { objs.to_update, objs.to_draw[3] }
-  }
-  register_to_regs(s)
-  return s
-end
-function draw_sparkle(s)
-  circ(s.x - 4, s.y - 4, s.r, s.col)
-end
-
-function move_sparkle(s)
-  if 0.5 > s.r then
-    delete_registered(s)
-  end
-  s.x += s.dx
-  s.y += s.dy
-  s.r *= 0.95
-end
-
--- TODO:just put trash at set interval to nearby chunks
--- function nxt_ord()
---   if #get_objs_in_room("ingr", rx, ry) < 50 then
---     spawn_ingr(rx * 128 + rndrange(16, 112), ry * 128 + rndrange(16, 112), rnd(trash))
---   end
---   yield(rndrange(120, 240))
---   nxt_ord()
--- end
 function spawn_ingr(x, y, ingr, z)
   local s = create_obj(x , y)
   s.z = z or -65
@@ -147,7 +80,7 @@ function spawn_ingr(x, y, ingr, z)
   end
   s.regs = { objs.to_update, objs.to_draw[2], objs.ingr }
   register_to_regs(s)
-  add_to_room(s)  -- track in room spatial partition
+  return s
 end
 function upd_ingr(s)
   if not s.flr then
@@ -173,7 +106,7 @@ function create_fish(x, y)
   f.target_x,f.target_y,f.hunger = x,y,0
   -- use a simple 'kill' method that reuses global functions
   f.eaten = function(s) 
-    s.hunger += 1 
+    s.hunger += 10
   end
   f.kill = function(s) 
     create_explosion(s.x, s.y, 12)
@@ -182,68 +115,47 @@ function create_fish(x, y)
   end
   f.update,f.regs = update_fish,{objs.to_update, objs.to_draw[2], objs.en}
   register_to_regs(f)
+  return f
 end
 
 function update_fish(f)
-  -- 1. update stats (shorthand)
-  f.animt += 0.01
-  f.hunger -= 0.01
-  if (f.hunger < 0) f.hungry = true
-  if (f.hunger > 5) f.hungry = false
+  f.animt+=.01
+  f.hunger-=.01
+  if(f.hunger<0)f.hungry=true
+  if(f.hunger>50)f.hungry=false
 
-  -- 2. poison effect (simplified)
-  if f.poison then
-    f.c,f.poison_timer = 11,f.poison_timer-1
-    if(f.poison_timer <= 0) f.poison,f.c = false,0
-  end
-
-  -- 3. find food (only if hungry)
-  local tar, d_sq, near_d = nil, 0, 10000
+  local tar,best=nil,10000
   if f.hungry then
-    for i in all(get_objs_in_room("ingr", rx, ry)) do
+    for i in all(get_room_objs"ingr") do
       if i.flr then
-        d_sq = dist_sq(f.x, f.y, i.x, i.y)
-        if d_sq < near_d then tar,near_d = i,d_sq end
+        local d=dist_sq(f.x,f.y,i.x,i.y)
+        if(d<best)tar,best=i,d
       end
     end
   end
 
-  -- 4. state machine (using if/elseif to save CPU)
-  local s = f.state
-  if s == "wander" then
-    if dist_sq(f.x, f.y, f.target_x, f.target_y) < 9 then
-      f.target_x, f.target_y = rx*128+rnd'128', ry*128+rnd'128'
+  if tar then
+    move_to(f,tar.x,tar.y,1)
+    if best<22 then
+      if tar.isfood then
+        for i=1,3 do create_smoke(f.x,f.y,rnd(2)+2,14)end
+      else
+        -- take damage if it's not food
+        create_explosion(f.x,f.y,8,3)
+      end
+      f:eaten(f)
+      tar.use(tar)
     end
-    move_to(f, f.target_x, f.target_y, 0.7)
-    if(tar) f.state,f.target,f.wander_timer = "chase",tar,100
-
-  elseif s == "chase" then
-    if near_d < 22 then
-      if(f.wander_timer%20==0) sfx(7) f.target.shake,f.target.flash = 100,20
-      f.wander_timer -= 1
-      if(f.wander_timer <= 0) f.state = "eat"
-    elseif tar then
-      move_to(f, tar.x, tar.y, 1)
-    else
-      f.state = "wander"
+  else
+    if(not f.tx or dist_sq(f.x,f.y,f.tx,f.ty)<9) then
+      f.tx,f.ty=rx*128+rnd(128),ry*128+rnd(128)
     end
-  elseif s == "eat" then
-    local t=f.target
-    if t.isfood then
-      for i=1,3 do create_smoke(f.x,f.y,rnd'2'+2,14) end
-    else
-      f.poison,f.poison_timer = true,50
-      create_explosion(f.x,f.y,8,3)
-    end
-    f:eaten(f)
-    t.use(t)
-    f.target,f.state,f.wander_timer = nil,"wander",rnd'60'+60
+    move_to(f,f.tx,f.ty,.7)
   end
 
-  -- 5. physicals (pre-calculated friction)
-  f.vx,f.vy = f.vx*0.85, f.vy*0.85
-  f.x,f.y = f.x+f.vx, f.y+f.vy
-  if(abs(f.vx) > 0.05) f.faceleft = f.vx < 0
+  f.vx,f.vy=f.vx*.85,f.vy*.85
+  f.x,f.y=f.x+f.vx,f.y+f.vy
+  if(abs(f.vx)>.05)f.faceleft=f.vx<0
 end
 
 -- helper function to save tokens in the main loop
@@ -252,82 +164,20 @@ function move_to(f,tx,ty,mult)
   f.vx += cos(a) * f.acc * mult
   f.vy += sin(a) * f.acc * mult
 end
-
-function create_kelp(x, y)
-  local k = create_obj(x, y)
-  k.name = "kelp"
-  k.state = "large"
-  k.isfood = true
-  k.can_pick = true
-  k.outline = true
-  k.draw = draw_self
-  k.update = update_kelp
-  k.life = 0
-  k.use = function(s)
-    s.state = "small"
-    s.can_pick = false
-  end
-  k.regs = { objs.to_update, objs.to_draw[2], objs.ingr }
+function create_kelp(x,y)
+  local k=create_obj(x,y)
+  k.name,k.isfood,k.can_pick="kelp",true,true
+  k.state,k.life,k.draw,k.update="large",0,draw_self,update_kelp
+  k.use=function(s)s.state,s.can_pick="small",false end
+  k.regs={objs.to_update,objs.to_draw[2],objs.ingr}
   register_to_regs(k)
-  add_to_room(k)  -- track in room spatial partition
+  return k
 end
 
 function update_kelp(k)
-  k.animt += 0.01
-  k.life += 1
-  -- stagger regrowth check per-kelp using animt offset
-  if k.life % 2000 == 0 and k.state != "large" then
-    if k.state == "small" then
-      k.state = "medium"
-    elseif k.state == "medium" then
-      k.state = "large"
-      k.can_pick = true
-    end
+  k.animt+=.01
+  k.life+=1
+  if k.life%2000==0 and k.state!="large" then
+    if(k.state=="small")k.state="medium" else k.state,k.can_pick="large",true
   end
 end
-
--- function update_outside_room()
---   if t % 1000 == 0 then
---     for f in all(objs.en) do
---       local fish_room_x = flr(f.x / 128)
---       local fish_room_y = flr(f.y / 128)
---       if fish_room_x != rx or fish_room_y != ry then
---         f.hunger -= 2
---         if f.hunger <= 0 then
---           -- find nearby kelp in its room
---           local room_ingrs = get_objs_in_room("ingr", fish_room_x, fish_room_y)
---           local nearest_kelp = nil
---           local nearest_dist = 10000
---           for ingr in all(room_ingrs) do
---             if ingr.name == "kelp" and ingr.can_pick then
---               local dist = dist_sq(f.x, f.y, ingr.x, ingr.y)
---               if dist < nearest_dist then
---                 nearest_kelp = ingr
---                 nearest_dist = dist
---               end
---             end
---           end
---           if nearest_kelp then
---             -- use the kelp
---             nearest_kelp.use(nearest_kelp)
---             -- move fish to kelp
---             f.x = nearest_kelp.x
---             f.y = nearest_kelp.y
---             f.eaten(f)
---           end
---         end
---       end
---     end
---   end
---   if t % 500 == 0 then
---     for f in all(objs.en) do
---       local fish_room_x = flr(f.x / 128)
---       local fish_room_y = flr(f.y / 128)
---       if fish_room_x != rx or fish_room_y != ry then
---         -- move to random position in its room
---         f.x = fish_room_x * 128 + rnd'128'
---         f.y = fish_room_y * 128 + rnd'128'
---       end
---     end
---   end
--- end

@@ -278,4 +278,10 @@
  ...rrrrrri.........rrr____rrr_________rrr_________ii.....i.ii....ii.........ii.r
  r_rrrrrrrr_________gggg.gggggggggggggggggggggggggggggggggggggggggrrrrrrrr_r_____
  ____rrrrrrrrrggg.rrri.........gggggggg..rrrrrrrrggggg.g.........g.........gggg.r
+ rrrrrrrrr___rrrrrrrr_________i.........iii.........iii.........ii.........rriiii
+ ii.........iiiiiii.........ii.........ii.........iiii.........gggggggggggggggggg
+ gggggggggggg.ggggciii.........iii.........ii....ii.........i........i.........i.
+ ........iii.........ii.........ii.........ii.........ii.........ii.........iii..
+ .ii.iii..ii..rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrcc.........rrrrrrrrrrrrrrrrrrrr
+ rii.........rrrrrrrrrrrrrrrrrrrrrrrriccc.........crrrrrrrii.........rrrrrrrrrrrr
  
