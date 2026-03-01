@@ -103,9 +103,7 @@ function create_fish(x,y)
     tar.use(tar)
    end
   else
-   if(not f.tx or dist_sq(fx,fy,f.tx,f.ty)<9)
-    f.tx,f.ty=rx*128+rnd'128',ry*128+rnd'128'
-   end
+   if(not f.tx or dist_sq(fx,fy,f.tx,f.ty)<9)f.tx,f.ty=rx*128+rnd'128',ry*128+rnd'128'
    move_to(f,f.tx,f.ty,.7)
   end
   local vx,vy=f.vx*.85,f.vy*.85
@@ -131,7 +129,7 @@ function create_crop(x,y,name,t0)
     k.animt+=.01
     k.state,k.can_pick=crop_state(k.t0,crop_defs[k.name])
   end
-  k.use=function(s)s.t0=t s:update()end
+  k.use=function(k)k.t0=t k:update()end
   k.regs={objs.to_update,objs.to_draw[2],objs.ingr}
   register_to_regs(k)
   return k

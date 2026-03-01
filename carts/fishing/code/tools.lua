@@ -32,15 +32,17 @@ function update_camera()
 end
 
 function cmap(o)
- local ct,cb=false,false
- if o.cm then
-  local x1,y1,x2,y2=o.x\8,o.y\8,(o.x+7)\8,(o.y+7)\8
-  ct=fc(x1,y1)or fc(x1,y2)or fc(x2,y2)or fc(x2,y1)
- end
- if o.cw then cb=o.x<0 or o.x+8>w or o.y<0 or o.y+8>h end
- return ct or cb
+ if not o.cm then return false end
+ local x1,y1,x2,y2=(o.x-4)\8,(o.y-4)\8,(o.x+3)\8,(o.y+3)\8
+ return fc(x1,y1)or fc(x1,y2)or fc(x2,y2)or fc(x2,y1)
 end
-function fc(x,y) return fget(mget(x,y),0) end
+function fc(x,y)
+ local min_tx,max_tx=rx*16,rx*16+15
+ local min_ty,max_ty=ry*16,ry*16+15
+ if(x<min_tx or x>max_tx or y<min_ty or y>max_ty)return false
+ if(x<0 or x>=WORLD_TILES_W or y<0 or y>=WORLD_TILES_H)return false
+ return fget(mget(x,y),0)
+end
 
 function rndrange(low,high)
    if(not high)high,low=low,-low
@@ -48,19 +50,6 @@ function rndrange(low,high)
 end
 
 function get_room_objs(g) return objs[g] or {} end
-
-function update_objects()
-   local uobjs=objs.to_update
-   local rx0,rx1=rx*128,(rx+1)*128
-   local ry0,ry1=ry*128,(ry+1)*128
-   for obj in all(uobjs) do
-      if obj==pl or obj.always_update or not obj.x or not obj.y then
-         obj:update()
-      elseif game_state=="playing" and obj.x>=rx0 and obj.x<=rx1 and obj.y>=ry0 and obj.y<=ry1 then
-         obj:update()
-      end
-   end
-end
 
 function register_to_regs(o)
    for reg in all(o.regs) do add(reg,o) end

@@ -78,7 +78,7 @@ local _f={_flt_blk"crop",function(i)return crop_defs[i.name]and i.can_pick end,_
 -- P=pickup:    name,spr,P,cat
 -- C=craftable: name,spr,C,cat,ing,n
 for d in all(split2d(
- "gloves,120,T,1,1,plastic,4,paper,1|scissors,121,T,2,2,can,3|hammer,122,T,3,3,stick,2,pebble,3|"..
+ "gloves,120,T,1,1,plastic,4,paper,1|scissors,121,T,2,2,can,3|hammer,124,T,3,3,stick,2,pebble,3|"..
  "kelp,105,B,crop,s,c,kelp_leaf,2|coral,85,B,crop,s,c,coral_polyp,2|stone,13,B,rock,s,d,pebble,3|chest,96,B,rock,-,l,t|"..
  "kelp_leaf,24,P,f|celery,25,P,f|cabbage,26,P,f|peas,27,P,f|coral_polyp,12,P,f|pebble,20,P,m|plastic,8,P,t|paper,9,P,t|stick,10,P,t|can,11,P,t|shell,14,P,m|"..
  "wooden_wall,15,C,w,stick,3|stone_wall,16,C,w,pebble,3|coral_wall,17,C,w,coral_polyp,3|shell_wall,18,C,w,shell,3|seaweed_rope,19,C,m,kelp_leaf,3"
@@ -122,7 +122,6 @@ function init_inv()
       placing=false,pslot=0,cd=0,swap_from=0,
       cslots={nil,nil,nil,nil}}
  for i=1,15 do inv.slots[i]=nil end
- inv_add"gloves" inv_add"scissors" inv_add"hammer" inv_add("kelp",5)
 end
 
 function inv_tool()return inv.slots[8]end
@@ -207,7 +206,7 @@ end
 function upd_inv()
  if(_inv_dirty)save_inv()
  inv.cd=max(0,inv.cd-1)
- if btn(4)and btn(5)and inv.cd<=0 then
+ if btn'4'and btn'5'and inv.cd<=0 then
   inv.placing,inv.swap_from,inv.open,inv.cd=false,0,not inv.open,15 return
  end
  if inv.open then upd_inv_menu()return end
@@ -221,31 +220,31 @@ function upd_inv_menu()
  if ic<=15 then
   local col,row=(ic-1)%inv.cols,flr((ic-1)/inv.cols)
   local orow=row
-  if btnp(0)then col-=1 if(col<0)col=4
+  if btnp'0'then col-=1 if(col<0)col=4
    if(col==2 and row==2)col=1
   end
-  if btnp(1)then col+=1 if(col>4)col=0
+  if btnp'1'then col+=1 if(col>4)col=0
    if(col==2 and row==2)col=3
   end
-  if(btnp(2)and row>0)row-=1
-  if btnp(3)then
+  if(btnp'2'and row>0)row-=1
+  if btnp'3'then
    if row<2 then row+=1
     if col==2 and row==2 then inv.cur=16+min(col,3) row=orow end
    else inv.cur=16+min(col,3)end
   end
-  if(ic<=15)inv.cur=row*inv.cols+col+1
+  if(inv.cur<=15)inv.cur=row*inv.cols+col+1
  else
-  if(btnp(0)and ic>16)inv.cur-=1
-  if(btnp(1)and ic<20)inv.cur+=1
-  if btnp(2)then
+  if(btnp'0'and ic>16)inv.cur-=1
+  if(btnp'1'and ic<20)inv.cur+=1
+  if btnp'2'then
    local tgt=11+(ic-16)
-   if(tgt==13)tgt=12
+   if(tgt==13)tgt=8
    inv.cur=min(tgt,15)
   end
  end
 
  ic=inv.cur
- if btnp(5)and not btn(4)then
+ if btnp'5'and not btn'4'then
   if ic==20 then
    if inv.swap_from>0 then inv.swap_from=0 else do_craft_from_slots()end
   elseif inv.swap_from>0 then
@@ -288,14 +287,15 @@ function upd_inv_menu()
   end
  end
 
- if btnp(4)and not btn(5)then
+ if btnp'4'and not btn'5'then
   if inv.swap_from>0 then inv.swap_from=0 else inv.open=false end
  end
 end
 
 function upd_inv_place()
- local gx,gy=flr(pl.x/8)*8,flr(pl.y/8)*8
- if btnp(5)then
+ local fdx,fdy=flr(pl.facedx+.5)*8,flr(pl.facedy+.5)*8
+ local gx,gy=flr(pl.x/8)*8+fdx,flr(pl.y/8)*8+fdy
+ if btnp'5'then
   local s=inv.slots[inv.pslot]
   if s then
    if not item_at_grid(gx+4,gy+4)then
@@ -305,11 +305,11 @@ function upd_inv_place()
   end
   if(not inv.slots[inv.pslot])inv.placing=false
  end
- if(btnp(4))inv.placing=false
+ if(btnp'4')inv.placing=false
 end
 
 function upd_inv_tool()
- if(not btnp(5)or btn(4))return
+ if(not btnp'5'or btn'4')return
  local t=inv_tool()
  if(not t)return
  local def=itms[t.name]
@@ -323,7 +323,7 @@ function auto_pickup()
  for ingr in all(get_room_objs"ingr")do
   if ingr.can_pick then
    local d=itms[ingr.name]
-   if d and d.pickup and dist_sq(pl.x,pl.y,ingr.x,ingr.y)<64 then
+   if d and d.pickup and dist_sq(pl.x,pl.y,ingr.x,ingr.y)<24then
     collect_item(ingr)
    end
   end
@@ -390,7 +390,8 @@ function draw_held_tool()
 end
 
 function draw_place_cursor()
- local gx,gy=flr(pl.x/8)*8,flr(pl.y/8)*8
+ local fdx,fdy=flr(pl.facedx+.5)*8,flr(pl.facedy+.5)*8
+ local gx,gy=flr(pl.x/8)*8+fdx,flr(pl.y/8)*8+fdy
  rectfill(gx+1,gy+1,gx+6,gy+6,1)
  rect(gx,gy,gx+7,gy+7,blink_col())
  local s=inv.slots[inv.pslot]

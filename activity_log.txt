@@ -306,4 +306,75 @@
  ....i.i.........ii.........i.........iii.........ii.........ii.........i.....ii.
  .....ii......i.........i..i..i.ii.........ii.........ii.........iii.........iii.
  ........ii.......ii.........ii.........ii.........ii.........ii.........ii......
+ ...ii.....ii.........iii.........iii........r
+2026-02-28 08:03:05 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing_generator.p8
+ r_r__ri.........irrrri.........ii
+2026-02-28 08:11:59 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrri.........rrrrrrrrrrrrrrig.........rrrrrrrrrrrrirrrrrrrrri...rrrrrrrrrrrr_
+ ________r
+2026-02-28 08:18:24 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing_generator.p8
+ r
+2026-02-28 08:18:27 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrr
+2026-02-28 08:18:45 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing_generator.p8
+ r
+2026-02-28 08:18:48 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrr______i.........
+2026-02-28 08:21:03 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing_generator.p8
+ r
+2026-02-28 08:21:06 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrr_iggg.........ggg.........ggggg.ggggggggggggg..gg.........ggrrrrrrrrrrrgg..
+ .......grrri.........rrrrr_________rrrrrrrrrrrrrrrrrrr________rrr_r_________rrrr
+ rrrrrrrrrr_rggggggggggggggggggggggggggggggg.........gg....gggggggg.r
+2026-02-28 08:39:11 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing_generator.p8
+ r
+2026-02-28 08:39:14 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrr_rrrrrrrgggggg....ggggggg.....grrrrr_________r
+2026-02-28 08:42:14 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing_generator.p8
+ r
+2026-02-28 08:42:17 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrrrgg.........r
+2026-02-28 08:43:32 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing_generator.p8
+ r
+2026-02-28 08:43:35 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ ii......
+2026-02-28 08:43:59 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing_generator.p8
+ r
+2026-02-28 08:44:02 C:/Users/ACER/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrr_rrriggggg.........rrrrrrrrrrrrrrrrrrrgggg...ggg.........gg...ggggggggggggggg
+ ggggggggggggggggggggggggggg.gggg.........grrrrrrrrrrrrr_________rrrrr_________rr
+ rrrr______rrriii.......iiii.........irrrr_rrr___rrrr___rrrrrrrrrrrrrrrrrrrrrrrrr
+ rrrrrrrgggggggggggggggggggggggggggggggggggggggggrrrrr_________rrrrrrrrrrrrrrr__i
+ ..irrrr_____rrrrrrrrrrr_________rrrrrrrrrrrrrr_________rrrrr_________rrrr_rrrrrr
+ r__r_________rrrr___r______rrrr_________rrrrrrrr__rriggggggggggggggggggrrrrrrrrr
+ rrrr_________rrr_________ri.rrrrrrrrrr_________ri.iii.ri....i.ii.rrrr_rrr_______
+ __irrrgggggggg..g.g.........iiii........iiirrrrggggggggggggggrrr___ggrrgggg....r
+ rrrrrr_rr_________rrrrrrrrrrr_r______rrrr_rrrrrrrrrggggrrrr_r__gggg.gggrrrgggg..
+ .......rrrrr_________rrrrrrr_________iii.........rrrrrrrr________iiii.....irrrrr
+ rrrrr_________rrrrrrrrrrrrrrrrrrrrrrr_r_________gggmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ m.........iii.........ii.........ii......iii.i.........ii.........i.........irrr
+ rrrrrrrrrrrrrrr_________rrrrrrrrrii.........rrrrrr_______rrrrrrr_________rr_____
+ ____rrrrrrrrrrrrrrrrrmmm......mr_rr_______rrrr________rrrr______rrrmmmmmmmmmmmmm
+ .mmgg...gg.gg.gggg.gggggggggggggggggggrrrrrrrggggrrrgggggggggggggr_irrrrrrrgrrrr
+ r_rrrrrgggggg......gg.rrrriggggrrrrrrriggggg.gggg..rrrrrrrrr_rg.gggggggggggggggr
+ rrrr_ri.........irrrrrrrrrrrrrrrr___rrrrr_________rrrrr_________rrrrrrrrr_______
+ __rrrrrrrrrrrrrrrrrrrirrrrrr_________rrrr_________rrrrr_________rrggiggg........
+ .ggrrrrr_rrrrrgggg........rrr_rrrrrr_rrrrrr__rggg.rrrrrrr_rrrrr_rrrrggrrgggrrrr_
+ rrrrr_rrrr__rrr_grrrrrr_________ii.........ggggrrrr_rr___rrgggrrrr_rigggggg.....
+ ...gg..rr_r_rigg........rr_rrrgg..gr_r__rrrgggg.........g.rrrr_r_rrrigg.ggg...rr
+ rrrrrr_____rrrr_rrrrr_________ggggg.........rrrrr_________rrrrrrrrrrrr______rrrr
+ _rrrrrr_________rrrrrr_________irrrrrrrr_________rrrrrrrr_________ri......rrrrrr
+ _________rrrrrrrrrrrr_rrrrrrrrrr_________rrrrrr_________rrr_rrrr_________rrrrr__
+ __rrrrrrrrrrrrrrrrr_________rrrrrrrrr_________rrrrr_________r_rrrrrr_________rrr
+ rrrrrrr_rrrrrrrrrrrrr__rr_rrrr__r_________iggi..iiiggggggggrrrrgggrrgggrrigr_ggg
+ r__rggrrr__irrrrrrrrrrr_________rrrrrrrrrrrrrr_rrrrrrrrrr_________gggggggggggggg
+ gggggggggggggggg.........grrrrg.........rrrrrrrrrr_______rrr________rrrrrr______
+ ___rriiriirrrrrrr__rrrrrr_________rrrrrrrrrrrrrrrr__rrrrrrrrri.........rrrr_____
+ ___gggg.........gggggggrrrrgggg.........g...rrrri.........rrrr___gggg...rrrrrigg
+ g.........ggggg.........g....g.........gg.........ggggggrr_rrrr_rrrrrrrrrrgggggr
+ rrr__g....ggggggggg....rr_____rr_r_______rrr_________ii....rrrrr_____rrrr__r____
+ rrrr_rrrrrgggggggggrrggggggggrrrrrggg..gi.ii.........rii....rrgggggggggrrrrrr_rr
+ rrr______r_rrggggg...rrrrrrrgrrrggggr_ggggrrrrrgg.........rrrrrr__rrrrr_rrrrrrrr
+ rrgggggrrgrrrggggggrrrrr_______i...rrrrrrrrrr_________rggggggrr______r__r_______
+ __rrr_riririrr_igg.........rri...rrr_rrr_____rrr_________rrrr__rrrgg..rr________
  

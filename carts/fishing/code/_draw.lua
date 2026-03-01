@@ -42,7 +42,7 @@ function draw_objects()
    for s in all(dobjs)do
     s.vx*=.87 s.vy*=.87
     if s.x>sx0 and s.x<sx1 and s.y>sy0 and s.y<sy1 then
-     ovalfill(s.x-4,s.y-1,s.x+3,s.y+6,0)
+     ovalfill(s.x-4,s.y,s.x+3,s.y+4,0)
     end
    end
   end
@@ -67,7 +67,7 @@ end
 
 anim_info={}
 for d in all(split2d(
-"pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|fish,wander,.05,80,81,82,83,84|fish,chase,.05,80,81,82,83,84|fish,eat,.05,80,81,82,83,84|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108|coral,small,.065,85|coral,medium,.065,86,87|coral,large,.065,88,89,90"))do
+"pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|fish,wander,.05,80,81,82,83,84|fish,chase,.05,80,81,82,83,84|fish,eat,.05,80,81,82,83,84|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108|coral,small,.065,88|coral,medium,.065,89|coral,large,.065,90"))do
 if(not anim_info[d[1]])anim_info[d[1]]={dt=d[3]}
 local f={} for i=4,#d do add(f,d[i])end
 anim_info[d[1]][d[2]]=f
