@@ -43,11 +43,10 @@ function create_explosion(x,y,r,c)
   }
 end
 
-function create_bubble(x,y,spd)
+function create_bubble(x,y)
   register_to_regs{
-    x=x,y=y,
-    vx=spd*cos(rnd'100')+1,vy=-spd,
-    c=7,r=rndrange(2,4),
+    x=x,y=y,vy=-2,
+    c=7,r=rndrange(3,5),
     always_update=true,
     update=update_bubble,
     draw=draw_bubble,
@@ -56,9 +55,9 @@ function create_bubble(x,y,spd)
 end
 
 function update_bubble(s)
-  s.x+=s.vx s.y+=s.vy
-  s.vy*=.9 s.vx*=.5 s.r*=.98
-  if(s.r<1.8)s.c=6
+  s.y+=s.vy
+  s.vy*= .9 s.r*=.98
+  if(s.r<1.8)s.c=13
   if(s.r<.7)delete_registered(s)
 end
 

@@ -1,0 +1,213 @@
+pico-8 cartridge // http://www.pico-8.com
+version 43
+__lua__
+-- menu cart for kelper
+-- communicates with fishing.p8 via cartdata
+-- handles world generation and saves map to mapdata.p8
+
+function po(t,x,y,c,bg)
+ ?"\#"..(c or 0)..(t),x or 2,y or 121,bg or 7
+end
+
+-- timer system
+_tmrs={}
+function _tmr_upd()
+ for i=#_tmrs,1,-1 do
+  _tmrs[i].t-=1
+  if _tmrs[i].t<=0 then
+   _tmrs[i].f() deli(_tmrs,i)
+  end
+ end
+end
+function _tmr_add(t,f) add(_tmrs,{t=t,f=f}) end
+
+-- fade palette system
+_shex={}
+for i=0,15 do
+ _shex[sub("0123456789abcdef",i+1,i+1)]=i
+end
+_pl=split"00000015d67,0000015d677,00249a77777,0000249a777,0000249a777,000015d6777,0015d677777,015d6777777,000028ef777,000249a7777,00249a77777,00013b77777,00013c77777,00015d67777,00024ef7777,0024ef77777"
+for i=1,#_pl do _pl[i-1]=_pl[i] end
+_pl[16]=nil
+_pi,_pe,_pf=0,0,0
+
+function fade(from,to,f)
+ _pi,_pe,_pf=from or -100,to or 0,f or 30
+end
+
+----------------------------
+-- world generation
+----------------------------
+CHUNK_PX=128
+WORLD_CHUNKS_X=3
+WORLD_CHUNKS_Y=3
+WORLD_TILES_W=WORLD_CHUNKS_X*16
+WORLD_TILES_H=WORLD_CHUNKS_Y*16
+world_seed=0
+tg_pad=4
+tg_w,tg_h=WORLD_TILES_W+tg_pad*2,WORLD_TILES_H+tg_pad*2
+tg={}
+tg_tiles=split'1,2,3,4,5,6,16,17,18,19,20,21,22,22,22'
+
+function _tg_idx(v)
+ return mid(0,v,15)
+end
+
+function _tg_make(seed)
+ srand(seed)
+ for y=0,tg_h-1 do
+  tg[y]={}
+  for x=0,tg_w-1 do
+   local v=0
+   if rnd(1)<0.55 then v=15
+   else v=flr(rnd(1)^3*16)
+   end
+   tg[y][x]=v
+  end
+ end
+ for i=1,5 do
+  for y=1,tg_h-3 do
+   for x=1,tg_w-3 do
+    tg[y][x]=flr((tg[y-1][x-1]+tg[y-1][x]+tg[y-1][x+1]+tg[y][x-1]+tg[y][x+1]+tg[y+1][x-1]+tg[y+1][x]+tg[y+1][x+1])/8)
+   end
+  end
+ end
+end
+
+function _tg_write_world()
+ for y=0,WORLD_TILES_H-1 do
+  for x=0,WORLD_TILES_W-1 do
+   local v=tg_tiles[_tg_idx(tg[y+tg_pad][x+tg_pad])+1] + rnd'2'
+   v=(v>22 and rnd()<0.5 and 56) or v
+   mset(x,y,v)
+  end
+ end
+end
+
+function gen_world(seed)
+ world_seed=seed or flr(rnd(32767))
+ _tg_make(world_seed)
+ _tg_write_world()
+end
+
+-- pack 48x48 map tiles into sfx area and cstore to file
+function save_map_to_file()
+ for y=0,WORLD_TILES_H-1 do
+  for x=0,WORLD_TILES_W-1 do
+   poke(0x3200+y*WORLD_TILES_W+x, mget(x,y))
+  end
+ end
+ cstore(0x3200, 0x3200, WORLD_TILES_W*WORLD_TILES_H, "mapdata.p8")
+end
+
+-- write empty object list to objdata.p8
+function clear_obj_file()
+ poke2(0x3200, 0)
+ cstore(0x3200, 0x3200, 2, "objdata.p8")
+end
+
+----------------------------
+-- menu state
+----------------------------
+menu_idx=1
+has_save=false
+loading=false
+menu_opts=split"new game,load game"
+
+function _init()
+ -- splash screen
+ for i=0,100 do
+  cls(0)
+  po("spilledspaghet\n@mielsmiels",10,98,0,9)
+  flip()
+  if(btn()!=0)break
+ end
+ poke(0x5f5f,0x10)
+ memset(0x5f70,0xff,16)
+ cartdata"fishing_save"
+ local has_world_save=dget(2)==1
+ has_save=dget(0)==1 and has_world_save
+ menu_idx=1
+ fade()
+end
+
+local function _cyc(v,max)
+ return (v-1)%max+1
+end
+
+local function _mck()
+ if(not has_save and menu_idx==2)menu_idx=1
+end
+
+function start_game(is_load)
+ loading=true
+
+ if is_load then
+  -- load game: regenerate map from saved seed
+  local seed=flr(dget(1))
+  gen_world(seed)
+  save_map_to_file()
+  dset(6,1)
+ else
+  -- new game: clear save, generate fresh world
+  dset(0,0) dset(1,0) dset(2,0) dset(3,0)
+  dset(4,0) dset(5,0) dset(7,0) dset(8,0)
+  for i=16,34 do dset(i,0) end
+  gen_world()
+  save_map_to_file()
+  clear_obj_file()
+  dset(1, world_seed)
+  dset(6,2)
+ end
+
+ fade(0,-100,30)
+ _tmr_add(30,function() load("fishing.p8") end)
+end
+
+function _update60()
+ _tmr_upd()
+ if(loading)return
+ _mck()
+ if btnp'2' then
+  menu_idx=_cyc(menu_idx-1,2) _mck()
+ end
+ if btnp'3' then
+  menu_idx=_cyc(menu_idx+1,2) _mck()
+ end
+ if btnp'4' then
+  if(menu_idx==1)start_game(false)
+  if(menu_idx==2 and has_save)start_game(true)
+ end
+end
+
+function _draw()
+ cls(0)
+ po("kelper",30,52)
+ for i=1,2 do
+  local y=74+(i-1)*10
+  local dis=i==2 and not has_save
+  local col=dis and 5 or 7
+  if i==menu_idx and not dis then
+   print(">",25,y,col) col=10
+  end
+  print(menu_opts[i],32,y,col)
+ end
+ print("❎ select",8,116,6)
+ -- fade effect
+ if _pf>0 then
+  if _pf==1 then
+   _pi=_pe
+  else
+   _pi+=(_pe-_pi)/_pf
+  end
+  _pf-=1
+ end
+ local pix=6+flr(_pi/20+.5)
+ if pix!=6 then
+  for x=0,15 do
+   pal(x,_shex[sub(_pl[x],pix,pix)],2)
+  end
+ else
+  pal()
+ end
+end

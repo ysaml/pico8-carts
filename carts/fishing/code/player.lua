@@ -68,17 +68,17 @@ function update_pl(p)
 
  local rx128=rx*128
  local ry128=ry*128
- local nx,ny,wx,wy=rx,ry,0,0
+ local nx,ny=rx,ry
  if p.x<rx128 then
-  if rx==0 then nx,wx=WORLD_CHUNKS_X-1,-1 else nx=rx-1 end
+  if rx>0 then nx=rx-1 else p.x=rx128 end
  elseif p.x>rx128+128 then
-  if rx==WORLD_CHUNKS_X-1 then nx,wx=0,1 else nx=rx+1 end
+  if rx<WORLD_CHUNKS_X-1 then nx=rx+1 else p.x=rx128+128 end
  end
  if p.y<ry128 then
-  if ry==0 then ny,wy=WORLD_CHUNKS_Y-1,-1 else ny=ry-1 end
+  if ry>0 then ny=ry-1 else p.y=ry128 end
  elseif p.y>ry128+128 then
-  if ry==WORLD_CHUNKS_Y-1 then ny,wy=0,1 else ny=ry+1 end
+  if ry<WORLD_CHUNKS_Y-1 then ny=ry+1 else p.y=ry128+128 end
  end
- if(nx!=rx or ny!=ry)then start_transition(nx,ny,wx,wy) end
- if(t%15==0)create_bubble(p.x,p.y,3)
+ if(nx!=rx or ny!=ry)then start_transition(nx,ny) end
+ if(t%15==0)create_bubble(p.x,p.y)
 end
