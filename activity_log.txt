@@ -417,4 +417,75 @@
  gggggmmmmmmmmmmmmmmtttttttittcrrrrrrrrrrrrrrr__rrrrr_rr_rrrr_rrrrr________rrrrrr
  rrrrrii.......iii.........iii.........rr___r___r_rriii.........iii...ii.i.ii.i.........irrrrrrrrr_________rrrrrrrrrr__
  _______rrrrrrr_________rrrrcmgggggrrr__rrrr_________ri.........rrrrrrrrrrrrii...
+ ......ii........i.........ii......rrigrrri.........irrrrrrrrrrr_________igiiiggg
+ ggggggg.........ggggggggggggggggggggg.........rrrrgggrrrrrrr_________rrii.......
+ ..rrrrrrrrrrrrr_________rrrrrrrrrrrrrrr__rrrrrrrrrrrrrrrrrrrrrr________rrrggg...
+ .....gggggggggrrigr_________rrrr_______rr
+2026-03-02 07:32:58 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ rrr
+2026-03-02 07:33:07 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrrrrrrrrrrrrrr___grr_gggg..rrr_ggggggggrggggggr_gggrrrggggrigrggrrrrrrrrgr
+ rgggggrrrrrrrrrrrrrrrrrrr_________rrrr_________rrr_________rrrrrrrrri.........ii
+ .rr___rr_________rrri.........rrrrrrrr______rrrrrrrrrrrrrr_________rrr___rrrrrrr
+ rrrrrrrrrrrrrrrrrrrr_________rr
+2026-03-02 07:54:20 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ rr
+2026-03-02 07:54:26 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrr_________r____rrrrrr_________rrrrrrr_________rr_________rii.rrrrrr______
+ ___rrrr_________rr_________i.i.rrr_________rrrr__rr___rrr_________r__rrr_rr_____
+ ____rrrrrgggggggrrrrr_________rrrrrrrii.........irrggrrrrrrrr_________irrr____rr
+ rrrr_rrr_rrrr_________rrrrrrrr_________ii.rr_________rrr_________rrrrgrrrr_
+2026-03-02 08:38:37 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ rgr
+2026-03-02 08:38:46 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrrg.........rr
+2026-03-02 08:42:55 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ r
+2026-03-02 08:42:58 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrr_________rrrr
+2026-03-02 08:54:05 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ rr
+2026-03-02 08:54:11 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrr_r_________rr
+2026-03-02 08:55:38 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ r
+2026-03-02 08:55:41 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ r
+2026-03-02 08:55:44 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ rr
+2026-03-02 08:55:50 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrrrrrr_____ii..i.........irrrr_rrrrrr_rr____rri.........rrrgg.rrrrrrrrrrrr
+ rrrrrrrr_________rrrrrrrrrr_______rrrrrrr_r_________ii.........rrrrrrrrrrgg.....
+ ....rrrrrrrri.........rrrrrrr_________irrrrrrrrrr_________rrrrrrrrri.........rrr
+ ______rrrrrrr_r______rr_rrrrrrr_________rrrrr_________i.........rrrrr_________ii
+ ....iiii.........i.........rr_________i.i.iii...rrrrrr___rrrrr_______rrrrrrrrrrr
+ rr__rrr_________r___ii.i.rrrr_________rrrrrrrrrrr_________rrrrrrrrrr_________ii.
+ ........ir____i...rr
+2026-03-02 09:50:01 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ r
+2026-03-02 09:50:04 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrrrrrrrrrrrrrrrrr__rrrr_________rrrrrrrrrg.........rrii.........rrrrr_____
+ ____ssssssssss.......irrrrrrrrrrr_________rrrr_________rrr_sgggrrrr_rrrggggrrrrr
+ rr_________r
+2026-03-02 10:07:30 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ rr
+2026-03-02 10:07:36 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrrrrrrrrrrrii.........rrrrrr_rrrrrrrrr_________rrrrrrrr_r_________rggg.rrr
+ rr_iiggr
+2026-03-02 10:14:55 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ rr
+2026-03-02 10:15:01 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrrrrrrrrrrrr__rrrrr_____ii.........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrri........
+ .rrrrrrrrr_________rr_________rrrrrrrrrrii.........rr_________rrrrrrrrrrrrrrrrrr
+ rrrrrrrrrrr_________rrrrrrrrrrrrrrrrr________ii........rrrr_rrr_________rrrrrrr_
+ r_______rrr_rr____r____rr_________rr______rrrrrr__rrrrrrrrrrrrrrrrrrrr_____r____
+ _____rrrr_________rrrri.........i.rrrrrrrrrrr____i.........i.i.........ii.i.....
+ ....i.........i......rr______rr_________rrii.........rrrr_________rrrr_________r
+ irrrr__r_r_________rrrrrrr_________ii.irrrrrrrrrrrrrrrrrrrrr_________rr_rrrrrrr_
+ _____rrr__rrrrr_____rr_________rrrrr_rrr____rrrrrrrrrrrrr_r_______rr_________ii.
+ .......rrr___rrrrrrrr_________ii...ii....rrrrgg....rrrrrii.........rrrr_____rrrr
+ r___rrrrr_____r_________rrrr_____rr_rrrrr____r_rr___r___rrr____rrr____rii.......
+ ..rrrr___rrrrr__rrrrrr_________rrrrrr_________ggg.rii..rrrrrrrrrrgggg.....rrrrrr
+ rrrrrrrrrrrrrrrrrrrrrr_________i.........iirrrrrrrrrrrrri.........rrrrr_rr__r__r
+ rrrrrrrrrrr_r___rrrrr___rrrrrrr_________rrrrrr______ri.rrr__rrrrrrrrrr_______rrr
  

@@ -1,12 +1,5 @@
 red_pal=split"8,8,8,8,8,14,7,14,15,7,7,8,8,14,7"
 
-function draw_gui()
- if inv then
-  if(inv.placing)draw_place_cursor()return
-  draw_held_tool()
- end
-end
-
 function draw_smoke(s) circfill(s.x,s.y,s.r,s.c) end
 function draw_bubble(s) circ(s.x,s.y,s.r,s.c) end
 
@@ -40,7 +33,6 @@ function draw_objects()
   end
   if i==2 then
    for s in all(dobjs)do
-    s.vx*=.87 s.vy*=.87
     if s.x>sx0 and s.x<sx1 and s.y>sy0 and s.y<sy1 then
      ovalfill(s.x-4,s.y,s.x+3,s.y+4,0)
     end

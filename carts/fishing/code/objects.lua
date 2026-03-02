@@ -61,9 +61,9 @@ function update_bubble(s)
   if(s.r<.7)delete_registered(s)
 end
 
-function spawn_ingr(x,y,ingr,z)
+function spawn_ingr(x,y,ingr)
   local s=create_obj(x,y)
-  s.z,s.vz,s.ang,s.buffer,s.name,s.state=z or -65,0.8,0,- 1,ingr,"static"
+  s.z,s.vz,s.ang,s.buffer,s.name,s.state=-1 or -65,0.8,0,- 1,ingr,"static"
   s.isfood,s.always_update=itms[ingr] and itms[ingr].cat=="f",true
   s.update,s.use=function(s)s.z=abs(sin(t/128+s.animt))*1.5 end,function(s)delete_registered(s)end
   s.regs={objs.to_update,objs.to_draw[2],objs.ingr}
@@ -74,7 +74,7 @@ end
 function create_fish(x,y)
  local f=create_obj(x,y)
  f.w,f.acc,f.maxspd,f.name,f.state,f.target_x,f.target_y,f.hunger,f.eaten=
-  6,.2,1,"fish","wander",x,y,0,function(s)s.hunger+=10 sfx(7)end
+  6,1,1,"fish","wander",x,y,0,function(s)s.hunger+=10 sfx(7)end
  f.regs,f.update={objs.to_update,objs.to_draw[2],objs.en},function(f)
   local fx,fy=f.x,f.y
   f.animt+=.01
@@ -103,7 +103,7 @@ function create_fish(x,y)
    end
   else
    if(not f.tx or dist_sq(fx,fy,f.tx,f.ty)<9)f.tx,f.ty=rx*128+rnd'128',ry*128+rnd'128'
-   move_to(f,f.tx,f.ty,.7)
+   move_to(f,f.tx,f.ty)
   end
   local vx,vy=f.vx*.85,f.vy*.85
   f.vx,f.vy,f.x,f.y=vx,vy,fx+vx,fy+vy
@@ -113,11 +113,18 @@ function create_fish(x,y)
 end
 
 -- helper function to save tokens in the main loop
-function move_to(f,tx,ty,mult)
+function move_to(f,tx,ty)
   local a = atan2(tx-f.x, ty-f.y)
-  f.vx += cos(a) * f.acc * mult
-  f.vy += sin(a) * f.acc * mult
+  f.vx += cos(a) * f.acc
+  f.vy += sin(a) * f.acc
 end
+
+
+crop_defs={kelp={grow=200,food=true,fruit="kelp_leaf"},coral={grow=2500,food=true,fruit="coral_polyp"}}
+crop_stage_names=split"small,medium,large"
+function crop_stage(t0,g)return end
+function crop_state(t0,d)local s=min(1+flr((t-t0)/d.grow),3)return crop_stage_names[s],s>=3 end
+
 function create_crop(x,y,name,t0)
   local def=crop_defs[name]
   if(not def)return

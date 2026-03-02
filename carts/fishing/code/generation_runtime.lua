@@ -22,7 +22,7 @@ function load_map_from_file()
 end
 
 -- object name table (must match _inv_names in inventory.lua)
-_obj_names=split"gloves,scissors,hammer,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest"
+_obj_names=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest"
 _obj_ids={}
 for i=1,#_obj_names do _obj_ids[_obj_names[i]]=i end
 
@@ -31,6 +31,7 @@ for i=1,#_obj_names do _obj_ids[_obj_names[i]]=i end
 -- per object: type(1), name_idx(1), x(2), y(2), extra(2)
 -- type 1=ingredient, type 2=crop
 function save_world_state()
+ save_inv()
  local addr=0x3200
  local ptr=addr+2
  local count=0
@@ -60,6 +61,7 @@ end
 
 -- load placed objects from objdata.p8
 function load_world_state()
+ load_inv()
  reload(0x3200, 0x3200, 0x1100, "objdata.p8")
  local addr=0x3200
  local count=peek2(addr)
@@ -89,7 +91,3 @@ function load_world_state()
  return true
 end
 
-crop_defs={kelp={grow=2000,stages=3,food=true,fruit="kelp_leaf"},coral={grow=2500,stages=3,food=true,fruit="coral_polyp"}}
-crop_stage_names=split"small,medium,large"
-function crop_stage(t0,g)return min(1+flr((t-t0)/g),3)end
-function crop_state(t0,d)local s=crop_stage(t0,d.grow)return crop_stage_names[s],s>=d.stages end

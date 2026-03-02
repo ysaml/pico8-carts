@@ -1,7 +1,4 @@
-objs = { to_update = {}, to_draw = {}, ingr = {}, en = {} }
-for i = 0, 4 do
-    objs.to_draw[i] = {}
-end
+
 
 rx, ry, roomx, roomy = 0, 0, 0, 0
 tr_tx, tr_ty = 0, 0
@@ -12,21 +9,12 @@ saved_plx, saved_ply = 0, 0
 pending_load = false
 
 function clear_save_data()
-    dset(0, 0)
-    dset(1, 0)
-    dset(2, 0)
-    dset(3, 0)
-    dset(4, 0)
-    dset(5, 0)
+    for i = 0, 5 do dset(i, 0) end
     dset(7, 0)
     dset(8, 0)
-    for i = 16, 34 do
-        dset(i, 0)
-    end
+    for i = 16, 34 do dset(i, 0) end
     has_save, has_world_save = false, false
-    saved_world_seed = 0
-    saved_rx, saved_ry = 0, 0
-    saved_plx, saved_ply = 0, 0
+    saved_world_seed, saved_rx, saved_ry, saved_plx, saved_ply = 0, 0, 0, 0, 0
 end
 
 function _init()
@@ -60,15 +48,20 @@ function _init()
         fade()
     else
         -- no save: redirect to menu cart
-        load("fishing/menu")
+        load("menu.p8")
     end
+    menuitem(1,"main menu", function() 
+        save_game_meta()
+        load("menu.p8")
+    end
+    )
 end
 
 function save_game_meta()
     save_world_state()
     dset(5, 1)
-    dset(7, pl.x)
-    dset(8, pl.y)
+    dset(7, pl_x)
+    dset(8, pl_y)
     save_inv()
     dset(0, 1)
     dset(1, world_seed)
@@ -78,24 +71,24 @@ function save_game_meta()
     has_save, has_world_save = true, true
     saved_world_seed = world_seed
     saved_rx, saved_ry = rx, ry
-    saved_plx, saved_ply = pl.x, pl.y
+    saved_plx, saved_ply = pl_x, pl_y
 end
 
 function init_game(is_load)
     init_inv()
-    if is_load then load_inv() end
-    _tmr_rst()
-    -- [opt] reset all obj lists in one pass
-    objs.to_update, objs.ingr, objs.en = {}, {}, {}
-    for i = 0, 4 do
-        objs.to_draw[i] = {}
-    end
+    objs = { to_update={}, ingr={}, en={}, to_draw={} }
+    for i = 0, 4 do objs.to_draw[i] = {} end
     load_map_from_file()
-    if (is_load and has_world_save) load_world_state()
-    rx, ry = flr(WORLD_CHUNKS_X / 2), flr(WORLD_CHUNKS_Y / 2)
+
+    if is_load and has_world_save then load_world_state() end
+
+    rx = flr(WORLD_CHUNKS_X / 2)
+    ry = flr(WORLD_CHUNKS_Y / 2)
     if is_load then
-        rx, ry = mid(0, saved_rx, WORLD_CHUNKS_X - 1), mid(0, saved_ry, WORLD_CHUNKS_Y - 1)
+        rx = mid(0, saved_rx, WORLD_CHUNKS_X - 1)
+        ry = mid(0, saved_ry, WORLD_CHUNKS_Y - 1)
     end
+
     roomx, roomy = rx * 128 + 64, ry * 128 + 64
     local plx, ply = roomx, roomy
     if is_load and dget(5) == 1 then
@@ -106,7 +99,7 @@ function init_game(is_load)
     shkx, shky, camrx, camry = 0, 0, 0, 0
     inv.open, inv.placing, inv.swap_from, inv.cd = false, false, 0, 0
     pl = create_pl(plx, ply)
-    if (not is_load) save_game_meta()
+    if not is_load then save_game_meta() end
     game_state = "playing"
 end
 
@@ -120,62 +113,8 @@ function update_transition()
 end
 
 local function _try_pl_pos(x, y, minx, maxx, miny, maxy)
-    pl.x, pl.y = mid(minx, x, maxx), mid(miny, y, maxy)
+    pl_x, pl_y = mid(minx, x, maxx), mid(miny, y, maxy)
     return not cmap(pl)
-end
-
-_tr_ddx, _tr_ddy = 0, 0
-function resolve_transition_spawn()
-    if (not pl or not cmap(pl)) then
-        return
-    end
-    local minx, maxx = rx * 128 + 4, rx * 128 + 124
-    local miny, maxy = ry * 128 + 4, ry * 128 + 124
-    local bx, by = pl.x, pl.y
-    local sx, sy = sgn(_tr_ddx), sgn(_tr_ddy)
-    local depth, px, py, side, off = 0, 0, 0, 0, 0
-
-    while depth <= 4 do
-        px, py = bx - sx * depth * 8, by - sy * depth * 8
-        if _try_pl_pos(px, py, minx, maxx, miny, maxy) then
-            return
-        end
-        side = 1
-        while side <= 5 do
-            off = side * 8
-            if sx != 0 then
-                if _try_pl_pos(px, py - off, minx, maxx, miny, maxy) then
-                    return
-                end
-                if _try_pl_pos(px, py + off, minx, maxx, miny, maxy) then
-                    return
-                end
-            else
-                if _try_pl_pos(px - off, py, minx, maxx, miny, maxy) then
-                    return
-                end
-                if _try_pl_pos(px + off, py, minx, maxx, miny, maxy) then
-                    return
-                end
-            end
-            side += 1
-        end
-        depth += 1
-    end
-
-    local bestx, besty, bestd = bx, by, 32767
-    for y = miny, maxy, 8 do
-        for x = minx, maxx, 8 do
-            pl.x, pl.y = x, y
-            if not cmap(pl) then
-                local d = abs(x - bx) + abs(y - by)
-                if d < bestd then
-                    bestd, bestx, besty = d, x, y
-                end
-            end
-        end
-    end
-    pl.x, pl.y = bestx, besty
 end
 
 function start_transition(nrx, nry)
@@ -187,18 +126,17 @@ function start_transition(nrx, nry)
     if pl then
         pl.vx, pl.vy = 0, 0
         if ddx > 0 then
-            pl.x = max(pl.x, rx * 128 + 12)
+            pl_x = max(pl_x, rx * 128 + 12)
         elseif ddx < 0 then
-            pl.x = min(pl.x, rx * 128 + 116)
+            pl_x = min(pl_x, rx * 128 + 116)
         end
         if ddy > 0 then
-            pl.y = max(pl.y, ry * 128 + 12)
+            pl_y = max(pl_y, ry * 128 + 12)
         elseif ddy < 0 then
-            pl.y = min(pl.y, ry * 128 + 116)
+            pl_y = min(pl_y, ry * 128 + 116)
         end
     end
     game_state = "transition"
-    _tr_ddx, _tr_ddy = ddx, ddy
     -- if pl then resolve_transition_spawn() end
     save_game_meta()
 end
@@ -220,7 +158,6 @@ function _update60()
         end
     end
     if (game_state == "playing") update_camera()
-    _tmr_upd()
     local f = _upd[game_state]
     if (f) f()
 end
@@ -232,20 +169,36 @@ function draw_playing()
     xmod, ymod = camx + shkx, camy + shky
     camera(xmod, ymod)
     map(0, 0, 0, 0, WORLD_TILES_W, WORLD_TILES_H)
-    local cx, cy = flr(xmod / 16) * 16, flr(ymod / 16) * 16
     for y = 0, 18, 2 do
-        for x = 0, 18 do
-            local wx, wy = cx + x * 8, cy + y * 8
+        for x = 0, 18, 1.2 do
+            local wx, wy = flr(xmod / 16) * 16 + x * 8, flr(ymod / 16) * 16 + y * 8
             p = sin((time() - wx * .01 - wy * .02) * .2)
             if (p < .8) fillp(ˇ) if (p > .5) rectfill(wx, wy, wx + 15, wy + 15, 13)
         end
     end
     fillp()
     draw_objects()
-    draw_gui()
+    if inv.placing then
+        draw_place_cursor() po("❎:place 🅾️:cancel")
+    else
+        draw_held_tool()
+    end
     camera()
-    -- po(game_state, rx, ry)sxxxxx
-    if (inv.open) draw_inv_hud()
+    if inv.open then 
+        draw_inv_menu() 
+    else
+        for i=1,5 do
+            local ix=1+(i-1)*10
+            local s=inv.hb[i]
+            rectfill(ix,1,ix+7,8,i==inv.hc and 9 or 5)
+            if s then 
+                spr_outline(s.spr,ix,1) 
+                if(s.n > 1) po(s.n,ix+4,1) 
+                if(i==inv.hc) po(s.name)
+            end
+        end
+    end 
+    if (inv.placing) po("❎:place 🅾️:cancel")
 end
 
 -- [opt] dispatch table for draw: no repeated game_state string compares

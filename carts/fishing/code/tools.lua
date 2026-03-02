@@ -9,16 +9,6 @@ function split2d(s)
    return arr
 end
 
-_tmrs={}
-function _tmr_upd()
-  for i=#_tmrs,1,-1 do
-    _tmrs[i].t-=1
-    if _tmrs[i].t<=0 then _tmrs[i].f() deli(_tmrs,i) end
-  end
-end
-function _tmr_add(t,f) add(_tmrs,{t=t,f=f}) end
-function _tmr_rst() _tmrs={} end
-
 function po(t,x,y,c,bg)
    ?"\#"..(c or 0)..(t),x or 2,y or 121,bg or 7
 end
@@ -49,7 +39,17 @@ function rndrange(low,high)
    return rnd(high-low)+low
 end
 
-function get_room_objs(g) return objs[g] or {} end
+function get_room_objs(g)
+   local out={}
+   local minx,maxx=rx*128,rx*128+127
+   local miny,maxy=ry*128,ry*128+127
+   for o in all(objs[g] or {}) do
+      if o.x and o.y and o.x>=minx and o.x<=maxx and o.y>=miny and o.y<=maxy then
+         add(out,o)
+      end
+   end
+   return out
+end
 
 function register_to_regs(o)
    for reg in all(o.regs) do add(reg,o) end
