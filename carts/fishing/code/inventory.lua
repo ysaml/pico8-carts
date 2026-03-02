@@ -39,8 +39,8 @@ end
 function _act_col(h)
  local def=itms[h.name]
  if def and def.loot then
-  h.use(h) create_smoke(h.x,h.y,2) sfx(9)
- else collect_item(h) sfx(7) end
+  h.use(h) create_smoke(h.x,h.y,2)
+ else collect_item(h) end
 end
 
 function _act_sci(h)
@@ -49,11 +49,11 @@ function _act_sci(h)
  local fruit=cd.fruit
  h.use(h)
  if(fruit)spawn_ingr(h.x,h.y,fruit)
- create_smoke(h.x,h.y,2) sfx(7)
+ create_smoke(h.x,h.y,2)
 end
 
 function _act_brk(h)
- create_smoke(x,y,3) sfx(7)
+ create_smoke(x,y,3)
 end
 
 function _flt_blk(tgt)
@@ -206,7 +206,6 @@ function upd_inv()
  if inv.placing then upd_inv_place()return end
  -- cycle hotbar when idle
  if btnp'5' then inv.hc=inv.hc%5+1 return end
- auto_pickup()
  upd_inv_tool()
 end
 
@@ -307,20 +306,9 @@ function upd_inv_tool()
  local def=itms[t.name]
  if def and def.filter then
   local hit=find_tool_target(def.filter)
-  if(hit)def.act(hit)
+  if(hit)def.act(hit) create_smoke(hit.x,hit.y,2) sfx(7)
  elseif def and not def.tool then
   inv.placing,inv.pslot=true,inv.hc+20
- end
-end
-
-function auto_pickup()
- for ingr in all(get_room_objs"ingr")do
-  if ingr.can_pick then
-   local d=itms[ingr.name]
-   if d and d.pickup and dist_sq(pl_x,pl_y,ingr.x,ingr.y)<24 then
-    collect_item(ingr)
-   end
-  end
  end
 end
 
@@ -448,10 +436,10 @@ function draw_inv_menu()
  if sf>0 then
   if sf==ic then
    local s=get_uslot(ic)
-   if(s and not s.tool and ic!=8 and ic<=15)po("❎:place")
-  else po("❎:swap 🅾️:back")end
+   if(s and not s.tool and ic!=8 and ic<=15)po("❎place")
+  else po("❎swap 🅾️back")end
  elseif ic==20 then
-  po(matched and"❎"..matched.out[1]or"no match",nil,nil,matched and 11 or 8)
+  po(matched and"❎craft "..matched.out[1]or "no match")
  elseif ic>=21 then
   local s=inv.hb[ic-20]if(s)po(s.name)
  elseif ic>=16 then

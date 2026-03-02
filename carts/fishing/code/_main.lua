@@ -146,7 +146,7 @@ local _upd = {
     transition = function() update_transition() end,
     playing = function() if (inv) upd_inv() t += 1 end
 }
-function _update60()
+function _update()
     local uobjs = objs.to_update
     local rx0, rx1 = rx * 128, (rx + 1) * 128
     local ry0, ry1 = ry * 128, (ry + 1) * 128

@@ -78,5 +78,6 @@ end
 function draw_outline(draw,c,arg)
  all_colors_to(c)
  for ox=-1,1,2 do camera(xmod+ox,ymod)draw(arg)camera(xmod,ymod+ox)draw(arg)end
- camera(xmod,ymod)all_colors_to()
+ camera(xmod,ymod)
+ all_colors_to()
 end
