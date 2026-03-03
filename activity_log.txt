@@ -510,4 +510,10 @@
  rrrrrr_________rr_rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
  r_________rii.........rrrrrrrrri.........rrrrrrri.........rrrrri.........rrrrrr_
  rr_________irrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+ ggggggggggggg.........rrrg.....rrr_________rrrrr
+2026-03-03 05:10:50 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ r
+2026-03-03 05:10:53 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrrrrrrrrrrr_________rrrrrrrrrggrrrrr_________rr_________rrrrrrr_rrrrrrrrrrr_rrr
+ rrgggrrrigggrrr_________ri.i.....rrrrggg.........rgg.........grrrrrrigrrrg......
  

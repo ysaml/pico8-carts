@@ -32,7 +32,7 @@ end
 
 function init_inv()
  inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},hb={},hc=1}
- inv_add("kelp",10) inv_add("stone",9) inv_add("plastic",5) inv_add"scissors" inv_add"net"
+ inv_add("kelp",9) inv_add("stone",9) inv_add("plastic",5) inv_add"scissors" inv_add"net"
 end
 
 function _act_col(h)
@@ -102,12 +102,6 @@ for nm,def in pairs(itms)do
  if def.cat=="f" then add(food,nm)
  elseif def.cat=="t" then add(trash,nm)end
  if(def.craft)add(crafts,{inp=def.craft,out={nm,1}})
-end
-
-function spr_outline(s,x,y,f)
-   pal(15,0)
-   spr(s,x,y,1,1,f)
-   pal()
 end
 
 -- inv_tool now returns the active hotbar slot

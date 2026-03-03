@@ -46,14 +46,11 @@ function draw_objects()
  end
 end
 
-function _dsb(s)
+function draw_self(s)
  local sprx,z=s.x,s.z or 0
  if s.shake and s.shake>0 then s.shake-=1 sprx+=sin(t/7)end
  if s.flash and s.flash>0 then s.flash-=1 pal(red_pal)end
  draw_anim(sprx,s.y-4+z,s.name,s.state or"only",s.animt,s.faceleft)
-end
-function draw_self(s)
- _dsb(s)
 end
 
 anim_info={}
@@ -71,7 +68,13 @@ function draw_anim(x,y,char,state,t,xflip)
  if ai then s,dt=ai[state]or ai,ai.dt or 1
  else s,dt={itms[char]and itms[char].spr or 0},1 end
  local wid,hei=s.width or 1,s.height or 1
-   spr_outline(s[flr(t/dt)%#s+1],x-wid*4,y-hei*4,wid,hei,xflip or false)
+   spr_outline(s[flr(t/dt)%#s+1],x-wid*4,y-hei*4,xflip)
+end
+
+function spr_outline(s,x,y,f)
+   pal(15,0)
+   spr(s,x,y,1,1,f)
+   pal()
 end
 
 -- function draw_outline(draw,c,arg)

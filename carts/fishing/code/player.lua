@@ -36,7 +36,7 @@ function update_pl(pl)
 
    -- Smooth grid movement logic
    if pl.moving then
-      pl.move_t += 1
+      pl.move_t += 0.75
       local t = pl.move_t / pl.move_dur
       pl_x = pl.move_from_x + (pl.move_to_x - pl.move_from_x) * t
       pl_y = pl.move_from_y + (pl.move_to_y - pl.move_from_y) * t

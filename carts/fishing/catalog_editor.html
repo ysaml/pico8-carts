@@ -60,9 +60,7 @@ select{width:100%;min-width:60px;}
 #status.show{opacity:1;}
 #status.ok{background:var(--green);color:var(--dark);}
 #status.err{background:var(--red);color:#fff;}
-#file-addr{flex:1;min-width:200px;font-family:'Consolas','Courier New',monospace;font-size:12px;color:var(--fg);background:var(--input-bg);border:1px solid var(--border);border-radius:4px;padding:4px 8px;}
-#file-addr:focus{outline:none;border-color:var(--accent);}
-#file-addr.loaded{border-color:var(--green);color:var(--green);}
+
 </style>
 </head>
 <body>
@@ -70,15 +68,12 @@ select{width:100%;min-width:60px;}
 <h1>PICO-8 Catalog Editor</h1>
 <p class="subtitle">Edit items, tools, blocks, crops &amp; crafting recipes. Opens and saves catalog.lua directly.</p>
 <div id="browser-warn" style="display:none;padding:8px 12px;margin-bottom:8px;background:#2b1000;border:1px solid var(--yellow);border-radius:6px;color:var(--yellow);font-size:12px;">
- ⚠ Your browser does not support the File System Access API. <b>Open and Save As will download/upload files instead of reading/writing them directly.</b>
- For direct file access, open this page in <b>Chrome</b> or <b>Edge</b>.
+ ⚠ Your browser does not support the Clipboard API. Copy to Clipboard may not work.
 </div>
 
 <div class="btn-row" style="margin-bottom:12px;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;">
  <button class="btn btn-export" onclick="openCatalogFile()" id="btn-open">Open</button>
- <button class="btn btn-add" onclick="saveCatalogFile()" id="btn-save" disabled>Save</button>
- <button class="btn btn-export" onclick="saveAsCatalogFile()" id="btn-saveas" disabled>Save As…</button>
- <input id="file-addr" placeholder="Type filename, then Save As… to pick location">
+ <button class="btn btn-add" onclick="copyToClipboard()" id="btn-copy">Copy to Clipboard</button>
 </div>
 
 <div class="tabs">
@@ -495,9 +490,6 @@ async function openCatalogFile(){
     inp.click();
    });
   }
-  setAddrBar(_loadedFileName,true);
-  document.getElementById('btn-save').disabled=false;
-  document.getElementById('btn-saveas').disabled=false;
   renderAll();
   toast('Loaded '+_loadedFileName,'ok');
  }catch(e){
@@ -505,61 +497,19 @@ async function openCatalogFile(){
  }
 }
 
-function setAddrBar(val,loaded){
- const el=document.getElementById('file-addr');
- el.value=val;
- if(loaded){el.classList.add('loaded');}else{el.classList.remove('loaded');}
-}
 
-async function saveCatalogFile(){
+async function copyToClipboard(){
  const content=buildCatalogLua();
- const addrVal=document.getElementById('file-addr').value.trim();
- // If user typed a different name, treat as Save As
- if(_fileHandle&&addrVal&&addrVal!==_fileHandle.name){
-  await saveAsCatalogFile();return;
- }
  try{
-  if(_fileHandle&&_fileHandle.createWritable){
-   const writable=await _fileHandle.createWritable();
-   await writable.write(content);
-   await writable.close();
-   toast('Saved to '+_fileHandle.name,'ok');
-  }else{
-   await saveAsCatalogFile();
-  }
+  await navigator.clipboard.writeText(content);
+  const btn=document.getElementById('btn-copy');
+  const orig=btn.textContent;
+  btn.textContent='Copied!';
+  btn.classList.add('copied');
+  setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},1500);
+  toast('Copied to clipboard','ok');
  }catch(e){
-  toast('Save failed: '+e.message,'err');
- }
-}
-
-async function saveAsCatalogFile(){
- const content=buildCatalogLua();
- const suggested=document.getElementById('file-addr').value||_loadedFileName||'catalog.lua';
- try{
-  if(window.showSaveFilePicker){
-   const handle=await window.showSaveFilePicker({
-    suggestedName:suggested,
-    types:[{description:'Lua files',accept:{'text/plain':['.lua']}}]
-   });
-   _fileHandle=handle;
-   _loadedFileName=handle.name;
-   const writable=await handle.createWritable();
-   await writable.write(content);
-   await writable.close();
-   setAddrBar(handle.name,true);
-   document.getElementById('btn-save').disabled=false;
-   toast('Saved to '+handle.name,'ok');
-  }else{
-   const blob=new Blob([content],{type:'text/plain'});
-   const a=document.createElement('a');
-   a.href=URL.createObjectURL(blob);
-   a.download=suggested;
-   a.click();
-   URL.revokeObjectURL(a.href);
-   toast('Downloaded '+a.download,'ok');
-  }
- }catch(e){
-  if(e.name!=='AbortError') toast('Save As failed: '+e.message,'err');
+  toast('Copy failed: '+e.message,'err');
  }
 }
 
@@ -585,8 +535,7 @@ function renderAll(){renderItems();renderCrops();renderWalls();renderNames();ren
 // ── Init ──
 initDefaults();
 renderAll();
-document.getElementById('btn-saveas').disabled=false;
-if(!window.showSaveFilePicker) document.getElementById('browser-warn').style.display='block';
+if(!navigator.clipboard) document.getElementById('browser-warn').style.display='block';
 </script>
 </body>
 </html>
