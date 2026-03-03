@@ -64,7 +64,10 @@ function _flt_fruit(i)
  local d=itms[i.name]
  return d and d.pickup and d.cat=="f"
 end
-
+-- T=tool:      name,spr,T,filt,act,[ing,n,...]
+-- B=block:     name,spr,B,tgt,s/-,c/d/l,arg1,[arg2]
+-- P=pickup:    name,spr,P,cat
+-- C=craftable: name,spr,C,cat,ing,n
 itms={}
 local _a={_act_col,_act_sci,_act_brk}
 local _f={_flt_blk"crop",function(i)return crop_defs[i.name]and i.can_pick end,_flt_blk"rock",_flt_fruit}
@@ -101,12 +104,9 @@ for nm,def in pairs(itms)do
 end
 
 function spr_outline(s,x,y,f)
- all_colors_to(0)
- for dx=-1,1,2 do
-  spr(s,x+dx,y,1,1,f)spr(s,x,y+dx,1,1,f)
- end
- all_colors_to()
- spr(s,x,y,1,1,f)
+   pal(15,0)
+   spr(s,x,y,1,1,f)
+   pal()
 end
 
 -- inv_tool now returns the active hotbar slot
@@ -124,34 +124,47 @@ function set_uslot(i,v)
 end
 
 function match_craft()
- local have,ht={},0
+ local have,best,best_n={},nil,-1
  for i=1,4 do
   local s=inv.cslots[i]
-  if s then have[s.name]=(have[s.name]or 0)+s.n ht+=s.n end
+  if s then have[s.name]=(have[s.name]or 0)+1 end
  end
  for r in all(crafts)do
   local need,nt={},0
-  for q in all(r.inp)do need[q[1]]=(need[q[1]]or 0)+q[2] nt+=q[2]end
-  if ht==nt then
-   local ok=true
-   for nm,cnt in pairs(need)do
-    if(have[nm]or 0)!=cnt then ok=false break end
+  for q in all(r.inp)do
+   need[q[1]]=(need[q[1]]or 0)+q[2]
+   nt+=q[2]
+  end
+  local ok=true
+  for nm,cnt in pairs(need)do
+   if(have[nm]or 0)<cnt then ok=false break end
+  end
+  if ok then
+   for nm,_ in pairs(have)do
+    if not need[nm] then ok=false break end
    end
-   if(ok)return r
+  end
+  if ok and nt>best_n then
+   best,best_n=r,nt
   end
  end
+ return best
 end
 
 function do_craft_from_slots()
  local r=match_craft()
  if not r then sfx(10)return end
+ local need={}
  for q in all(r.inp)do
-  local rem=q[2]
-  for i=1,4 do
-   if(rem<=0)break
-   local s=inv.cslots[i]
-   if s and s.name==q[1] then
-    local t=min(s.n,rem)s.n-=t rem-=t
+  need[q[1]]=(need[q[1]]or 0)+q[2]
+ end
+ for i=1,4 do
+  local s=inv.cslots[i]
+  if s then
+   local rem=need[s.name]or 0
+   if rem>0 then
+    s.n-=1
+    need[s.name]=rem-1
     if(s.n<=0)inv.cslots[i]=nil
    end
   end
@@ -249,21 +262,22 @@ function upd_inv_menu()
    else
     local sa,sb=get_uslot(a),get_uslot(ic)
     local mx=(sa and itms[sa.name]and(itms[sa.name].stack and 9))or 9
-    if sa and sb and sa.name==sb.name and sa.stack then
-     if ic>=16 and ic<=19 then sfx(10) -- no stack-merge in craft slots
-     else
+    if ic!=20 and ic>=16 and ic<=19 and sa then
+     -- craft slots: always transfer 1 at a time
+     if sb==nil then
+      set_uslot(ic,{name=sa.name,spr=sa.spr,n=1,tool=sa.tool,stack=sa.stack})
+      if sa.n>1 then sa.n-=1 set_uslot(a,sa)else set_uslot(a,nil)end
+      sfx(6) ks=sa.n and sa.n>0
+     elseif sb.name==sa.name and sb.n<mx then
+      sb.n+=1 set_uslot(ic,sb)
+      if sa.n>1 then sa.n-=1 set_uslot(a,sa)else set_uslot(a,nil)end
+      sfx(6) ks=sa.n and sa.n>0
+     else sfx(10)end
+    elseif sa and sb and sa.name==sb.name and sa.stack then
       local tot=sa.n+sb.n sb.n=min(tot,mx)set_uslot(ic,sb)
       local ov=tot-sb.n
       if ov>0 then sa.n=ov set_uslot(a,sa)else set_uslot(a,nil)end
       sfx(6)
-     end
-    elseif ic!=20 and ic>=16 and ic<=19 and sa and sa.n>1 then
-     -- split 1 into craft slot only (hotbar swaps full stacks)
-     if sb==nil then
-      set_uslot(ic,{name=sa.name,spr=sa.spr,n=1,tool=sa.tool,stack=sa.stack})
-      sa.n-=1 set_uslot(a,sa)sfx(6)
-      ks=true
-     else sfx(10)end
     else
      set_uslot(a,sb)set_uslot(ic,sa)sfx(6)
     end
@@ -415,7 +429,7 @@ function draw_inv_menu()
   if ci==ic then rect(ix-1,73,ix+8,82,7)cx,cy=ix,74 end
   if i<5 then
    local s=inv.cslots[i]
-   if(s)spr_outline(s.spr,ix,74)
+   if(s)spr_outline(s.spr,ix,74)po(s.n,ix+4,74+4)
   else
    print("=",ix+1,76,7)
    if matched then

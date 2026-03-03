@@ -492,4 +492,22 @@
  rrrrr___r_________rrrrrr__rrrrr________rrrr_rrrrrrrrrrrrrr_________rrrrrrrrrrrrr
  r_r_____rrrrrrrrr_________rrrrrrrrrrrrrrrrrrrrrrrrii.........rrrrrrrrrrrrrrrrrrr
  rrrrrrrrrrrrrrrig.........rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+ rrrrr_rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr_r_gggg..g.........g.........gg.......g.
+ 
+2026-03-02 12:48:55 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ crrrri.........cggggggg.......r__grrgrgr_grggr_i...rrrr_rr_ggr_rrgggrggggggggggg
+ ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg..gg.
+ ....iiii..ggiiii.........rrrrrggggg.ggg.gggggggggggggggggggggggggggggggggggggggg
+ rr____rgggggggggrrrggggggggggggggggggrrrrrr_ggggggggggirrrrrgg.........rii......
+ ii...i.........ii........i.....irrrrr__rrrrrrrrrrrrrrrrrrrrrr_________rrrrrrrrrr
+ 
+2026-03-02 21:06:46 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
+ ccr
+2026-03-02 21:06:55 C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+ rrr_rrrrrrriggggg.....gggggggggg.........rrrrrrrrrrr___r_________rrrggggggggrrrr
+ ggrrrrrrrrr____rrrrrrrrr_____rrrrrrrrrrri.........rrrrrrrrr_rrrrrr________rr_rrr
+ rr____rrrrr_________rrrr_________rrr_rggggggggggggggrrrrrrrgggggrrrrrrrrrrrrrrrr
+ rrrrrr_________rr_rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+ r_________rii.........rrrrrrrrri.........rrrrrrri.........rrrrri.........rrrrrr_
+ rr_________irrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
  

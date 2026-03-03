@@ -20,7 +20,7 @@ function draw_explosion(e)
 end
 
 function draw_objects()
- local sx0,sy0,sx1,sy1=xmod-8,ymod-8,xmod+136,ymod+136
+ local sx0,sy0,sx1,sy1=xmod-8,ymod-8,xmod+129,ymod+129
  for i=0,4 do
   local dobjs=objs.to_draw[i]
   for j=2,#dobjs do
@@ -53,8 +53,7 @@ function _dsb(s)
  draw_anim(sprx,s.y-1+z,s.name,s.state or"only",s.animt,s.faceleft)
 end
 function draw_self(s)
- if(s.outline)draw_outline(_dsb,s.c or 0,s)
- _dsb(s) pal()
+ _dsb(s)
 end
 
 anim_info={}
@@ -72,12 +71,12 @@ function draw_anim(x,y,char,state,t,xflip)
  if ai then s,dt=ai[state]or ai,ai.dt or 1
  else s,dt={itms[char]and itms[char].spr or 0},1 end
  local wid,hei=s.width or 1,s.height or 1
- spr(s[flr(t/dt)%#s+1],x-wid*4,y-hei*4,wid,hei,xflip or false)
+   spr_outline(s[flr(t/dt)%#s+1],x-wid*4,y-hei*4,wid,hei,xflip or false)
 end
 
-function draw_outline(draw,c,arg)
- all_colors_to(c)
- for ox=-1,1,2 do camera(xmod+ox,ymod)draw(arg)camera(xmod,ymod+ox)draw(arg)end
- camera(xmod,ymod)
- all_colors_to()
-end
+-- function draw_outline(draw,c,arg)
+--  all_colors_to(c)
+--  for ox=-1,1,2 do camera(xmod+ox,ymod)draw(arg)camera(xmod,ymod+ox)draw(arg)end
+--  camera(xmod,ymod)
+--  all_colors_to()
+-- end

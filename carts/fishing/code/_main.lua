@@ -50,7 +50,7 @@ function _init()
         -- no save: redirect to menu cart
         load("menu.p8")
     end
-    menuitem(1,"main menu", function() 
+    menuitem(1,"save & go to main menu", function() 
         save_game_meta()
         load("menu.p8")
     end
@@ -123,21 +123,8 @@ function start_transition(nrx, nry)
     rx, ry = nrx, nry
     roomx, roomy = rx * 128 + 64, ry * 128 + 64
     tr_tx, tr_ty = roomx - 64, roomy - 64
-    if pl then
-        pl.vx, pl.vy = 0, 0
-        if ddx > 0 then
-            pl_x = max(pl_x, rx * 128 + 12)
-        elseif ddx < 0 then
-            pl_x = min(pl_x, rx * 128 + 116)
-        end
-        if ddy > 0 then
-            pl_y = max(pl_y, ry * 128 + 12)
-        elseif ddy < 0 then
-            pl_y = min(pl_y, ry * 128 + 116)
-        end
-    end
+
     game_state = "transition"
-    -- if pl then resolve_transition_spawn() end
     save_game_meta()
 end
 
@@ -146,7 +133,7 @@ local _upd = {
     transition = function() update_transition() end,
     playing = function() if (inv) upd_inv() t += 1 end
 }
-function _update()
+function _update60()
     local uobjs = objs.to_update
     local rx0, rx1 = rx * 128, (rx + 1) * 128
     local ry0, ry1 = ry * 128, (ry + 1) * 128
