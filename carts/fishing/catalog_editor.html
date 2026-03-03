@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PICO-8 Catalog Editor</title>
+<style>
+:root{--bg:#1d2b53;--bg2:#1a1a2e;--fg:#fff1e8;--accent:#ff77a8;--accent2:#ffccaa;--green:#00e436;
+--blue:#29adff;--dark:#0d0d1a;--input-bg:#16213e;--border:#3a3f5c;--red:#ff004d;--yellow:#fff024;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font:14px 'Segoe UI',system-ui,sans-serif;background:var(--bg2);color:var(--fg);padding:16px;}
+h1{color:var(--accent);margin-bottom:4px;font-size:22px;}
+h2{color:var(--accent2);margin:16px 0 8px;font-size:16px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.subtitle{color:#7e7e8e;font-size:12px;margin-bottom:12px;}
+.tabs{display:flex;gap:4px;margin-bottom:12px;}
+.tab{padding:6px 14px;background:var(--dark);border:1px solid var(--border);border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;color:var(--fg);font-size:13px;}
+.tab.active{background:var(--bg);color:var(--accent);border-color:var(--accent);}
+.panel{display:none;background:var(--bg);border:1px solid var(--border);border-radius:0 6px 6px 6px;padding:16px;}
+.panel.active{display:block;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:var(--dark);color:var(--accent2);padding:6px 4px;text-align:left;position:sticky;top:0;z-index:1;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;}
+td{padding:4px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:hover td{background:rgba(255,255,255,.03);}
+input,select,textarea{background:var(--input-bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font:inherit;font-size:12px;width:100%;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);}
+input[type="number"]{width:60px;}
+input[type="checkbox"]{width:auto;}
+select{width:100%;min-width:60px;}
+.btn{padding:6px 14px;border:1px solid var(--border);border-radius:4px;cursor:pointer;font:inherit;font-size:12px;background:var(--dark);color:var(--fg);transition:.15s;}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn-add{border-color:var(--green);color:var(--green);}
+.btn-add:hover{background:var(--green);color:var(--dark);}
+.btn-del{border-color:var(--red);color:var(--red);font-size:11px;padding:3px 8px;}
+.btn-del:hover{background:var(--red);color:#fff;}
+.btn-export{border-color:var(--blue);color:var(--blue);}
+.btn-export:hover{background:var(--blue);color:var(--dark);}
+.btn-row{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;}
+.export-area{width:100%;min-height:160px;font:12px 'Consolas','Courier New',monospace;background:var(--dark);color:var(--green);margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:4px;white-space:pre-wrap;word-break:break-all;}
+.ingr-row-old{display:none;}
+.badge{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.5px;}
+.badge-T{background:#5f574f;color:#ffa300;}.badge-B{background:#1d2b53;color:#29adff;}
+.badge-P{background:#002200;color:#00e436;}.badge-C{background:#2b1d53;color:#c2c3c7;}
+.spr-preview{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:4px;display:inline-block;background:var(--dark);border:1px solid var(--border);border-radius:2px;}
+.help{color:#7e7e8e;font-size:11px;margin:4px 0;}
+.name-list{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;}
+.name-chip{padding:3px 10px;background:var(--dark);border:1px solid var(--border);border-radius:12px;font-size:11px;cursor:grab;display:flex;align-items:center;gap:6px;}
+.name-chip .idx{color:var(--accent);font-weight:600;min-width:16px;}
+.name-chip:hover{border-color:var(--accent);}
+.scroll-table{max-height:60vh;overflow-y:auto;}
+.item-palette{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;}
+.item-palette .drag-chip{padding:3px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:12px;font-size:11px;cursor:grab;color:var(--fg);user-select:none;transition:.15s;}
+.item-palette .drag-chip:hover{border-color:var(--accent);color:var(--accent);}
+.item-palette .drag-chip.dragging{opacity:.5;border-color:var(--green);}
+.ingr-drop-zone{min-height:28px;border:2px dashed transparent;border-radius:4px;transition:.15s;padding:2px;}
+.ingr-drop-zone.drag-over{border-color:var(--green);background:rgba(0,228,54,.08);}
+.ingr-row select{width:100px;}
+.ingr-row{display:flex;gap:4px;align-items:center;margin:2px 0;}
+.copied{color:var(--green) !important;border-color:var(--green) !important;}
+.warn{color:var(--yellow);font-size:12px;margin:4px 0;}
+#status{position:fixed;bottom:16px;right:16px;padding:8px 16px;border-radius:6px;font-size:12px;opacity:0;transition:.3s;pointer-events:none;z-index:100;}
+#status.show{opacity:1;}
+#status.ok{background:var(--green);color:var(--dark);}
+#status.err{background:var(--red);color:#fff;}
+
+</style>
+</head>
+<body>
+
+<h1>PICO-8 Catalog Editor</h1>
+<p class="subtitle">Edit items, tools, blocks, crops &amp; crafting recipes. Opens and saves catalog.lua directly.</p>
+<div id="browser-warn" style="display:none;padding:8px 12px;margin-bottom:8px;background:#2b1000;border:1px solid var(--yellow);border-radius:6px;color:var(--yellow);font-size:12px;">
+ ⚠ Your browser does not support the Clipboard API. Copy to Clipboard may not work.
+</div>
+
+<div class="btn-row" style="margin-bottom:12px;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;">
+ <button class="btn btn-export" onclick="openCatalogFile()" id="btn-open">Open</button>
+ <button class="btn btn-add" onclick="copyToClipboard()" id="btn-copy">Copy to Clipboard</button>
+</div>
+
+<div class="tabs">
+ <div class="tab active" data-panel="items">Items &amp; Defs</div>
+ <div class="tab" data-panel="crops">Crops</div>
+ <div class="tab" data-panel="names">Name Registry</div>
+</div>
+
+<!-- ═══════ ITEMS TAB ═══════ -->
+<div class="panel active" id="p-items">
+ <p class="help">Each row is one item definition. <b>Type</b>: T=tool, B=block, P=pickup, C=craftable, U=utility machine.
+  Tools have filter+action+craft recipe. Blocks have target+behavior. Pickups &amp; craftables have category + optional craft recipe. Utility machines have a crafting recipe + processing recipes (input → output).</p>
+ <div class="btn-row">
+  <button class="btn btn-add" onclick="addItem('T')">+ Tool</button>
+  <button class="btn btn-add" onclick="addItem('B')">+ Block</button>
+  <button class="btn btn-add" onclick="addItem('P')">+ Pickup</button>
+  <button class="btn btn-add" onclick="addItem('C')">+ Craftable</button>
+  <button class="btn btn-add" onclick="addItem('U')">+ Utility</button>
+ </div>
+ <p class="help">Drag items from the palette below into a craft recipe's drop zone, or use the dropdowns.</p>
+ <div class="item-palette" id="item-palette"></div>
+ <div class="scroll-table">
+ <table>
+  <thead><tr>
+   <th>Name</th><th>Spr</th><th>Type</th><th>Details</th><th>Craft / Ingredients</th><th></th>
+  </tr></thead>
+  <tbody id="items-body"></tbody>
+ </table>
+ </div>
+</div>
+
+<!-- ═══════ CROPS TAB ═══════ -->
+<div class="panel" id="p-crops">
+ <p class="help">Crops grow in 3 stages (small → medium → large). When fully grown they can be harvested with scissors. <b>grow</b> = ticks to fully mature. <b>fruit</b> = pickup item dropped on harvest.</p>
+ <div class="btn-row">
+  <button class="btn btn-add" onclick="addCrop()">+ Crop</button>
+ </div>
+ <div class="scroll-table">
+ <table>
+  <thead><tr><th>Name</th><th>Grow Time</th><th>Is Food</th><th>Fruit (drop)</th><th></th></tr></thead>
+  <tbody id="crops-body"></tbody>
+ </table>
+ </div>
+</div>
+
+<!-- ═══════ NAMES TAB ═══════ -->
+<div class="panel" id="p-names">
+ <p class="help">Ordered name registry used for save/load serialization. <b>The index here is the ID stored on disk</b>, so don't reorder existing names if you have save files. New items should be appended at the end.</p>
+ <div class="btn-row">
+  <button class="btn" onclick="syncNamesFromItems()">Sync from Items (append missing)</button>
+ </div>
+ <div id="names-list" class="name-list"></div>
+ <div class="btn-row" style="margin-top:10px">
+  <input id="new-name-input" placeholder="new_item_name" style="width:160px">
+  <button class="btn btn-add" onclick="addName()">+ Add Name</button>
+ </div>
+ <p class="warn" id="names-warn"></p>
+</div>
+
+<div id="status"></div>
+
+<script>
+// ── Data Model ──
+let items = [];   // {name,spr,type,filter,action,target,stackable,behavior,arg1,arg2,category,craft:[{name,count}]}
+let crops = [];   // {name,grow,food,fruit}
+let names = [];   // string[]
+let _fileHandle = null;
+let _loadedFileName = 'catalog.lua';
+
+const TYPE_LABELS = {T:'Tool',B:'Block',P:'Pickup',C:'Craftable',U:'Utility Machine'};
+const FILTER_LABELS = {1:'Crop harvest',2:'Block (rock)',3:'Net pickup'};
+const ACTION_LABELS = {1:'Collect',2:'Scissors (cut)',3:'Break'};
+const BEHAVIOR_LABELS = {c:'Craft from',d:'Drops items',l:'Loot container'};
+const CAT_LABELS = {f:'Food',m:'Material',t:'Trash',s:'Stone',w:'Wall craft'};
+
+// ── Parse defaults ──
+function initDefaults(){
+ const namesRaw="gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln";
+ const defsRaw="scissors,121,T,1,2,can,3|hammer,124,T,2,3,stick,2,pebble,3|net,123,T,3,1,stick,1,seaweed_rope,1|kelp,105,B,crop,s,c,kelp_leaf,2|coral,85,P,m|stone,13,P,m|chest,96,B,rock,-,l,t|kelp_leaf,24,P,f|celery,25,P,f|cabbage,26,P,f|peas,27,P,f|coral_polyp,12,P,f|pebble,20,P,m|plastic,8,P,t|paper,9,P,t|stick,10,P,t|can,11,P,t|shell,14,P,m|wooden_wall,15,C,w,stick,3|stone_wall,63,C,w,stone,3|coral_wall,17,C,w,coral_polyp,3|shell_wall,18,C,w,shell,3|seaweed_rope,19,C,m,kelp_leaf,3|grinder,125,C,m,stone,3|kiln,126,C,m,pebble,3";
+ names = namesRaw.split(',');
+ items = parseDefsRaw(defsRaw);
+ crops = [{name:'kelp',grow:200,food:true,fruit:'kelp_leaf'}];
+}
+
+function parseDefsRaw(raw){
+ const out=[];
+ for(const entry of raw.split('|')){
+  const d=entry.split(',');
+  const it={name:d[0],spr:+d[1],type:d[2],craft:[]};
+  if(d[2]==='T'){
+   it.filter=+d[3]; it.action=+d[4];
+   for(let i=5;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
+  }else if(d[2]==='B'){
+   it.target=d[3]; it.stackable=d[4]==='s'; it.behavior=d[5]; it.arg1=d[6]||''; it.arg2=d[7]||'';
+   if(it.behavior==='c') it.craft=[{name:it.arg1,count:+it.arg2}];
+   else if(it.behavior==='d') it.craft=[{name:it.arg1,count:+it.arg2}];
+  }else if(d[2]==='P'){
+   it.category=d[3];
+   if(d[4]==='d'){ it.craft=[{name:d[5],count:+d[6]}]; it.behavior='d'; }
+  }else if(d[2]==='C'){
+   it.category=d[3]; it.craft=[{name:d[4],count:+d[5]}];
+  }else if(d[2]==='U'){
+   it.craft=[{name:d[3],count:+d[4]}];
+   it.recipes=[];
+   for(let i=5;i<d.length;i+=3) it.recipes.push({inp:d[i],out:d[i+1],count:+d[i+2]});
+  }
+  out.push(it);
+ }
+ return out;
+}
+
+// ── Render ──
+function renderItems(){
+ const tb=document.getElementById('items-body'); tb.innerHTML='';
+ items.forEach((it,i)=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`
+   <td><input value="${it.name}" onchange="items[${i}].name=this.value;ensureName(this.value)"></td>
+   <td><input type="number" value="${it.spr}" min="0" max="255" style="width:50px" onchange="items[${i}].spr=+this.value"></td>
+   <td><select onchange="changeType(${i},this.value)">${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}"${k===it.type?' selected':''}>${k} — ${v}</option>`).join('')}</select></td>
+   <td>${detailsHTML(it,i)}</td>
+   <td>${craftHTML(it,i)}</td>
+   <td><button class="btn btn-del" onclick="items.splice(${i},1);renderItems()">✕</button></td>`;
+  tb.appendChild(tr);
+ });
+}
+
+function detailsHTML(it,i){
+ if(it.type==='T'){
+  return `<label>Filter: <select onchange="items[${i}].filter=+this.value">${optList(FILTER_LABELS,it.filter)}</select></label>
+   <label>Action: <select onchange="items[${i}].action=+this.value">${optList(ACTION_LABELS,it.action)}</select></label>`;
+ }
+ if(it.type==='B'){
+  return `<label>Target: <select onchange="items[${i}].target=this.value">
+    <option value="crop"${it.target==='crop'?' selected':''}>crop</option>
+    <option value="rock"${it.target==='rock'?' selected':''}>rock</option></select></label>
+   <label><input type="checkbox" ${it.stackable?'checked':''} onchange="items[${i}].stackable=this.checked"> Stackable</label>
+   <label>Behavior: <select onchange="items[${i}].behavior=this.value;renderItems()">${optList(BEHAVIOR_LABELS,it.behavior)}</select></label>
+   ${it.behavior==='l'?`<label>Loot: <input value="${it.arg1||''}" onchange="items[${i}].arg1=this.value" style="width:80px"></label>`:''}`;
+ }
+ if(it.type==='P'){
+  return `<label>Category: <select onchange="items[${i}].category=this.value">${optList(CAT_LABELS,it.category)}</select></label>
+   <label><input type="checkbox" ${it.behavior==='d'?'checked':''} onchange="items[${i}].behavior=this.checked?'d':'';if(this.checked&&!items[${i}].craft.length)items[${i}].craft.push({name:'',count:1});renderItems()"> Has drops</label>`;
+ }
+ if(it.type==='C'){
+  return `<label>Category: <select onchange="items[${i}].category=this.value">${optList(CAT_LABELS,it.category)}</select></label>`;
+ }
+ if(it.type==='U'){
+  const recs=(it.recipes||[]).map((r,j)=>`<div style="display:flex;gap:4px;align-items:center;margin:2px 0">
+   <select onchange="items[${i}].recipes[${j}].inp=this.value">${nameSelectOpts(r.inp)}</select>
+   <span>→</span>
+   <select onchange="items[${i}].recipes[${j}].out=this.value">${nameSelectOpts(r.out)}</select>
+   <input type="number" value="${r.count}" min="1" max="9" style="width:45px" onchange="items[${i}].recipes[${j}].count=+this.value">
+   <button class="btn btn-del" onclick="items[${i}].recipes.splice(${j},1);renderItems()">✕</button></div>`).join('');
+  return `<div style="font-size:11px;color:var(--accent2)">Processes (input → output×n):</div>${recs}
+   <button class="btn" style="font-size:10px;padding:2px 6px;margin-top:2px" onclick="if(!items[${i}].recipes)items[${i}].recipes=[];items[${i}].recipes.push({inp:'',out:'',count:1});renderItems()">+ recipe</button>`;
+ }
+ return '';
+}
+
+function nameSelectOpts(cur){
+ let h='<option value="">(select)</option>';
+ names.forEach(n=>{h+=`<option value="${n}"${n===cur?' selected':''}>${n}</option>`;});
+ return h;
+}
+
+function craftHTML(it,i){
+ if(it.type==='T'||it.type==='C'||it.type==='U'||(it.type==='B'&&(it.behavior==='c'||it.behavior==='d'))||(it.type==='P'&&it.behavior==='d')){
+  let craftLabel=it.type==='U'?'Craft recipe (to make this machine):':'';
+  let h=`<div style="font-size:11px;color:var(--accent2)">${craftLabel}</div><div class="ingr-drop-zone" data-item-idx="${i}"
+   ondragover="event.preventDefault();this.classList.add('drag-over')"
+   ondragleave="this.classList.remove('drag-over')"
+   ondrop="dropIngredient(event,${i})">`;
+  h+=it.craft.map((c,j)=>`<div class="ingr-row">
+   <select onchange="items[${i}].craft[${j}].name=this.value">${nameSelectOpts(c.name)}</select>
+   <input type="number" value="${c.count}" min="1" max="9" style="width:45px" onchange="items[${i}].craft[${j}].count=+this.value">
+   <button class="btn btn-del" onclick="items[${i}].craft.splice(${j},1);renderItems()">✕</button></div>`).join('');
+  h+=`</div>`;
+  h+=`<button class="btn" style="font-size:10px;padding:2px 6px;margin-top:2px" onclick="items[${i}].craft.push({name:'',count:1});renderItems()">+ ingr</button>`;
+  return h;
+ }
+ return '<span style="color:#555">—</span>';
+}
+
+function optList(map,cur){
+ return Object.entries(map).map(([k,v])=>`<option value="${k}"${String(k)===String(cur)?' selected':''}>${k} — ${v}</option>`).join('');
+}
+
+function renderPalette(){
+ const el=document.getElementById('item-palette');
+ if(!el)return;
+ el.innerHTML='';
+ names.forEach(n=>{
+  const chip=document.createElement('span');
+  chip.className='drag-chip';
+  chip.textContent=n;
+  chip.draggable=true;
+  chip.ondragstart=e=>{e.dataTransfer.setData('text/plain',n);chip.classList.add('dragging');};
+  chip.ondragend=()=>chip.classList.remove('dragging');
+  el.appendChild(chip);
+ });
+}
+
+function dropIngredient(e,itemIdx){
+ e.preventDefault();
+ const zone=e.currentTarget;
+ zone.classList.remove('drag-over');
+ const name=e.dataTransfer.getData('text/plain');
+ if(!name||!names.includes(name))return;
+ const it=items[itemIdx];
+ // If ingredient already exists, increment count
+ const existing=it.craft.find(c=>c.name===name);
+ if(existing){existing.count=Math.min(existing.count+1,9);}
+ else{it.craft.push({name,count:1});}
+ renderItems();
+}
+
+function renderCrops(){
+ const tb=document.getElementById('crops-body'); tb.innerHTML='';
+ crops.forEach((c,i)=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`
+   <td><select onchange="crops[${i}].name=this.value;ensureName(this.value)">${nameSelectOpts(c.name)}</select></td>
+   <td><input type="number" value="${c.grow}" min="1" onchange="crops[${i}].grow=+this.value"></td>
+   <td><input type="checkbox" ${c.food?'checked':''} onchange="crops[${i}].food=this.checked"></td>
+   <td><select onchange="crops[${i}].fruit=this.value;ensureName(this.value)">${nameSelectOpts(c.fruit)}</select></td>
+   <td><button class="btn btn-del" onclick="crops.splice(${i},1);renderCrops()">✕</button></td>`;
+  tb.appendChild(tr);
+ });
+}
+
+function renderWalls(){}
+
+function renderNames(){
+ const el=document.getElementById('names-list'); el.innerHTML='';
+ names.forEach((n,i)=>{
+  const chip=document.createElement('span');
+  chip.className='name-chip';
+  chip.innerHTML=`<span class="idx">${i+1}</span>${n} <button class="btn btn-del" onclick="removeName(${i})" style="padding:1px 4px;font-size:9px">✕</button>`;
+  el.appendChild(chip);
+ });
+ validateNames();
+}
+
+// ── Actions ──
+function changeType(i,newType){
+ const it=items[i];
+ it.type=newType;
+ it.craft=it.craft||[];
+ if(newType==='T'){it.filter=it.filter||1;it.action=it.action||1;}
+ if(newType==='B'){it.target=it.target||'crop';it.stackable=it.stackable||false;it.behavior=it.behavior||'c';it.arg1=it.arg1||'';it.arg2=it.arg2||'';}
+ if(newType==='P'){it.category=it.category||'f';}
+ if(newType==='C'){it.category=it.category||'m';}
+ if(newType==='U'){if(!it.recipes)it.recipes=[];if(!it.craft.length)it.craft.push({name:'',count:1});}
+ renderItems();
+}
+function addItem(type){
+ const it={name:'new_item',spr:0,type,craft:[]};
+ if(type==='T'){it.filter=1;it.action=1;}
+ if(type==='B'){it.target='crop';it.stackable=false;it.behavior='c';it.arg1='';it.arg2='';}
+ if(type==='P'){it.category='f';}
+ if(type==='C'){it.category='m';}
+ if(type==='U'){it.recipes=[];it.craft.push({name:'',count:1});}
+ items.push(it);
+ ensureName('new_item');
+ renderItems();
+}
+function addCrop(){crops.push({name:'new_crop',grow:200,food:true,fruit:'new_fruit'});renderCrops();}
+function addName(){
+ const inp=document.getElementById('new-name-input');
+ const v=inp.value.trim().toLowerCase().replace(/\s+/g,'_');
+ if(v&&!names.includes(v)){names.push(v);renderNames();renderPalette();inp.value='';}
+}
+function removeName(i){names.splice(i,1);renderNames();renderPalette();}
+function ensureName(n){if(n&&!names.includes(n)){names.push(n);renderNames();renderPalette();}}
+function syncNamesFromItems(){
+ const all=new Set(names);
+ items.forEach(it=>{if(it.name&&!all.has(it.name)){names.push(it.name);all.add(it.name);}
+  it.craft.forEach(c=>{if(c.name&&!all.has(c.name)){names.push(c.name);all.add(c.name);}});
+  if(it.arg1&&!all.has(it.arg1)){names.push(it.arg1);all.add(it.arg1);}
+  (it.recipes||[]).forEach(r=>{
+   if(r.inp&&!all.has(r.inp)){names.push(r.inp);all.add(r.inp);}
+   if(r.out&&!all.has(r.out)){names.push(r.out);all.add(r.out);}
+  });
+ });
+ crops.forEach(c=>{if(c.name&&!all.has(c.name)){names.push(c.name);all.add(c.name);}
+  if(c.fruit&&!all.has(c.fruit)){names.push(c.fruit);all.add(c.fruit);}});
+ renderNames();renderPalette();
+ toast('Synced — '+names.length+' names total','ok');
+}
+
+function validateNames(){
+ const warn=document.getElementById('names-warn');
+ const allItemNames=new Set(items.map(i=>i.name));
+ items.forEach(i=>i.craft.forEach(c=>{if(c.name)allItemNames.add(c.name);}));
+ crops.forEach(c=>{allItemNames.add(c.name);if(c.fruit)allItemNames.add(c.fruit);});
+ const missing=[...allItemNames].filter(n=>!names.includes(n));
+ warn.textContent=missing.length?'Missing from registry: '+missing.join(', '):'All names registered.';
+ warn.style.color=missing.length?'var(--yellow)':'var(--green)';
+}
+
+// ── File I/O ──
+function buildNamesRaw(){ return names.join(','); }
+
+function buildDefsRaw(){
+ return items.map(it=>{
+  let parts=[it.name,it.spr,it.type];
+  if(it.type==='T'){
+   parts.push(it.filter,it.action);
+   it.craft.forEach(c=>parts.push(c.name,c.count));
+  }else if(it.type==='B'){
+   parts.push(it.target, it.stackable?'s':'-', it.behavior);
+   if(it.behavior==='c'||it.behavior==='d') it.craft.forEach(c=>parts.push(c.name,c.count));
+   else if(it.behavior==='l') parts.push(it.arg1||'t');
+  }else if(it.type==='P'){
+   parts.push(it.category);
+   if(it.behavior==='d') it.craft.forEach(c=>parts.push('d',c.name,c.count));
+  }else if(it.type==='C'){
+   parts.push(it.category);
+   it.craft.forEach(c=>parts.push(c.name,c.count));
+  }else if(it.type==='U'){
+   it.craft.forEach(c=>parts.push(c.name,c.count));
+   (it.recipes||[]).forEach(r=>parts.push(r.inp,r.out,r.count));
+  }
+  return parts.join(',');
+ }).join('|');
+}
+
+function buildCropDefs(){
+ return 'crop_defs={'+crops.map(c=>`${c.name}={grow=${c.grow},food=${c.food},fruit="${c.fruit}"}`).join(',')+'}';
+}
+
+function buildCatalogLua(){
+ const namesStr=buildNamesRaw();
+ const defsStr=buildDefsRaw();
+ let out=`catalog_names_raw="${namesStr}"\ncatalog_defs_raw="${defsStr}"`;
+ out+='\n\n'+buildCropDefs()+'\n';
+ out+=`crop_stage_names=split"small,medium,large"
+
+catalog_names={}
+catalog_ids={}
+catalog_defs={}
+_wall_map={}
+_brk_map={[13]="stone"}
+_catalog_ready=false
+
+function crop_stage(t0,g)return end
+function crop_state(t0,d)local s=min(1+flr((t-t0)/d.grow),3)return crop_stage_names[s],s>=3 end
+
+function catalog_rebuild()
+ catalog_names=split(catalog_names_raw)
+ catalog_ids={}
+ for i=1,#catalog_names do
+  catalog_ids[catalog_names[i]]=i
+ end
+ catalog_defs=split2d(catalog_defs_raw)
+ _wall_map={}
+ for d in all(catalog_defs) do
+  if d[3]=="C" and d[4]=="w" then
+   _wall_map[tonum(d[2])]=d[1]
+  end
+ end
+ _catalog_ready=true
+end
+
+function catalog_ensure()
+ if not _catalog_ready then catalog_rebuild() end
+end
+
+function catalog_export()
+ return {names_raw=catalog_names_raw,defs_raw=catalog_defs_raw}
+end
+
+function catalog_import(names_raw,defs_raw)
+ if(names_raw)catalog_names_raw=names_raw
+ if(defs_raw)catalog_defs_raw=defs_raw
+ catalog_rebuild()
+end
+`;
+ return out;
+}
+
+function parseCatalogLua(text){
+ // Extract catalog_names_raw
+ const nm=text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
+ if(nm) names=nm[1].split(',');
+ // Extract catalog_defs_raw (may span multiple .. lines)
+ let dr='';
+ const lines=text.split('\n');
+ let inDefs=false;
+ for(const line of lines){
+  if(line.match(/catalog_defs_raw\s*=/)){
+   inDefs=true;
+   const m=line.match(/"([^"]+)"/);
+   if(m) dr+=m[1];
+  }else if(inDefs && line.trim().startsWith('..')){
+   const m=line.match(/"([^"]+)"/);
+   if(m) dr+=m[1];
+  }else if(inDefs){
+   inDefs=false;
+  }
+ }
+ if(dr) items=parseDefsRaw(dr);
+ // Extract crop_defs
+ const cropMatch=text.match(/crop_defs\s*=\s*\{(.+?)\}\s*$/m);
+ if(cropMatch){
+  crops=[];
+  const re=/(\w+)\s*=\s*\{\s*grow\s*=\s*(\d+)\s*,\s*food\s*=\s*(true|false)\s*,\s*fruit\s*=\s*"(\w+)"\s*\}/g;
+  let m;
+  while(m=re.exec(cropMatch[1])){
+   crops.push({name:m[1],grow:+m[2],food:m[3]==='true',fruit:m[4]});
+  }
+ }
+}
+
+async function openCatalogFile(){
+ try{
+  if(window.showOpenFilePicker){
+   const [handle]=await window.showOpenFilePicker({
+    types:[{description:'Lua files',accept:{'text/plain':['.lua']}}]
+   });
+   _fileHandle=handle;
+   const file=await handle.getFile();
+   const text=await file.text();
+   _loadedFileName=handle.name;
+   parseCatalogLua(text);
+  }else{
+   await new Promise((resolve,reject)=>{
+    const inp=document.createElement('input');
+    inp.type='file';inp.accept='.lua,.txt';
+    inp.onchange=()=>{
+     const file=inp.files[0];
+     if(!file){reject(new DOMException('','AbortError'));return;}
+     _loadedFileName=file.name;_fileHandle=null;
+     const reader=new FileReader();
+     reader.onload=()=>{parseCatalogLua(reader.result);resolve();};
+     reader.onerror=()=>reject(reader.error);
+     reader.readAsText(file);
+    };
+    inp.click();
+   });
+  }
+  renderAll();
+  toast('Loaded '+_loadedFileName,'ok');
+ }catch(e){
+  if(e.name!=='AbortError') toast('Open failed: '+e.message,'err');
+ }
+}
+
+
+async function copyToClipboard(){
+ const content=buildCatalogLua();
+ try{
+  await navigator.clipboard.writeText(content);
+  const btn=document.getElementById('btn-copy');
+  const orig=btn.textContent;
+  btn.textContent='Copied!';
+  btn.classList.add('copied');
+  setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},1500);
+  toast('Copied to clipboard','ok');
+ }catch(e){
+  toast('Copy failed: '+e.message,'err');
+ }
+}
+
+// ── Tabs ──
+document.querySelectorAll('.tab').forEach(tab=>{
+ tab.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  tab.classList.add('active');
+  document.getElementById('p-'+tab.dataset.panel).classList.add('active');
+  if(tab.dataset.panel==='names') renderNames();
+ };
+});
+
+function toast(msg,type){
+ const el=document.getElementById('status');
+ el.textContent=msg;el.className=type+' show';
+ setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+function renderAll(){renderItems();renderCrops();renderWalls();renderNames();renderPalette();}
+
+// ── Init ──
+initDefaults();
+renderAll();
+if(!navigator.clipboard) document.getElementById('browser-warn').style.display='block';
+</script>
+</body>
+</html>

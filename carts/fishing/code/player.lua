@@ -1,124 +1,82 @@
-psps, muzzle, butarr, dirx, diry = split "8,17,13,29,26,23,5", split "64,65,66,67,68,69", split "1,2,3,1,4,6,7,4,5,9,8,5,1,2,3,1", split "0,-1,1, 0,0, -0.65, 0.65,0.65,-0.65", split "0, 0,0,-1,1, -0.65,-0.65,0.65,0.65"
-
+butarr = split "1,2,3,1,4,6,7,4,5,9,8,5,1,2,3,1"
+dirx = split "0,-1,1,0,0,-1,1,1,-1"
+diry = split "0,0,0,-1,1,-1,-1,1,1"
+lastdir = 1
+pl_x, pl_y = 0, 0
 function create_pl(x, y)
-    local p = create_obj(x or 64, y or 64)
-    p.ingr = {}
-    p.ingr_nam = {}
-    p.inv = 0
-    p.hp = 3
-    p.hpmax = 4
-    p.dsh = 0
-    p.acc = 0.15
-    p.throwforce = 0
-    p.name = "pl"
-    p.state = "idle"
-    p.faceleft = true
-    p.facedx = 1
-    p.facedy = 0
-    p.update = update_pl
-    p.regs = { objs.to_update, objs.to_draw[2] }
-    register_to_regs(p)
-    return p
+   local pl = create_obj(x, y)
+   local gx, gy = flr(x / 8) * 8 + 4, flr(y / 8) * 8 + 4
+   pl.cm, pl.ingr, pl.name = true, {}, "pl"
+   pl.state, pl.faceleft, pl.facedx, pl.facedy, pl_x, pl_y, pl.x, pl.y = "idle", true, 1, 0, gx, gy, gx, gy
+   pl.move_from_x, pl.move_from_y = gx, gy
+   pl.move_to_x, pl.move_to_y = gx, gy
+   pl.move_t, pl.move_dur = 1, 6
+   pl.moving = false
+   pl.update = update_pl
+   pl.regs = { objs.to_update, objs.to_draw[2] }
+   register_to_regs(pl)
+   return pl
 end
+function update_pl(pl)
+   pl.animt += 0.01
+   pl.x, pl.y = pl_x, pl_y
+   
+   local dir = butarr[1 + (btn() & 15)]
+   local dx, dy = dirx[dir], diry[dir]
 
-function update_pl(p)
-    p.animt += 0.01
+   local function pl_cmap_at(x, y)
+      local ox, oy = pl.x, pl.y
+      pl.x, pl.y = x, y
+      local hit = cmap(pl)
+      pl.x, pl.y = ox, oy
+      return hit
+   end
 
-    if game_state == "transition" then
-        return
-    end
+   if game_state == "transition" or inv.open then return end
 
-    -- freeze player when inventory is open
-    if inv.open then
-        p.vx *= 0.87
-        p.vy *= 0.87
-        return
-    end
+   -- Smooth grid movement logic
+   if pl.moving then
+      pl.move_t += 0.75
+      local t = pl.move_t / pl.move_dur
+      pl_x = pl.move_from_x + (pl.move_to_x - pl.move_from_x) * t
+      pl_y = pl.move_from_y + (pl.move_to_y - pl.move_from_y) * t
+      
+      if t >= 1 then
+         pl.moving = false
+         pl_x, pl_y = pl.move_to_x, pl.move_to_y
+      end
+   elseif dx != 0 or dy != 0 then
+      pl.facedx, pl.facedy = dx, dy
+      if (dx != 0) pl.faceleft = dx > 0
 
-    p.inv = max(p.inv - 0.01, 0)
+      local tx, ty = pl_x + dx * 8, pl_y + dy * 8
+      if not pl_cmap_at(tx, ty) then
+         pl.move_from_x, pl.move_from_y = pl_x, pl_y
+         pl.move_to_x, pl.move_to_y = tx, ty
+         pl.move_t = 0
+         pl.moving = true
+      end
+   end
 
-    -- col = collide_objgroup(p, "enemies")
-    -- if col and col.attacking then
-    --     take_damage(1)
-    -- end
+   -- Update animation state
+   local ns = pl.moving and "run" or "idle"
+   if ns != pl.state then
+      pl.state = ns
+   end
 
-    -- if p.ded then
-    --     create_explosion(p.x, p.y, 16, 7)
-    --     add_shake(16)
-    --     delete_registered(p)
-    --     pl = nil
-    -- end
-    -- if p.hp <= 0 then
-    --     p.ded = true
-    -- end
+   -- Screen Boundaries & Chunk Transitions 
+   local rx128, ry128 = rx * 128, ry * 128
+   local nx, ny = rx, ry
+   
+   if pl_x < rx128 then nx = rx - 1 elseif pl_x > rx128 + 128 then nx = rx + 1 end
+   if pl_y < ry128 then ny = ry - 1 elseif pl_y > ry128 + 128 then ny = ry + 1 end
+   
+   -- Clamp player to world bounds
+   if nx < 0 or nx >= WORLD_CHUNKS_X then pl_x, nx = mid(rx128, pl_x, rx128 + 128), rx end
+   if ny < 0 or ny >= WORLD_CHUNKS_Y then pl_y, ny = mid(ry128, pl_y, ry128 + 128), ry end
 
-    local dir = butarr[1 + (btn() & 0b1111)]
-
-    if lastdir!= dir and dir>= 5 then
-        p.x = flr(p.x) + 0.5
-        p.y = flr(p.y) + 0.5
-    end
-    p.vx += dirx[dir] * p.acc
-    p.vy += diry[dir] * p.acc
-
-    -- store facing direction for anim and shooting
-    p.fx = dirx[dir] * p.throwforce
-    p.fy = diry[dir] * p.throwforce
-    -- track last input direction for tool box
-    if dirx[dir] != 0 or diry[dir] != 0 then
-      local dx, dy = dirx[dir], diry[dir]
-      local l = sqrt(dx*dx+dy*dy)
-      p.facedx = dx/l
-      p.facedy = dy/l
-    end
-        -- collision: check tile 8px ahead in facing direction
-        local ahead_x = p.x + p.facedx * 8
-        local ahead_y = p.y + p.facedy * 8
-        if is_solid_tile(ahead_x, ahead_y) then
-            p.vx = 0
-            p.vy = 0
-        else
-            p.x += p.vx
-            p.y += p.vy
-        end
-
-    --    debug="x"..p.x.."y"..p.y
-    if btnp(4) and not btn(5) and p.ingr[1] then
-        p.ingr[1]:drop()
-    end
-    local newstate
-    if abs(p.vx) > 0.1 or abs(p.vy) > 0.1 then
-        newstate = "run"
-    else
-        newstate = "idle"
-    end
-
-    if newstate ~= p.state then
-        p.state = newstate
-        p.animt = 0
-    end
-    if abs(p.vx) > 0 then
-        p.faceleft = p.vx > 0
-    end
-    
-    -- check room transitions
-    local next_rx, next_ry = rx, ry
-    if p.x < rx * 128 and rx > world_min_idx then
-        next_rx = rx - 1
-    elseif p.x > (rx + 1) * 128 and rx < world_max_idx then
-        next_rx = rx + 1
-    end
-    if p.y < ry * 128 and ry > world_min_idx then
-        next_ry = ry - 1
-    elseif p.y > (ry + 1) * 128 and ry < world_max_idx then
-        next_ry = ry + 1
-    end
-    
-    if next_rx != rx or next_ry != ry then
-        start_transition(next_rx, next_ry)
-    end
-
-    if t%15 == 0 then
-        create_bubble(p.x, p.y, 3)
-    end
+   if (nx != rx or ny != ry) start_transition(nx, ny)
+   
+   pl.x, pl.y = pl_x, pl_y
+   if (rnd(1) < 0.02) create_bubble(pl_x + rndrange(1), pl_y)
 end
