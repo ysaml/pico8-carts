@@ -80,7 +80,11 @@ function init_game(is_load)
     for i = 0, 4 do objs.to_draw[i] = {} end
     load_map_from_file()
 
-    if is_load and has_world_save then load_world_state() end
+    if is_load and has_world_save then
+        load_world_state()
+    else
+        load_world_state(true)
+    end
 
     rx = flr(WORLD_CHUNKS_X / 2)
     ry = flr(WORLD_CHUNKS_Y / 2)

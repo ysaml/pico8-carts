@@ -54,7 +54,7 @@ canvas{image-rendering:pixelated;}
 .room-entry.active{background:var(--bg);color:var(--accent);border-left:3px solid var(--accent);}
 .room-canvas-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;}
 #room-canvas{border:1px solid var(--accent);cursor:crosshair;background:repeating-conic-gradient(var(--trans-checker) 0% 25%, transparent 0% 50%) 50% / 16px 16px;}
-.tile-palette-wrap{max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;padding:4px;background:var(--dark);}
+.tile-palette-wrap{border:1px solid var(--border);border-radius:4px;padding:4px;background:var(--dark);display:inline-block;}
 #tile-palette-canvas{cursor:pointer;}
 .selected-tile{display:flex;align-items:center;gap:8px;padding:4px 8px;background:var(--dark);border:1px solid var(--border);border-radius:4px;font-size:12px;}
 .selected-tile canvas{width:32px;height:32px;border:1px solid var(--accent);}
@@ -88,7 +88,13 @@ canvas{image-rendering:pixelated;}
  <button class="btn btn-export" onclick="saveConfig()">💾 Save Config (JSON)</button>
  <button class="btn" onclick="loadConfig()">📂 Load Config (JSON)</button>
  <button class="btn btn-add" onclick="copyExport()" id="btn-copy">📋 Copy Export to Clipboard</button>
+ <button class="btn" onclick="importFromClipboard()">📥 Import Config from Clipboard</button>
  <span id="ss-status" style="color:#7e7e8e;font-size:11px;">No spritesheet loaded</span>
+</div>
+<div id="recent-bar" class="file-bar" style="display:none;font-size:11px;color:#7e7e8e;gap:8px;">
+ ↻ Recent:
+ <span id="recent-sheet-wrap" style="display:none;"><button class="btn" onclick="reloadHandle('sheet')" style="font-size:11px;padding:3px 10px;">🔄 <span id="recent-sheet-name"></span></button></span>
+ <span id="recent-catalog-wrap" style="display:none;"><button class="btn" onclick="reloadHandle('catalog')" style="font-size:11px;padding:3px 10px;">🔄 <span id="recent-catalog-name"></span></button></span>
 </div>
 
 <div class="tabs">
@@ -168,10 +174,10 @@ canvas{image-rendering:pixelated;}
    <div class="help" id="room-info">No room selected.</div>
   </div>
 
-  <div style="width:180px;flex-shrink:0;">
+  <div style="width:270px;flex-shrink:0;">
    <h3>Tile Palette</h3>
    <div class="tile-palette-wrap">
-    <canvas id="tile-palette-canvas" width="128" height="128" style="width:170px;height:170px;"></canvas>
+    <canvas id="tile-palette-canvas" width="128" height="128" style="width:256px;height:256px;"></canvas>
    </div>
    <div class="help">Click a sprite to select it for painting.</div>
   </div>
@@ -229,6 +235,79 @@ const P8PAL = [
  [255,0,77],[255,163,0],[255,236,39],[0,228,54],
  [41,173,255],[131,118,156],[255,119,168],[255,204,170]
 ];
+
+// ── IndexedDB File Handle Persistence ──
+const DBNAME = 'kelper_recent';
+const DBVER = 1;
+function _openDB() {
+ return new Promise((resolve, reject) => {
+  const req = indexedDB.open(DBNAME, DBVER);
+  req.onupgradeneeded = () => req.result.createObjectStore('handles');
+  req.onsuccess = () => resolve(req.result);
+  req.onerror = () => reject(req.error);
+ });
+}
+async function storeHandle(key, handle) {
+ try {
+  const db = await _openDB();
+  const tx = db.transaction('handles', 'readwrite');
+  tx.objectStore('handles').put(handle, key);
+  await new Promise(r => { tx.oncomplete = r; });
+  localStorage.setItem('kelper_recent_' + key, handle.name);
+ } catch(e) { console.warn('storeHandle:', e); }
+}
+async function getHandle(key) {
+ try {
+  const db = await _openDB();
+  const tx = db.transaction('handles', 'readonly');
+  return new Promise((resolve, reject) => {
+   const req = tx.objectStore('handles').get(key);
+   req.onsuccess = () => resolve(req.result || null);
+   req.onerror = () => resolve(null);
+  });
+ } catch(e) { return null; }
+}
+async function reloadHandle(key) {
+ try {
+  const handle = await getHandle(key);
+  if (!handle) { showStatus('No saved handle found', 'err'); return; }
+  const perm = await handle.requestPermission({ mode: 'read' });
+  if (perm !== 'granted') { showStatus('Permission denied', 'err'); return; }
+  const file = await handle.getFile();
+  const text = await file.text();
+  if (key === 'sheet') {
+   gfxPixels = parseGfxSection(text);
+   if (!gfxPixels) { showStatus('No __gfx__ in file', 'err'); return; }
+   sheetLoaded = true;
+   renderSheetCanvas(); renderTilePalette(); renderScatterTable(); renderRoomCanvas();
+   document.getElementById('ss-status').textContent = '✅ ' + handle.name;
+   showStatus('Spritesheet reloaded!', 'ok');
+  } else if (key === 'catalog') {
+   const nm = text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
+   const df = text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
+   if (!nm) { showStatus('No catalog_names_raw found', 'err'); return; }
+   catalogNames = nm[1].split(',');
+   pickupItems = [];
+   if (df) { for (const d of df[1].split('|')) { const p = d.split(','); if(p[2]==='P') pickupItems.push(p[0]); } }
+   renderScatterTable(); renderItemPlaceSelect();
+   showStatus('Catalog reloaded: ' + catalogNames.length + ' items', 'ok');
+  }
+ } catch(e) { showStatus('Reload failed: ' + e.message, 'err'); }
+}
+async function initRecentBar() {
+ if (!window.showOpenFilePicker) return; // API not available
+ const bar = document.getElementById('recent-bar');
+ let anyFound = false;
+ for (const key of ['sheet', 'catalog']) {
+  const name = localStorage.getItem('kelper_recent_' + key);
+  if (name) {
+   document.getElementById('recent-' + key + '-name').textContent = name;
+   document.getElementById('recent-' + key + '-wrap').style.display = '';
+   anyFound = true;
+  }
+ }
+ if (anyFound) bar.style.display = '';
+}
 
 // ── Data Model ──
 let catalogNames = [];
@@ -313,99 +392,146 @@ function renderSheetCanvas() {
 
 async function loadSpritesheet() {
  try {
-  await new Promise((resolve, reject) => {
-   const inp = document.createElement('input');
-   inp.type = 'file'; inp.accept = '.p8,.png,.gif';
-   inp.onchange = () => {
-    const file = inp.files[0];
-    if (!file) { reject(new DOMException('', 'AbortError')); return; }
-    if (file.name.toLowerCase().endsWith('.p8')) {
-     const reader = new FileReader();
-     reader.onload = () => {
-      gfxPixels = parseGfxSection(reader.result);
-      if (!gfxPixels) { reject(new Error('No __gfx__ section found')); return; }
-      sheetLoaded = true;
-      renderSheetCanvas();
-      renderTilePalette();
-      renderScatterTable();
-      renderRoomCanvas();
-      document.getElementById('ss-status').textContent = '✅ ' + file.name;
-      resolve();
-     };
-     reader.onerror = () => reject(reader.error);
-     reader.readAsText(file);
-    } else {
-     // PNG/GIF image path
-     const url = URL.createObjectURL(file);
-     const img = new Image();
-     img.onload = () => {
-      const c = document.getElementById('spr-sheet-canvas');
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, 128, 128);
-      const id = ctx.getImageData(0, 0, 128, 128);
-      gfxPixels = new Uint8Array(128 * 128);
-      // approximate palette match
-      for (let i = 0; i < 128 * 128; i++) {
-       const r = id.data[i*4], g = id.data[i*4+1], b = id.data[i*4+2];
-       let best = 0, bestD = Infinity;
-       for (let p = 0; p < 16; p++) {
-        const dr = r - P8PAL[p][0], dg = g - P8PAL[p][1], db = b - P8PAL[p][2];
-        const d = dr*dr + dg*dg + db*db;
-        if (d < bestD) { bestD = d; best = p; }
+  if (window.showOpenFilePicker) {
+   const [handle] = await window.showOpenFilePicker({
+    types: [{description: 'PICO-8 / Image', accept: {'application/octet-stream': ['.p8'], 'image/*': ['.png','.gif']}}]
+   });
+   const file = await handle.getFile();
+   if (file.name.toLowerCase().endsWith('.p8')) {
+    gfxPixels = parseGfxSection(await file.text());
+    if (!gfxPixels) throw new Error('No __gfx__ section found');
+   } else {
+    await _loadImageFile(file);
+   }
+   sheetLoaded = true;
+   renderSheetCanvas(); renderTilePalette(); renderScatterTable(); renderRoomCanvas();
+   document.getElementById('ss-status').textContent = '✅ ' + file.name;
+   await storeHandle('sheet', handle);
+   initRecentBar();
+  } else {
+   await new Promise((resolve, reject) => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.p8,.png,.gif';
+    inp.onchange = () => {
+     const file = inp.files[0];
+     if (!file) { reject(new DOMException('', 'AbortError')); return; }
+     if (file.name.toLowerCase().endsWith('.p8')) {
+      const reader = new FileReader();
+      reader.onload = () => {
+       gfxPixels = parseGfxSection(reader.result);
+       if (!gfxPixels) { reject(new Error('No __gfx__ section found')); return; }
+       sheetLoaded = true;
+       renderSheetCanvas(); renderTilePalette(); renderScatterTable(); renderRoomCanvas();
+       document.getElementById('ss-status').textContent = '✅ ' + file.name;
+       resolve();
+      };
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(file);
+     } else {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+       const c = document.getElementById('spr-sheet-canvas');
+       const ctx = c.getContext('2d');
+       ctx.drawImage(img, 0, 0, 128, 128);
+       const id = ctx.getImageData(0, 0, 128, 128);
+       gfxPixels = new Uint8Array(128 * 128);
+       for (let i = 0; i < 128 * 128; i++) {
+        const r = id.data[i*4], g = id.data[i*4+1], b = id.data[i*4+2];
+        let best = 0, bestD = Infinity;
+        for (let p = 0; p < 16; p++) {
+         const dr = r - P8PAL[p][0], dg = g - P8PAL[p][1], db = b - P8PAL[p][2];
+         const d = dr*dr + dg*dg + db*db;
+         if (d < bestD) { bestD = d; best = p; }
+        }
+        gfxPixels[i] = best;
        }
-       gfxPixels[i] = best;
-      }
-      sheetLoaded = true;
-      renderSheetCanvas();
-      renderTilePalette();
-      renderScatterTable();
-      renderRoomCanvas();
-      document.getElementById('ss-status').textContent = '✅ ' + file.name;
-      URL.revokeObjectURL(url);
-      resolve();
-     };
-     img.onerror = () => reject(new Error('Image load failed'));
-     img.src = url;
-    }
-   };
-   inp.click();
-  });
+       sheetLoaded = true;
+       renderSheetCanvas(); renderTilePalette(); renderScatterTable(); renderRoomCanvas();
+       document.getElementById('ss-status').textContent = '✅ ' + file.name;
+       URL.revokeObjectURL(url);
+       resolve();
+      };
+      img.onerror = () => reject(new Error('Image load failed'));
+      img.src = url;
+     }
+    };
+    inp.click();
+   });
+  }
   showStatus('Spritesheet loaded!', 'ok');
  } catch(e) { if (e.name !== 'AbortError') showStatus('Error: ' + e.message, 'err'); }
 }
 
+function _loadImageFile(file) {
+ return new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+   const c = document.getElementById('spr-sheet-canvas');
+   const ctx = c.getContext('2d');
+   ctx.drawImage(img, 0, 0, 128, 128);
+   const id = ctx.getImageData(0, 0, 128, 128);
+   gfxPixels = new Uint8Array(128 * 128);
+   for (let i = 0; i < 128 * 128; i++) {
+    const r = id.data[i*4], g = id.data[i*4+1], b = id.data[i*4+2];
+    let best = 0, bestD = Infinity;
+    for (let p = 0; p < 16; p++) {
+     const dr = r - P8PAL[p][0], dg = g - P8PAL[p][1], db = b - P8PAL[p][2];
+     const d = dr*dr + dg*dg + db*db;
+     if (d < bestD) { bestD = d; best = p; }
+    }
+    gfxPixels[i] = best;
+   }
+   URL.revokeObjectURL(url);
+   resolve();
+  };
+  img.onerror = () => reject(new Error('Image load failed'));
+  img.src = url;
+ });
+}
+
+function _parseCatalogText(text) {
+ const nm = text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
+ const df = text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
+ if (!nm) throw new Error('No catalog_names_raw found');
+ catalogNames = nm[1].split(',');
+ pickupItems = [];
+ if (df) {
+  for (const d of df[1].split('|')) {
+   const parts = d.split(',');
+   if (parts[2] === 'P') pickupItems.push(parts[0]);
+  }
+ }
+ renderScatterTable();
+ renderItemPlaceSelect();
+}
+
 async function loadCatalog() {
  try {
-  await new Promise((resolve, reject) => {
-   const inp = document.createElement('input');
-   inp.type = 'file'; inp.accept = '.lua,.txt';
-   inp.onchange = () => {
-    const file = inp.files[0];
-    if (!file) { reject(new DOMException('', 'AbortError')); return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-     const text = reader.result;
-     const nm = text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
-     const df = text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
-     if (!nm) { reject(new Error('No catalog_names_raw found')); return; }
-     catalogNames = nm[1].split(',');
-     pickupItems = [];
-     if (df) {
-      const defs = df[1].split('|');
-      for (const d of defs) {
-       const parts = d.split(',');
-       if (parts[2] === 'P') pickupItems.push(parts[0]);
-      }
-     }
-     renderScatterTable();
-     renderItemPlaceSelect();
-     resolve();
+  if (window.showOpenFilePicker) {
+   const [handle] = await window.showOpenFilePicker({
+    types: [{description: 'Lua files', accept: {'text/plain': ['.lua']}}]
+   });
+   const file = await handle.getFile();
+   _parseCatalogText(await file.text());
+   await storeHandle('catalog', handle);
+   initRecentBar();
+  } else {
+   await new Promise((resolve, reject) => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.lua,.txt';
+    inp.onchange = () => {
+     const file = inp.files[0];
+     if (!file) { reject(new DOMException('', 'AbortError')); return; }
+     const reader = new FileReader();
+     reader.onload = () => { try { _parseCatalogText(reader.result); resolve(); } catch(e) { reject(e); } };
+     reader.onerror = () => reject(reader.error);
+     reader.readAsText(file);
     };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsText(file);
-   };
-   inp.click();
-  });
+    inp.click();
+   });
+  }
   showStatus('Catalog loaded: ' + catalogNames.length + ' items, ' + pickupItems.length + ' pickups', 'ok');
  } catch(e) { if (e.name !== 'AbortError') showStatus('Error: ' + e.message, 'err'); }
 }
@@ -551,9 +677,12 @@ function renderScatterPreview() {
    }
   }
  } else if (mode === 1) {
-  // Clumped
+  // Clumped — inset by clumpR+2 so hotspots never touch edges
   const spots = [];
-  for (let i = 0; i < clumps; i++) spots.push({x: Math.floor(prng() * gridW), y: Math.floor(prng() * gridH)});
+  const pad = clumpR + 2;
+  const innerW = Math.max(1, gridW - pad * 2);
+  const innerH = Math.max(1, gridH - pad * 2);
+  for (let i = 0; i < clumps; i++) spots.push({x: pad + Math.floor(prng() * innerW), y: pad + Math.floor(prng() * innerH)});
   // Draw hotspot circles
   ctx.strokeStyle = 'rgba(255,163,0,0.3)';
   for (const s of spots) {
@@ -1190,6 +1319,32 @@ function saveConfig() {
  showStatus('Config saved!', 'ok');
 }
 
+function _applyConfigData(data) {
+ if (data.scatter) {
+  scatterItems = data.scatter.items || scatterItems;
+  scatterMode = data.scatter.mode ?? 0;
+  scatterDens = data.scatter.dens ?? 3;
+  scatterClumps = data.scatter.clumps ?? 6;
+  scatterClumpR = data.scatter.clumpR ?? 4;
+  document.getElementById('sc-mode').value = scatterMode;
+  document.getElementById('sc-dens').value = scatterDens;
+  document.getElementById('sc-dens-val').textContent = scatterDens;
+  document.getElementById('sc-clumps').value = scatterClumps;
+  document.getElementById('sc-clump-r').value = scatterClumpR;
+  updateScatterMode();
+ }
+ if (data.rooms) rooms = data.rooms;
+ if (data.placements) placements = data.placements;
+ if (data.catalogNames) catalogNames = data.catalogNames;
+ currentRoom = rooms.length > 0 ? 0 : -1;
+ renderScatterTable();
+ renderRoomList();
+ renderRoomCanvas();
+ renderRoomProps();
+ renderWmRoomSelect();
+ renderItemPlaceSelect();
+}
+
 async function loadConfig() {
  try {
   await new Promise((resolve, reject) => {
@@ -1200,34 +1355,8 @@ async function loadConfig() {
     if (!file) { reject(new DOMException('', 'AbortError')); return; }
     const reader = new FileReader();
     reader.onload = () => {
-     try {
-      const data = JSON.parse(reader.result);
-      if (data.scatter) {
-       scatterItems = data.scatter.items || scatterItems;
-       scatterMode = data.scatter.mode ?? 0;
-       scatterDens = data.scatter.dens ?? 3;
-       scatterClumps = data.scatter.clumps ?? 6;
-       scatterClumpR = data.scatter.clumpR ?? 4;
-       document.getElementById('sc-mode').value = scatterMode;
-       document.getElementById('sc-dens').value = scatterDens;
-       document.getElementById('sc-dens-val').textContent = scatterDens;
-       document.getElementById('sc-clumps').value = scatterClumps;
-       document.getElementById('sc-clump-r').value = scatterClumpR;
-       updateScatterMode();
-      }
-      if (data.rooms) rooms = data.rooms;
-      if (data.placements) placements = data.placements;
-      if (data.catalogNames) catalogNames = data.catalogNames;
-
-      currentRoom = rooms.length > 0 ? 0 : -1;
-      renderScatterTable();
-      renderRoomList();
-      renderRoomCanvas();
-      renderRoomProps();
-      renderWmRoomSelect();
-      renderItemPlaceSelect();
-      resolve();
-     } catch(parseErr) { reject(parseErr); }
+     try { _applyConfigData(JSON.parse(reader.result)); resolve(); }
+     catch(parseErr) { reject(parseErr); }
     };
     reader.onerror = () => reject(reader.error);
     reader.readAsText(file);
@@ -1238,6 +1367,64 @@ async function loadConfig() {
  } catch(e) {
   if (e.name !== 'AbortError') showStatus('Load error: ' + e.message, 'err');
  }
+}
+
+function _parseLuaExport(text) {
+ const data = { scatter: {}, rooms: [], placements: [], catalogNames: [] };
+
+ const catM = text.match(/_cat_n=split"([^"]+)"/);
+ if (catM) data.catalogNames = catM[1].split(',');
+
+ const snM = text.match(/_sc_n=split"([^"]+)"/);
+ const swM = text.match(/_sc_w=split"([^"]+)"/);
+ if (snM && swM) {
+  const names = snM[1].split(',');
+  const weights = swM[1].split(',').map(Number);
+  data.scatter.items = names.map((n, i) => ({ name: n.trim(), weight: weights[i] || 0 }));
+ }
+
+ const smM = text.match(/_sc_mode=(\S+)\s+_sc_dens=(\S+)\s+_sc_clumps=(\S+)\s+_sc_clump_r=(\S+)/);
+ if (smM) {
+  data.scatter.mode = parseInt(smM[1]);
+  data.scatter.dens = parseFloat(smM[2]);
+  data.scatter.clumps = parseInt(smM[3]);
+  data.scatter.clumpR = parseInt(smM[4]);
+ }
+
+ const rmBlock = text.match(/_rooms=\{([\s\S]*?)\n\}/);
+ if (rmBlock) {
+  for (const line of rmBlock[1].split('\n').map(l => l.trim()).filter(l => l.startsWith('{'))) {
+   const wM = line.match(/w=(\d+)/), hM = line.match(/h=(\d+)/), tilesM = line.match(/tiles=split"([^"]+)"/);
+   if (!wM || !hM || !tilesM) continue;
+   const items = [];
+   const itmM = line.match(/items=(\{.*\})/);
+   if (itmM) for (const m of itmM[1].matchAll(/\{(\d+),(\d+),"([^"]+)"\}/g))
+    items.push({ dx: parseInt(m[1]), dy: parseInt(m[2]), name: m[3] });
+   data.rooms.push({ name: 'room_' + (data.rooms.length + 1), w: parseInt(wM[1]), h: parseInt(hM[1]), tiles: tilesM[1].split(',').map(Number), items });
+  }
+ }
+
+ const plBlock = text.match(/_rmpl=\{([\s\S]*?)\n\}/);
+ if (plBlock) {
+  for (const line of plBlock[1].split('\n').map(l => l.trim()).filter(l => l.startsWith('{'))) {
+   const m = line.match(/\{(\d+),(\d+),(\d+)/);
+   if (m) data.placements.push({ roomIdx: parseInt(m[1]) - 1, tx: parseInt(m[2]), ty: parseInt(m[3]) });
+  }
+ }
+
+ return data;
+}
+
+async function importFromClipboard() {
+ try {
+  const text = await navigator.clipboard.readText();
+  if (!text.trim()) { showStatus('Clipboard is empty', 'err'); return; }
+  const data = _parseLuaExport(text);
+  if (!data.scatter.items && !data.rooms.length && !data.placements.length)
+   { showStatus('No valid worldgen config found in clipboard', 'err'); return; }
+  _applyConfigData(data);
+  showStatus('Config imported from clipboard!', 'ok');
+ } catch(e) { showStatus('Import failed: ' + e.message, 'err'); }
 }
 
 // ═══════════════════════════════════════
@@ -1256,6 +1443,7 @@ function init() {
  renderWmRoomSelect();
  renderItemPlaceSelect();
  renderScatterPreview();
+ initRecentBar();
 }
 
 init();

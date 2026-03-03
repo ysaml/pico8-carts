@@ -59,8 +59,8 @@ function save_world_state()
 end
 
 -- load placed objects from objdata.p8
-function load_world_state()
- load_inv()
+function load_world_state(skip_inv)
+ if(not skip_inv) load_inv()
  reload(0x3200, 0x3200, 0x1100, "objdata.p8")
  local addr=0x3200
  local count=peek2(addr)

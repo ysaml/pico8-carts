@@ -120,6 +120,11 @@ canvas.spr-thumb:hover{border-color:var(--accent);}
  <button class="btn btn-add" onclick="copyToClipboard()" id="btn-copy">Copy to Clipboard</button>
  <button class="btn btn-tree" onclick="openCraftTree()">🌿 Craft Tree</button>
 </div>
+<div id="recent-bar" class="btn-row" style="display:none;margin-bottom:12px;padding:6px 8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;font-size:11px;color:#7e7e8e;">
+ ↻ Recent:
+ <span id="recent-catalog-wrap" style="display:none;"><button class="btn" onclick="reloadHandle('catalog')" style="font-size:11px;padding:3px 10px;">🔄 <span id="recent-catalog-name"></span></button></span>
+ <span id="recent-sheet-wrap" style="display:none;"><button class="btn" onclick="reloadHandle('sheet')" style="font-size:11px;padding:3px 10px;">🔄 <span id="recent-sheet-name"></span></button></span>
+</div>
 
 <div class="tabs">
  <div class="tab active" data-panel="items">Items &amp; Defs</div>
@@ -209,6 +214,93 @@ canvas.spr-thumb:hover{border-color:var(--accent);}
 <div id="status"></div>
 
 <script>
+// ── IndexedDB File Handle Persistence ──
+const DBNAME = 'cateditor_recent';
+const DBVER = 1;
+function _openDB() {
+ return new Promise((resolve, reject) => {
+  const req = indexedDB.open(DBNAME, DBVER);
+  req.onupgradeneeded = () => req.result.createObjectStore('handles');
+  req.onsuccess = () => resolve(req.result);
+  req.onerror = () => reject(req.error);
+ });
+}
+async function storeHandle(key, handle) {
+ try {
+  const db = await _openDB();
+  const tx = db.transaction('handles', 'readwrite');
+  tx.objectStore('handles').put(handle, key);
+  await new Promise(r => { tx.oncomplete = r; });
+  localStorage.setItem('cateditor_recent_' + key, handle.name);
+ } catch(e) { console.warn('storeHandle:', e); }
+}
+async function getHandle(key) {
+ try {
+  const db = await _openDB();
+  const tx = db.transaction('handles', 'readonly');
+  return new Promise((resolve) => {
+   const req = tx.objectStore('handles').get(key);
+   req.onsuccess = () => resolve(req.result || null);
+   req.onerror = () => resolve(null);
+  });
+ } catch(e) { return null; }
+}
+async function reloadHandle(key) {
+ try {
+  const handle = await getHandle(key);
+  if (!handle) { toast('No saved handle found', 'err'); return; }
+  const perm = await handle.requestPermission({ mode: 'read' });
+  if (perm !== 'granted') { toast('Permission denied', 'err'); return; }
+  const file = await handle.getFile();
+  const text = await file.text();
+  if (key === 'catalog') {
+   _fileHandle = handle;
+   _loadedFileName = handle.name;
+   parseCatalogLua(text);
+   renderAll();
+   toast('Reloaded ' + handle.name, 'ok');
+  } else if (key === 'sheet') {
+   if (file.name.toLowerCase().endsWith('.p8')) {
+    parseGfxSection(text);
+   } else {
+    await _loadImageSheet(file);
+   }
+   refreshAllThumbs();
+   toast('Spritesheet reloaded', 'ok');
+  }
+ } catch(e) { toast('Reload failed: ' + e.message, 'err'); }
+}
+async function initRecentBar() {
+ if (!window.showOpenFilePicker) return;
+ const bar = document.getElementById('recent-bar');
+ let anyFound = false;
+ for (const key of ['catalog', 'sheet']) {
+  const name = localStorage.getItem('cateditor_recent_' + key);
+  if (name) {
+   document.getElementById('recent-' + key + '-name').textContent = name;
+   document.getElementById('recent-' + key + '-wrap').style.display = '';
+   anyFound = true;
+  }
+ }
+ if (anyFound) bar.style.display = '';
+}
+
+function _loadImageSheet(file) {
+ return new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+   _ensureSheetCanvas();
+   _sheetCtx.drawImage(img, 0, 0, 128, 128);
+   _gfxPixels = new Uint8Array(128 * 128);
+   URL.revokeObjectURL(url);
+   resolve();
+  };
+  img.onerror = () => reject(new Error('Image load failed'));
+  img.src = url;
+ });
+}
+
 // ── Data Model ──
 let items = [];   // {name,spr,type,filter,action,target,stackable,behavior,arg1,arg2,category,craft:[{name,count}]}
 let crops = [];   // {name,grow,food,fruit}
@@ -283,34 +375,49 @@ function refreshAllThumbs(){
 
 async function loadSpritesheetFile(){
  try{
-  await new Promise((resolve,reject)=>{
-   const inp = document.createElement('input');
-   inp.type='file'; inp.accept='.p8,.png,.gif';
-   inp.onchange=()=>{
-    const file=inp.files[0];
-    if(!file){reject(new DOMException('','AbortError'));return;}
-    if(file.name.toLowerCase().endsWith('.p8')){
-     const reader=new FileReader();
-     reader.onload=()=>{parseGfxSection(reader.result);refreshAllThumbs();resolve();};
-     reader.onerror=()=>reject(reader.error);
-     reader.readAsText(file);
-    }else{
-     const url=URL.createObjectURL(file);
-     const img=new Image();
-     img.onload=()=>{
-      _ensureSheetCanvas();
-      _sheetCtx.drawImage(img,0,0,128,128);
-      _gfxPixels=new Uint8Array(128*128); // mark as loaded (RGB path)
-      URL.revokeObjectURL(url);
-      refreshAllThumbs();
-      resolve();
-     };
-     img.onerror=()=>reject(new Error('Image load failed'));
-     img.src=url;
-    }
-   };
-   inp.click();
-  });
+  if(window.showOpenFilePicker){
+   const [handle]=await window.showOpenFilePicker({
+    types:[{description:'PICO-8 / Image',accept:{'application/octet-stream':['.p8'],'image/*':['.png','.gif']}}]
+   });
+   const file=await handle.getFile();
+   if(file.name.toLowerCase().endsWith('.p8')){
+    parseGfxSection(await file.text());
+   }else{
+    await _loadImageSheet(file);
+   }
+   refreshAllThumbs();
+   await storeHandle('sheet',handle);
+   initRecentBar();
+  }else{
+   await new Promise((resolve,reject)=>{
+    const inp = document.createElement('input');
+    inp.type='file'; inp.accept='.p8,.png,.gif';
+    inp.onchange=()=>{
+     const file=inp.files[0];
+     if(!file){reject(new DOMException('','AbortError'));return;}
+     if(file.name.toLowerCase().endsWith('.p8')){
+      const reader=new FileReader();
+      reader.onload=()=>{parseGfxSection(reader.result);refreshAllThumbs();resolve();};
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsText(file);
+     }else{
+      const url=URL.createObjectURL(file);
+      const img=new Image();
+      img.onload=()=>{
+       _ensureSheetCanvas();
+       _sheetCtx.drawImage(img,0,0,128,128);
+       _gfxPixels=new Uint8Array(128*128);
+       URL.revokeObjectURL(url);
+       refreshAllThumbs();
+       resolve();
+      };
+      img.onerror=()=>reject(new Error('Image load failed'));
+      img.src=url;
+     }
+    };
+    inp.click();
+   });
+  }
   toast('Spritesheet loaded','ok');
  }catch(e){
   if(e.name!=='AbortError') toast('Failed: '+e.message,'err');
@@ -906,6 +1013,8 @@ async function openCatalogFile(){
    const text=await file.text();
    _loadedFileName=handle.name;
    parseCatalogLua(text);
+   await storeHandle('catalog',handle);
+   initRecentBar();
   }else{
    await new Promise((resolve,reject)=>{
     const inp=document.createElement('input');
@@ -968,6 +1077,7 @@ function renderAll(){renderItems();renderCrops();renderWalls();renderNames();ren
 initDefaults();
 renderAll();
 initPickerEvents();
+initRecentBar();
 if(!navigator.clipboard) document.getElementById('browser-warn').style.display='block';
 </script>
 </body>

@@ -88,6 +88,7 @@ end
 function gen_world(seed)
  world_seed=seed or flr(rnd(32767))
  _tg_make(world_seed)
+ _roll_rooms()
  _tg_write_world()
 end
 
@@ -112,10 +113,25 @@ end
 -- (config via worldgen_editor.html)
 ----------------------------
 _cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble"
-_sc_n=split"stone,pebble,stick,shell,coral,kelp_leaf,can,paper,plastic,coral_polyp"
-_sc_w=split"40,20,15,10,5,3,2,2,2,1"
-_sc_mode=0 _sc_dens=3 _sc_clumps=6 _sc_clump_r=4
-_rooms={} _rmpl={}
+_sc_n=split"stone,pebble,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
+_sc_w=split"40,20,15,10,5,4,3,2,2,2,1"
+_sc_mode=1 _sc_dens=2 _sc_clumps=7 _sc_clump_r=3
+_rooms={
+ {w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,58,58,58,255,255,255,255,255,255,58,58,58,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={{6,2,"stick"},{2,4,"stick"}}}
+}
+_rmpl={
+ {1,17,4,75},
+ {1,37,22,75}
+}
+_rmpl_on={}
+
+
+function _roll_rooms()
+ srand(world_seed+99) _rmpl_on={}
+ for i=1,#_rmpl do
+  add(_rmpl_on, rnd(100)<(_rmpl[i][4] or 100))
+ end
+end
 
 function _cidx(nm)
  for i=1,#_cat_n do if(_cat_n[i]==nm)return i end return 0
@@ -144,8 +160,8 @@ function scatter_pickups()
    if wk(tx,ty) and rnd(100)<_sc_dens then _wr(_spick(),tx*8+4,ty*8+4) end
   end end
  elseif _sc_mode==1 then
-  local sp={}
-  for i=1,_sc_clumps do add(sp,{flr(rnd(WORLD_TILES_W)),flr(rnd(WORLD_TILES_H))}) end
+  local sp={} local pad=_sc_clump_r+2
+  for i=1,_sc_clumps do add(sp,{pad+flr(rnd(WORLD_TILES_W-pad*2)),pad+flr(rnd(WORLD_TILES_H-pad*2))}) end
   for ty=0,WORLD_TILES_H-1 do for tx=0,WORLD_TILES_W-1 do
    if wk(tx,ty) then for s in all(sp) do
     if abs(tx-s[1])+abs(ty-s[2])<=_sc_clump_r and rnd(100)<_sc_dens*3 then
@@ -154,28 +170,28 @@ function scatter_pickups()
    end end
   end end
  elseif _sc_mode==2 then
-  for pl in all(_rmpl) do local rm=_rooms[pl[1]]
+  for i=1,#_rmpl do if _rmpl_on[i] then local pl=_rmpl[i] local rm=_rooms[pl[1]]
    if rm then for ry=0,rm.h-1 do for rx=0,rm.w-1 do
     local tx,ty=pl[2]+rx,pl[3]+ry
     if tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H and wk(tx,ty) and rnd(100)<_sc_dens*5 then
      _wr(_spick(),tx*8+4,ty*8+4)
     end
    end end end
-  end
+  end end
  end
  -- spawn fixed room items
- for pl in all(_rmpl) do local rm=_rooms[pl[1]]
+ for i=1,#_rmpl do if _rmpl_on[i] then local pl=_rmpl[i] local rm=_rooms[pl[1]]
   if rm and rm.items then for it in all(rm.items) do
    _wr(it[3],(pl[2]+it[1])*8+4,(pl[3]+it[2])*8+4)
   end end
- end
+ end end
  poke2(a,c)
  cstore(0x3200,0x3200,p-a,"objdata.p8")
  reload(0x3200,0x3200,0x1100)
 end
 
 function apply_rooms()
- for pl in all(_rmpl) do local rm=_rooms[pl[1]]
+ for i=1,#_rmpl do if _rmpl_on[i] then local pl=_rmpl[i] local rm=_rooms[pl[1]]
   if rm then for ry=0,rm.h-1 do for rx=0,rm.w-1 do
    local t=rm.tiles[ry*rm.w+rx+1]
    if t and t!=255 then
@@ -183,7 +199,7 @@ function apply_rooms()
     if(tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H)mset(tx,ty,t)
    end
   end end end
- end
+ end end
 end
 
 ----------------------------
