@@ -31,8 +31,8 @@ function load_inv()
 end
 
 function init_inv()
- inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},hb={},hc=1}
- inv_add("kelp",9) inv_add("stone",9) inv_add("plastic",5) inv_add"scissors" inv_add"net"
+ inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},hb={},hc=1,mobj=nil,mslots={},mrunning=false,mtimer=0}
+ inv_add("kelp",9) inv_add("stone",9) inv_add("plastic",5) inv_add"scissors" inv_add"net" inv_add"hammer" inv_add"grinder" inv_add"kiln"
 end
 
 function _act_col(h)
@@ -111,10 +111,18 @@ function inv_tool()return inv.hb[inv.hc]end
 
 -- slot index map: 1-15=inv, 16-19=craft, 20=craft btn, 21-25=hotbar
 function get_uslot(i)
+ if inv.mobj then
+  if i==16 then return inv.mslots[1]end
+  if i==18 then return inv.mslots[2]end
+ end
  return i<=15 and inv.slots[i] or i<=19 and inv.cslots[i-15] or inv.hb[i-20]
 end
 
 function set_uslot(i,v)
+ if inv.mobj then
+  if i==16 then inv.mslots[1]=v return end
+  if i==18 then inv.mslots[2]=v return end
+ end
  if i<=15 then inv.slots[i]=v
  elseif i<=19 then inv.cslots[i-15]=v
  else inv.hb[i-20]=v end
@@ -211,8 +219,32 @@ local upd_inv_tool
 
 function upd_inv()
  inv.cd=max(0,inv.cd-1)
+ -- machine timer tick
+ if inv.mrunning then
+  inv.mtimer+=1
+  if inv.mtimer>=30 then
+   inv.mrunning=false
+   inv.mtimer=30
+   local ms=inv.mslots[1]
+   if ms then
+    local r=(_util_recipes[inv.mobj.name]or{})[ms.name]
+    if r then
+     inv.mslots[2]=_mk_slot(r[1],itms[r[1]],r[2])
+     ms.n-=1
+     if(ms.n<=0)inv.mslots[1]=nil
+     sfx(6)
+    end
+   end
+  end
+ end
  if btn'4'and btn'5'and inv.cd<=0 then
-  inv.placing,inv.swap_from,inv.open,inv.cd=false,0,not inv.open,15 return
+  local was_open=inv.open
+  inv.placing,inv.swap_from,inv.open,inv.cd=false,0,not inv.open,15
+  if was_open and not inv.open and inv.mobj then
+   if inv.mslots[1]then inv_add(inv.mslots[1].name,inv.mslots[1].n)end
+   inv.mobj,inv.mslots,inv.mrunning,inv.mtimer=nil,{},false,0
+  end
+  return
  end
  if inv.open then upd_inv_menu()return end
  if inv.placing then upd_inv_place()return end
@@ -237,18 +269,40 @@ function upd_inv_menu()
    if row>0 then row-=1 else inv.cur=col+21 end  -- up from row 0 → hotbar
   elseif btnp'3' then
    if row<2 then row+=1                           -- down within grid
-   else inv.cur=min(16+col,20) end                -- down from row 2 → craft
+   else inv.cur=inv.mobj and 16 or min(16+col,20) end  -- down from row 2 → machine or craft
   end
   if(inv.cur<=15)inv.cur=row*inv.cols+col+1
  else
-  if(btnp'0'and ic>16)inv.cur-=1
-  if(btnp'1'and ic<20)inv.cur+=1
-  if(btnp'2')inv.cur=min(11+(ic-16),15)  -- up → grid row 2
+  if inv.mobj then
+   if(btnp'0'and ic>16)inv.cur-=1
+   if(btnp'1'and ic<18)inv.cur+=1
+   if(btnp'2')inv.cur=min(11+(ic-16)*2,15)  -- up → grid row 2 (mapped)
+  else
+   if(btnp'0'and ic>16)inv.cur-=1
+   if(btnp'1'and ic<20)inv.cur+=1
+   if(btnp'2')inv.cur=min(11+(ic-16),15)  -- up → grid row 2
+  end
  end
 
  ic=inv.cur
  if btnp'4' then
-  if ic==20 then
+  if ic==17 and inv.mobj then
+   -- machine start/process button
+   if inv.swap_from>0 then inv.swap_from=0
+   elseif not inv.mrunning then
+    local ms=inv.mslots[1]
+    if ms and not inv.mslots[2] then
+     local r=(_util_recipes[inv.mobj.name]or{})[ms.name]
+     if r then inv.mrunning,inv.mtimer=true,0 else sfx(10)end
+    else sfx(10)end
+   end
+  elseif ic==18 and inv.mobj then
+   -- take output from machine
+   inv.swap_from=0
+   if inv.mslots[2]then
+    if inv_add(inv.mslots[2].name,inv.mslots[2].n)then inv.mslots[2]=nil sfx(6)else sfx(10)end
+   end
+  elseif ic==20 then
    if inv.swap_from>0 then inv.swap_from=0 else do_craft_from_slots()end
   elseif inv.swap_from>0 then
    local a,ks=inv.swap_from,false
@@ -321,7 +375,7 @@ upd_inv_tool=function()
  if(not t)return
  local def=itms[t.name]
  local u=find_tool_target(_flt_util)
- if u and use_machine(u) then create_smoke(u.x,u.y,3) return end
+ if u then open_mach(u) return end
  if def and def.filter then
   local hit=find_tool_target(def.filter)
   if hit then
@@ -371,6 +425,16 @@ function use_machine(h)
  if(s.n<=0)inv.hb[inv.hc]=nil
  for _=1,r[2]do spawn_ingr(h.x,h.y,r[1])end
  sfx(6)return true
+end
+
+function open_mach(h)
+ inv.mobj=h
+ inv.mslots={nil,nil}
+ inv.mrunning=false
+ inv.mtimer=0
+ inv.swap_from=0
+ if(inv.cur>18)inv.cur=16
+ inv.open=true
 end
 
 function item_at_grid(gx,gy)
@@ -434,6 +498,7 @@ end
 function draw_inv_menu()
  local sz,ox=10,40
  local ic,sf=inv.cur,inv.swap_from
+ local matched=not inv.mobj and match_craft()
  rectfill(34,26,93,87,0)
  rect(35,27,92,86,7)
  local sl,si,cx,cy=inv.slots
@@ -460,21 +525,53 @@ function draw_inv_menu()
    spr_outline(s.spr,ix,iy)if(s.n>1)po(s.n,ix+4,iy+4)
   end
  end
- -- craft row (y=74, bottom): 4 input slots + craft button (slot 20)
- local matched=match_craft()
- for i=1,5 do
-  local ix,ci=ox+(i-1)*sz,i+15
-  rect(ix,74,ix+7,81,i<5 and 5 or(matched and 11 or 8))
-  if(ci==sf)rect(ix-2,72,ix+9,83,blink_col())
-  if ci==ic then rect(ix-1,73,ix+8,82,7)cx,cy=ix,74 end
-  if i<5 then
-   local s=inv.cslots[i]
-   if(s)spr_outline(s.spr,ix,74)po(s.n,ix+4,74+4)
-  else
-   print("=",ix+1,76,7)
-   if matched then
-    local od=itms[matched.out[1]]
-    if(od)spr_outline(od.spr,ix,74)
+ -- craft row (y=74, bottom): machine UI or craft slots
+ if inv.mobj then
+  local mnm=inv.mobj.name
+  print(mnm,40,70,6)
+  -- 3 elements: input(ic=16,x=40), process btn(ic=17,x=52), output(ic=18,x=68)
+  local mpos={{16,40},{17,52},{18,68}}
+  for _,p in pairs(mpos)do
+   local ci,ix=p[1],p[2]
+   if ci==17 then
+    -- process button or timer bar
+    local showing=inv.mrunning or inv.mtimer>0
+    if showing then
+     rect(ix,74,ix+11,81,5)
+     local fill=flr(inv.mtimer/30*12)
+     if(fill>0)rectfill(ix,74,ix+fill-1,81,inv.mrunning and 10 or 11)
+     if ci==ic then rect(ix-1,73,ix+12,82,7)cx,cy=ix,74 end
+    else
+     local ms=inv.mslots[1]
+     local r=ms and(_util_recipes[mnm]or{})[ms.name]
+     rect(ix,74,ix+11,81,r and 11 or 8)
+     if(ci==sf)rect(ix-2,72,ix+13,83,blink_col())
+     if ci==ic then rect(ix-1,73,ix+12,82,7)cx,cy=ix,74 end
+     print(">",ix+4,76,r and 7 or 6)
+    end
+   else
+    local s=ci==16 and inv.mslots[1]or inv.mslots[2]
+    rect(ix,74,ix+7,81,ci==16 and 5 or 9)
+    if(ci==sf)rect(ix-2,72,ix+9,83,blink_col())
+    if ci==ic then rect(ix-1,73,ix+8,82,7)cx,cy=ix,74 end
+    if s then spr_outline(s.spr,ix,74)if(s.n>1)po(s.n,ix+4,78)end
+   end
+  end
+ else
+  for i=1,5 do
+   local ix,ci=ox+(i-1)*sz,i+15
+   rect(ix,74,ix+7,81,i<5 and 5 or(matched and 11 or 8))
+   if(ci==sf)rect(ix-2,72,ix+9,83,blink_col())
+   if ci==ic then rect(ix-1,73,ix+8,82,7)cx,cy=ix,74 end
+   if i<5 then
+    local s=inv.cslots[i]
+    if(s)spr_outline(s.spr,ix,74)po(s.n,ix+4,74+4)
+   else
+    print("=",ix+1,76,7)
+    if matched then
+     local od=itms[matched.out[1]]
+     if(od)spr_outline(od.spr,ix,74)
+    end
    end
   end
  end
@@ -492,6 +589,12 @@ function draw_inv_menu()
    local s=get_uslot(ic)
    if(s and ic!=8 and ic<=15)po("❎place")
   else po("❎swap 🅾️back")end
+ elseif inv.mobj and ic==17 then
+  po(inv.mrunning and"processing..."or"❎process")
+ elseif inv.mobj and ic==18 then
+  local s=inv.mslots[2]if(s)po("❎take "..s.name)
+ elseif inv.mobj and ic==16 then
+  local s=inv.mslots[1]if(s)po(s.name)
  elseif ic==20 then
   po(matched and"❎craft "..matched.out[1]or "no match")
  elseif ic>=21 then
