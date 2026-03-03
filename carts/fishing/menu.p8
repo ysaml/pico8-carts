@@ -11,6 +11,7 @@ end
 
 -- timer system
 _tmrs={}
+
 function _tmr_upd()
  for i=#_tmrs,1,-1 do
   _tmrs[i].t-=1
@@ -107,6 +108,85 @@ function clear_obj_file()
 end
 
 ----------------------------
+-- worldgen: scatter & rooms
+-- (config via worldgen_editor.html)
+----------------------------
+_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble"
+_sc_n=split"stone,pebble,stick,shell,coral,kelp_leaf,can,paper,plastic,coral_polyp"
+_sc_w=split"40,20,15,10,5,3,2,2,2,1"
+_sc_mode=0 _sc_dens=3 _sc_clumps=6 _sc_clump_r=4
+_rooms={} _rmpl={}
+
+function _cidx(nm)
+ for i=1,#_cat_n do if(_cat_n[i]==nm)return i end return 0
+end
+
+function _spick()
+ local tot=0 for w in all(_sc_w) do tot+=w end
+ local r=rnd(tot) for i=1,#_sc_n do r-=_sc_w[i] if(r<=0)return _sc_n[i] end
+ return _sc_n[#_sc_n]
+end
+
+function scatter_pickups()
+ if(#_sc_n==0)return
+ srand(world_seed+1)
+ local a,p,c=0x3200,0x3202,0
+ local function _wr(nm,px,py)
+  local ni=_cidx(nm) if(ni==0)return
+  poke(p,1) poke(p+1,ni)
+  poke2(p+2,px) poke2(p+4,py)
+  poke(p+6,1) poke(p+7,0)
+  p+=8 c+=1
+ end
+ local function wk(tx,ty)return not fget(mget(tx,ty),0)end
+ if _sc_mode==0 then
+  for ty=0,WORLD_TILES_H-1 do for tx=0,WORLD_TILES_W-1 do
+   if wk(tx,ty) and rnd(100)<_sc_dens then _wr(_spick(),tx*8+4,ty*8+4) end
+  end end
+ elseif _sc_mode==1 then
+  local sp={}
+  for i=1,_sc_clumps do add(sp,{flr(rnd(WORLD_TILES_W)),flr(rnd(WORLD_TILES_H))}) end
+  for ty=0,WORLD_TILES_H-1 do for tx=0,WORLD_TILES_W-1 do
+   if wk(tx,ty) then for s in all(sp) do
+    if abs(tx-s[1])+abs(ty-s[2])<=_sc_clump_r and rnd(100)<_sc_dens*3 then
+     _wr(_spick(),tx*8+4,ty*8+4) break
+    end
+   end end
+  end end
+ elseif _sc_mode==2 then
+  for pl in all(_rmpl) do local rm=_rooms[pl[1]]
+   if rm then for ry=0,rm.h-1 do for rx=0,rm.w-1 do
+    local tx,ty=pl[2]+rx,pl[3]+ry
+    if tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H and wk(tx,ty) and rnd(100)<_sc_dens*5 then
+     _wr(_spick(),tx*8+4,ty*8+4)
+    end
+   end end end
+  end
+ end
+ -- spawn fixed room items
+ for pl in all(_rmpl) do local rm=_rooms[pl[1]]
+  if rm and rm.items then for it in all(rm.items) do
+   _wr(it[3],(pl[2]+it[1])*8+4,(pl[3]+it[2])*8+4)
+  end end
+ end
+ poke2(a,c)
+ cstore(0x3200,0x3200,p-a,"objdata.p8")
+ reload(0x3200,0x3200,0x1100)
+end
+
+function apply_rooms()
+ for pl in all(_rmpl) do local rm=_rooms[pl[1]]
+  if rm then for ry=0,rm.h-1 do for rx=0,rm.w-1 do
+   local t=rm.tiles[ry*rm.w+rx+1]
+   if t and t!=255 then
+    local tx,ty=pl[2]+rx,pl[3]+ry
+    if(tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H)mset(tx,ty,t)
+   end
+  end end end
+ end
+end
+
+----------------------------
 -- menu state
 ----------------------------
 menu_idx=1
@@ -146,6 +226,7 @@ function start_game(is_load)
   -- load game: regenerate map from saved seed
   local seed=flr(dget(1))
   gen_world(seed)
+  apply_rooms()
   save_map_to_file()
   dset(6,1)
  else
@@ -154,8 +235,9 @@ function start_game(is_load)
   dset(4,0) dset(5,0) dset(7,0) dset(8,0)
   for i=16,34 do dset(i,0) end
   gen_world()
+  apply_rooms()
   save_map_to_file()
-  clear_obj_file()
+  scatter_pickups()
   dset(1, world_seed)
   dset(6,2)
  end

@@ -18,7 +18,7 @@ show_fps 0 // Draw frames per second in the corner
 
 windowed 1 // 1 to start up in windowed mode
 window_position -1 -1 // x and y position of window (-1, -1 to let the window manager decide)
-frameless 1 // 1 to use a window with no frame
+frameless 0 // 1 to use a window with no frame
 fullscreen_method 1 // 0 maximized window (linux)  1 borderless desktop-sized window  2 hardware fullscreen (warning: erratic behaviour under some drivers)
 blit_method 0  // 0 auto  1 software (slower but sometimes more reliable)  2 hardware (can do filtered scaling) 
 
@@ -30,7 +30,7 @@ foreground_sleep_ms 2 // number of milliseconds to sleep each frame. Try 10 to c
 
 background_sleep_ms 10 // number of milliseconds to sleep each frame when running in the background
 
-sessions 25 // number of times program has been run
+sessions 1 // number of times program has been run
 
 // (scancode) hold this key down and left-click to simulate right-click
 rmb_key 0 // 0 for none  226 for LALT
@@ -65,7 +65,7 @@ use_wget 0 // (Linux) 1 to use wget for downloads instead of libcurl (must be in
 
 // :: pico-8 
 
-version 0.2.6b
+version 0.2.7
 
 // audio volume: 0..256 
 volume 256
@@ -102,7 +102,7 @@ gui_theme 0
 
 // scale of screenshots and gifs // 2 means 256x256
 screenshot_scale 3
-gif_scale 4
+gif_scale 3
 
 // maximum gif length in seconds (0..120; 0 means no gif recording)
 gif_len 16
@@ -116,6 +116,9 @@ host_framerate_control 1
 // filter splore cartridges
 // 0 off   1 on (exclude cartridge tagged as 'mature' by community)
 splore_filter 0
+
+// 0 off   1 on: always start in splore (same as pico8 -splore)
+boot_to_splore 0
 
 // tab display width (1 ~ 4 spaces)
 tab_width 1
@@ -156,4 +159,11 @@ gfx_grid_lines 0
 // file naming for screenshot / gif / wav captures
 // 0 sequential (foo_0.png, foo_1.png)    1 timestamp (foo_20240115_120823.png)
 capture_timestamps 0
+
+// how many threads to use for downloading carts in the background while in splore
+// 0 to turn off pre-fetching -> carts are only downloaded once they are selected
+max_prefetch_threads 4
+
+// 1 to allow cartridges to load even if created by a future version of PICO-8
+accept_future 0
 

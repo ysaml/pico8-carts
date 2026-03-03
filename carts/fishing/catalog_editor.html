@@ -52,6 +52,9 @@ select{width:100%;min-width:60px;}
 .item-palette .drag-chip.dragging{opacity:.5;border-color:var(--green);}
 .ingr-drop-zone{min-height:28px;border:2px dashed transparent;border-radius:4px;transition:.15s;padding:2px;}
 .ingr-drop-zone.drag-over{border-color:var(--green);background:rgba(0,228,54,.08);}
+.proc-drop-zone{display:inline-block;border:2px dashed transparent;border-radius:4px;transition:.15s;padding:1px;}
+.proc-drop-zone.drag-over{border-color:var(--green);background:rgba(0,228,54,.08);}
+.proc-drop-zone select{pointer-events:auto;}
 .ingr-row select{width:100px;}
 .ingr-row{display:flex;gap:4px;align-items:center;margin:2px 0;}
 .copied{color:var(--green) !important;border-color:var(--green) !important;}
@@ -60,6 +63,46 @@ select{width:100%;min-width:60px;}
 #status.show{opacity:1;}
 #status.ok{background:var(--green);color:var(--dark);}
 #status.err{background:var(--red);color:#fff;}
+canvas.spr-thumb{width:24px;height:24px;image-rendering:pixelated;cursor:pointer;border:1px solid var(--border);border-radius:2px;display:block;background:var(--dark);flex-shrink:0;}
+canvas.spr-thumb:hover{border-color:var(--accent);}
+.spr-cell{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;}
+.btn-sheet{border-color:#c2c3c7;color:#c2c3c7;}
+.btn-sheet:hover{background:#c2c3c7;color:var(--dark);}
+#spr-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;align-items:center;justify-content:center;}
+#spr-modal-overlay.open{display:flex;}
+#spr-modal{background:var(--bg);border:1px solid var(--accent);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;}
+#spr-modal-title{color:var(--accent);font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:20px;}
+#spr-picker-canvas{image-rendering:pixelated;cursor:crosshair;display:block;border:1px solid var(--border);border-radius:4px;}
+#spr-modal-info{color:var(--accent2);font-size:11px;min-height:16px;}
+.type-tabs{display:flex;gap:3px;margin-bottom:8px;flex-wrap:wrap;}
+.type-tab{padding:4px 12px;background:var(--dark);border:1px solid var(--border);border-radius:14px;cursor:pointer;font-size:11px;color:#7e7e8e;transition:.15s;user-select:none;}
+.type-tab:hover{border-color:var(--accent);color:var(--accent);}
+.type-tab.active{color:var(--dark);font-weight:700;}
+.type-tab[data-type="all"].active{background:var(--fg);border-color:var(--fg);}
+.type-tab[data-type="T"].active{background:#ffa300;border-color:#ffa300;}
+.type-tab[data-type="B"].active{background:#29adff;border-color:#29adff;}
+.type-tab[data-type="P"].active{background:#00e436;border-color:#00e436;}
+.type-tab[data-type="C"].active{background:#c2c3c7;border-color:#c2c3c7;}
+.type-tab[data-type="U"].active{background:#ff77a8;border-color:#ff77a8;}
+.type-count{opacity:.7;font-size:10px;margin-left:3px;}
+#tree-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;align-items:flex-start;justify-content:center;padding:24px;overflow-y:auto;}
+#tree-modal-overlay.open{display:flex;}
+#tree-modal{background:var(--bg);border:1px solid var(--accent);border-radius:8px;padding:18px;min-width:460px;max-width:800px;width:100%;}
+#tree-modal-title{color:var(--accent);font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.tree-section{margin-bottom:6px;}
+.tree-root{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--dark);border:1px solid var(--border);border-radius:5px;cursor:pointer;user-select:none;font-size:12px;font-weight:600;}
+.tree-root:hover{border-color:var(--accent);}
+.tree-root .tr-name{color:var(--fg);}
+.tree-root .tr-badge{font-size:10px;padding:1px 6px;border-radius:3px;margin-left:4px;}
+.tree-children{margin-left:20px;padding-left:10px;border-left:1px solid var(--border);margin-top:2px;margin-bottom:4px;}
+.tree-leaf{display:flex;align-items:center;gap:6px;padding:3px 6px;font-size:11px;color:var(--accent2);}
+.tree-leaf .tl-count{color:var(--accent);font-weight:600;min-width:24px;text-align:right;}
+.tree-leaf .tl-arrow{color:#3a3f5c;}
+.tree-toggle{color:var(--accent);font-size:10px;min-width:12px;}
+.tree-cycle{color:var(--red);font-size:10px;font-style:italic;}
+.tree-no-recipe{color:#3a3f5c;font-size:10px;font-style:italic;padding:2px 6px;display:block;}
+.btn-tree{border-color:#83769c;color:#83769c;}
+.btn-tree:hover{background:#83769c;color:var(--dark);}
 
 </style>
 </head>
@@ -72,8 +115,10 @@ select{width:100%;min-width:60px;}
 </div>
 
 <div class="btn-row" style="margin-bottom:12px;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;">
- <button class="btn btn-export" onclick="openCatalogFile()" id="btn-open">Open</button>
+ <button class="btn btn-export" onclick="openCatalogFile()" id="btn-open">Open catalog.lua</button>
+ <button class="btn btn-sheet" onclick="loadSpritesheetFile()" id="btn-sheet">Load Spritesheet (.p8)</button>
  <button class="btn btn-add" onclick="copyToClipboard()" id="btn-copy">Copy to Clipboard</button>
+ <button class="btn btn-tree" onclick="openCraftTree()">🌿 Craft Tree</button>
 </div>
 
 <div class="tabs">
@@ -86,7 +131,15 @@ select{width:100%;min-width:60px;}
 <div class="panel active" id="p-items">
  <p class="help">Each row is one item definition. <b>Type</b>: T=tool, B=block, P=pickup, C=craftable, U=utility machine.
   Tools have filter+action+craft recipe. Blocks have target+behavior. Pickups &amp; craftables have category + optional craft recipe. Utility machines have a crafting recipe + processing recipes (input → output).</p>
- <div class="btn-row">
+ <div class="type-tabs" id="type-tabs">
+  <span class="type-tab active" data-type="all" onclick="setItemTypeFilter('all')">All</span>
+  <span class="type-tab" data-type="T" onclick="setItemTypeFilter('T')">T — Tools</span>
+  <span class="type-tab" data-type="B" onclick="setItemTypeFilter('B')">B — Blocks</span>
+  <span class="type-tab" data-type="P" onclick="setItemTypeFilter('P')">P — Pickups</span>
+  <span class="type-tab" data-type="C" onclick="setItemTypeFilter('C')">C — Craftables</span>
+  <span class="type-tab" data-type="U" onclick="setItemTypeFilter('U')">U — Utility</span>
+ </div>
+ <div class="btn-row" id="item-add-btns">
   <button class="btn btn-add" onclick="addItem('T')">+ Tool</button>
   <button class="btn btn-add" onclick="addItem('B')">+ Block</button>
   <button class="btn btn-add" onclick="addItem('P')">+ Pickup</button>
@@ -133,6 +186,26 @@ select{width:100%;min-width:60px;}
  <p class="warn" id="names-warn"></p>
 </div>
 
+<!-- Craft Tree modal -->
+<div id="tree-modal-overlay">
+ <div id="tree-modal">
+  <div id="tree-modal-title">🌿 Craft Tree <button class="btn btn-del" onclick="closeCraftTree()">✕ close</button></div>
+  <div id="tree-modal-body"></div>
+ </div>
+</div>
+
+<!-- hidden 128×128 master spritesheet canvas -->
+<canvas id="spr-sheet-canvas" width="128" height="128" style="display:none"></canvas>
+
+<!-- Sprite picker modal -->
+<div id="spr-modal-overlay">
+ <div id="spr-modal">
+  <div id="spr-modal-title">Pick Sprite <button class="btn btn-del" onclick="closeSprPicker()">✕ close</button></div>
+  <div id="spr-modal-info">Hover to preview · Click to select</div>
+  <canvas id="spr-picker-canvas" width="512" height="512"></canvas>
+ </div>
+</div>
+
 <div id="status"></div>
 
 <script>
@@ -142,6 +215,213 @@ let crops = [];   // {name,grow,food,fruit}
 let names = [];   // string[]
 let _fileHandle = null;
 let _loadedFileName = 'catalog.lua';
+
+// ── Spritesheet ──────────────────────────────────────
+const PICO8_PAL = [
+ '#000000','#1d2b53','#7e2553','#008751',
+ '#ab5236','#5f574f','#c2c3c7','#fff1e8',
+ '#ff004d','#ffa300','#ffec27','#00e436',
+ '#29adff','#83769c','#ff77a8','#ffccaa'
+];
+let _gfxPixels = null;   // Uint8Array 128*128, palette index per pixel
+let _sheetCanvas = null; // hidden 128×128 canvas
+let _sheetCtx   = null;
+let _openPickerFor = -1; // item index currently being edited
+let _pickerHover   = -1;
+
+function parseGfxSection(text){
+ const lines = text.split('\n');
+ let inGfx = false, row = 0;
+ const px = new Uint8Array(128*128);
+ for(const line of lines){
+  if(line.trim()==='__gfx__'){inGfx=true;continue;}
+  if(inGfx && /^__/.test(line.trim())){break;}
+  if(inGfx && row<128){
+   for(let c=0;c<Math.min(line.length,128);c++) px[row*128+c]=parseInt(line[c],16)||0;
+   row++;
+  }
+ }
+ _gfxPixels = px;
+ _ensureSheetCanvas();
+ const img = _sheetCtx.createImageData(128,128);
+ for(let i=0;i<128*128;i++){
+  const hex = PICO8_PAL[_gfxPixels[i]];
+  const v = parseInt(hex.slice(1),16);
+  img.data[i*4]   = (v>>16)&0xff;
+  img.data[i*4+1] = (v>>8)&0xff;
+  img.data[i*4+2] = v&0xff;
+  img.data[i*4+3] = 255;
+ }
+ _sheetCtx.putImageData(img,0,0);
+}
+
+function _ensureSheetCanvas(){
+ if(!_sheetCanvas){
+  _sheetCanvas = document.getElementById('spr-sheet-canvas');
+  _sheetCtx = _sheetCanvas.getContext('2d');
+ }
+}
+
+function drawSpriteToCanvas(canvas, sprIdx){
+ const ctx = canvas.getContext('2d');
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(!_sheetCanvas || !_gfxPixels){
+  ctx.fillStyle='#0d0d1a';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  return;
+ }
+ const col = sprIdx%16, row = Math.floor(sprIdx/16);
+ ctx.imageSmoothingEnabled = false;
+ ctx.drawImage(_sheetCanvas, col*8, row*8, 8, 8, 0, 0, canvas.width, canvas.height);
+}
+
+function refreshAllThumbs(){
+ document.querySelectorAll('canvas.spr-thumb').forEach(cv=>{
+  drawSpriteToCanvas(cv, +cv.dataset.spr||0);
+ });
+}
+
+async function loadSpritesheetFile(){
+ try{
+  await new Promise((resolve,reject)=>{
+   const inp = document.createElement('input');
+   inp.type='file'; inp.accept='.p8,.png,.gif';
+   inp.onchange=()=>{
+    const file=inp.files[0];
+    if(!file){reject(new DOMException('','AbortError'));return;}
+    if(file.name.toLowerCase().endsWith('.p8')){
+     const reader=new FileReader();
+     reader.onload=()=>{parseGfxSection(reader.result);refreshAllThumbs();resolve();};
+     reader.onerror=()=>reject(reader.error);
+     reader.readAsText(file);
+    }else{
+     const url=URL.createObjectURL(file);
+     const img=new Image();
+     img.onload=()=>{
+      _ensureSheetCanvas();
+      _sheetCtx.drawImage(img,0,0,128,128);
+      _gfxPixels=new Uint8Array(128*128); // mark as loaded (RGB path)
+      URL.revokeObjectURL(url);
+      refreshAllThumbs();
+      resolve();
+     };
+     img.onerror=()=>reject(new Error('Image load failed'));
+     img.src=url;
+    }
+   };
+   inp.click();
+  });
+  toast('Spritesheet loaded','ok');
+ }catch(e){
+  if(e.name!=='AbortError') toast('Failed: '+e.message,'err');
+ }
+}
+
+function openSprPicker(itemIdx){
+ _openPickerFor=itemIdx;
+ _pickerHover=-1;
+ document.getElementById('spr-modal-overlay').classList.add('open');
+ document.getElementById('spr-modal-info').textContent='Hover to preview · Click to select';
+ renderPickerCanvas(items[itemIdx].spr,-1);
+}
+
+function closeSprPicker(){
+ document.getElementById('spr-modal-overlay').classList.remove('open');
+ _openPickerFor=-1;
+}
+
+function renderPickerCanvas(selectedIdx, hoverIdx){
+ const cv=document.getElementById('spr-picker-canvas');
+ const ctx=cv.getContext('2d');
+ const CELL=32; // 8px * 4 scale
+ ctx.clearRect(0,0,512,512);
+ ctx.fillStyle='#0d0d1a';
+ ctx.fillRect(0,0,512,512);
+ // spritesheet
+ _ensureSheetCanvas();
+ if(_gfxPixels){
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(_sheetCanvas,0,0,128,128,0,0,512,512);
+ }
+ // grid
+ ctx.strokeStyle='rgba(255,255,255,0.12)';
+ ctx.lineWidth=0.5;
+ for(let i=0;i<=16;i++){
+  ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,512);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,i*CELL);ctx.lineTo(512,i*CELL);ctx.stroke();
+ }
+ // sprite numbers
+ ctx.textBaseline='top';
+ ctx.font='bold 5px monospace';
+ for(let s=0;s<256;s++){
+  const cx=(s%16)*CELL, cy=Math.floor(s/16)*CELL;
+  ctx.fillStyle='rgba(0,0,0,0.75)';
+  ctx.fillText(s,cx+1.5,cy+1.5);
+  ctx.fillStyle='rgba(255,255,255,0.9)';
+  ctx.fillText(s,cx+1,cy+1);
+ }
+ // hover highlight
+ if(hoverIdx>=0 && hoverIdx!==selectedIdx){
+  const hx=(hoverIdx%16)*CELL, hy=Math.floor(hoverIdx/16)*CELL;
+  ctx.strokeStyle='rgba(255,255,255,0.8)';
+  ctx.lineWidth=1;
+  ctx.strokeRect(hx+0.5,hy+0.5,CELL-1,CELL-1);
+ }
+ // selected highlight
+ if(selectedIdx>=0){
+  const sx=(selectedIdx%16)*CELL, sy=Math.floor(selectedIdx/16)*CELL;
+  ctx.strokeStyle='#ff77a8';
+  ctx.lineWidth=2;
+  ctx.strokeRect(sx+1,sy+1,CELL-2,CELL-2);
+ }
+}
+
+function selectSprite(idx){
+ if(_openPickerFor<0)return;
+ items[_openPickerFor].spr=idx;
+ const row=document.querySelector('#items-body tr[data-item-idx="'+_openPickerFor+'"]');
+ if(row){
+  const numInp=row.querySelector('input.spr-num');
+  if(numInp) numInp.value=idx;
+  const thumb=row.querySelector('canvas.spr-thumb');
+  if(thumb){thumb.dataset.spr=idx;drawSpriteToCanvas(thumb,idx);}
+ }
+ closeSprPicker();
+}
+
+function initPickerEvents(){
+ const cv=document.getElementById('spr-picker-canvas');
+ const CELL=32;
+ cv.onmousemove=e=>{
+  const r=cv.getBoundingClientRect();
+  const scaleX=cv.width/r.width, scaleY=cv.height/r.height;
+  const x=(e.clientX-r.left)*scaleX, y=(e.clientY-r.top)*scaleY;
+  const idx=Math.min(255,Math.max(0,Math.floor(y/CELL)*16+Math.floor(x/CELL)));
+  if(idx!==_pickerHover){
+   _pickerHover=idx;
+   const sel=_openPickerFor>=0?items[_openPickerFor].spr:-1;
+   renderPickerCanvas(sel,idx);
+   document.getElementById('spr-modal-info').textContent=`Sprite ${idx} (row ${Math.floor(idx/16)}, col ${idx%16}) · Click to select`;
+  }
+ };
+ cv.onmouseleave=()=>{
+  _pickerHover=-1;
+  const sel=_openPickerFor>=0?items[_openPickerFor].spr:-1;
+  renderPickerCanvas(sel,-1);
+  document.getElementById('spr-modal-info').textContent='Hover to preview · Click to select';
+ };
+ cv.onclick=e=>{
+  const r=cv.getBoundingClientRect();
+  const scaleX=cv.width/r.width, scaleY=cv.height/r.height;
+  const x=(e.clientX-r.left)*scaleX, y=(e.clientY-r.top)*scaleY;
+  const idx=Math.min(255,Math.max(0,Math.floor(y/CELL)*16+Math.floor(x/CELL)));
+  selectSprite(idx);
+ };
+ document.getElementById('spr-modal-overlay').onclick=e=>{
+  if(e.target===document.getElementById('spr-modal-overlay')) closeSprPicker();
+ };
+}
+// ─────────────────────────────────────────────────────
 
 const TYPE_LABELS = {T:'Tool',B:'Block',P:'Pickup',C:'Craftable',U:'Utility Machine'};
 const FILTER_LABELS = {1:'Crop harvest',2:'Block (rock)',3:'Net pickup'};
@@ -172,33 +452,141 @@ function parseDefsRaw(raw){
    else if(it.behavior==='d') it.craft=[{name:it.arg1,count:+it.arg2}];
   }else if(d[2]==='P'){
    it.category=d[3];
-   if(d[4]==='d'){ it.craft=[{name:d[5],count:+d[6]}]; it.behavior='d'; }
   }else if(d[2]==='C'){
    it.category=d[3]; it.craft=[{name:d[4],count:+d[5]}];
   }else if(d[2]==='U'){
-   it.craft=[{name:d[3],count:+d[4]}];
+   const nc=+d[3]||0;
+   it.craft=[];
+   for(let i=4;i<4+nc*2;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
    it.recipes=[];
-   for(let i=5;i<d.length;i+=3) it.recipes.push({inp:d[i],out:d[i+1],count:+d[i+2]});
+   const rs=4+nc*2;
+   for(let i=rs;i<d.length;i+=3) it.recipes.push({inp:d[i],out:d[i+1],count:+d[i+2]});
   }
   out.push(it);
  }
  return out;
 }
 
+const _TYPE_ORDER=['T','B','P','C','U'];
+let _itemTypeFilter='all';
+
+function setItemTypeFilter(type){
+ _itemTypeFilter=type;
+ renderItems();
+}
+
 // ── Render ──
 function renderItems(){
+ items.sort((a,b)=>{
+  const ta=_TYPE_ORDER.indexOf(a.type),tb_=_TYPE_ORDER.indexOf(b.type);
+  return ta!==tb_?ta-tb_:a.name.localeCompare(b.name);
+ });
+ // update type-tab counts
+ const counts={};
+ _TYPE_ORDER.forEach(t=>counts[t]=0);
+ items.forEach(it=>{if(counts[it.type]!==undefined)counts[it.type]++;});
+ const typeLabels={T:'Tools',B:'Blocks',P:'Pickups',C:'Craftables',U:'Utility'};
+ document.querySelectorAll('.type-tab[data-type]').forEach(tab=>{
+  const t=tab.dataset.type;
+  if(t==='all') tab.innerHTML='All <span class="type-count">('+items.length+')</span>';
+  else tab.innerHTML=t+' &mdash; '+typeLabels[t]+' <span class="type-count">('+counts[t]+')</span>';
+  tab.classList.toggle('active',t===_itemTypeFilter);
+ });
+ const filtered=_itemTypeFilter==='all'?items:items.filter(it=>it.type===_itemTypeFilter);
+ const idxMap=filtered.map(it=>items.indexOf(it));
  const tb=document.getElementById('items-body'); tb.innerHTML='';
- items.forEach((it,i)=>{
+ filtered.forEach((it,fi)=>{
+  const i=idxMap[fi];
   const tr=document.createElement('tr');
+  tr.dataset.itemIdx=i;
   tr.innerHTML=`
-   <td><input value="${it.name}" onchange="items[${i}].name=this.value;ensureName(this.value)"></td>
-   <td><input type="number" value="${it.spr}" min="0" max="255" style="width:50px" onchange="items[${i}].spr=+this.value"></td>
+   <td><input value="${it.name}" onchange="items[${i}].name=this.value;ensureName(this.value);renderItems()"></td>
+   <td><div class="spr-cell"><canvas class="spr-thumb" data-spr="${it.spr}" width="24" height="24" onclick="openSprPicker(${i})" title="Sprite ${it.spr} — click to pick"></canvas><input type="number" class="spr-num" value="${it.spr}" min="0" max="255" style="width:48px" onchange="items[${i}].spr=+this.value;var _c=this.closest('.spr-cell').querySelector('canvas');_c.dataset.spr=this.value;drawSpriteToCanvas(_c,+this.value)"></div></td>
    <td><select onchange="changeType(${i},this.value)">${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}"${k===it.type?' selected':''}>${k} — ${v}</option>`).join('')}</select></td>
    <td>${detailsHTML(it,i)}</td>
    <td>${craftHTML(it,i)}</td>
    <td><button class="btn btn-del" onclick="items.splice(${i},1);renderItems()">✕</button></td>`;
   tb.appendChild(tr);
  });
+ refreshAllThumbs();
+ renderPalette();
+}
+
+// ── Craft Tree ──
+function openCraftTree(){
+ const ov=document.getElementById('tree-modal-overlay');
+ ov.classList.add('open');
+ ov.onclick=e=>{if(e.target===ov)closeCraftTree();};
+ renderCraftTree();
+}
+function closeCraftTree(){
+ document.getElementById('tree-modal-overlay').classList.remove('open');
+}
+
+function _itemByName(name){return items.find(it=>it.name===name)||null;}
+function _hasCraft(it){return it&&it.craft&&it.craft.length>0&&it.craft.some(c=>c.name);}
+
+function buildCraftNodeHTML(name,depth,visited){
+ const it=_itemByName(name);
+ if(visited.has(name)){
+  return '<div class="tree-leaf" style="margin-left:'+(depth*20)+'px"><span class="tree-cycle">↻ '+name+' (cycle)</span></div>';
+ }
+ const vis=new Set(visited);
+ vis.add(name);
+ const hasCraft=it&&_hasCraft(it);
+ let h='';
+ if(depth===0){
+  const badge=it?'<span class="tr-badge badge-'+it.type+'">'+it.type+'</span>':'';
+  h+='<div class="tree-root" onclick="var c=this.nextElementSibling;if(c){c.style.display=c.style.display===\'none\'?\'block\':\'none\';}this.querySelector(\'.tree-toggle\').textContent=c&&c.style.display===\'none\'?\'▸\':\'▾\';">';
+  h+='<span class="tree-toggle">▾</span><span class="tr-name">'+name+'</span>'+badge+'</div>';
+  h+='<div class="tree-children">';
+  if(hasCraft){
+   it.craft.forEach(c=>{
+    if(!c.name)return;
+    h+='<div class="tree-leaf"><span class="tl-count">×'+c.count+'</span><span class="tl-arrow"> ◂ </span><span>'+c.name+'</span></div>';
+    if(_hasCraft(_itemByName(c.name))) h+=buildCraftNodeHTML(c.name,1,vis);
+   });
+  }else{
+   h+='<span class="tree-no-recipe">no recipe defined</span>';
+  }
+  h+='</div>';
+ }else{
+  if(hasCraft){
+   h+='<div class="tree-children" style="margin-left:'+(depth*4)+'px">';
+   it.craft.forEach(c=>{
+    if(!c.name)return;
+    h+='<div class="tree-leaf"><span class="tl-count">×'+c.count+'</span><span class="tl-arrow"> ◂ </span><span>'+c.name+'</span></div>';
+    if(_hasCraft(_itemByName(c.name))) h+=buildCraftNodeHTML(c.name,depth+1,vis);
+   });
+   h+='</div>';
+  }
+ }
+ return h;
+}
+
+function renderCraftTree(){
+ const body=document.getElementById('tree-modal-body');
+ const craftable=items.filter(it=>_hasCraft(it));
+ craftable.sort((a,b)=>{
+  const ta=_TYPE_ORDER.indexOf(a.type),tb_=_TYPE_ORDER.indexOf(b.type);
+  return ta!==tb_?ta-tb_:a.name.localeCompare(b.name);
+ });
+ if(!craftable.length){
+  body.innerHTML='<p style="color:#7e7e8e;font-size:12px;padding:8px 0">No items with craft recipes yet.</p>';
+  return;
+ }
+ const groups={T:[],B:[],P:[],C:[],U:[]};
+ craftable.forEach(it=>{if(groups[it.type])groups[it.type].push(it);});
+ const groupLabels={T:'Tools',B:'Blocks',P:'Pickups',C:'Craftables',U:'Utility Machines'};
+ let h='';
+ _TYPE_ORDER.forEach(type=>{
+  if(!groups[type].length)return;
+  h+='<h2>'+type+' &mdash; '+groupLabels[type]+'</h2>';
+  groups[type].forEach(it=>{
+   h+='<div class="tree-section">'+buildCraftNodeHTML(it.name,0,new Set())+'</div>';
+  });
+ });
+ body.innerHTML=h;
 }
 
 function detailsHTML(it,i){
@@ -215,20 +603,19 @@ function detailsHTML(it,i){
    ${it.behavior==='l'?`<label>Loot: <input value="${it.arg1||''}" onchange="items[${i}].arg1=this.value" style="width:80px"></label>`:''}`;
  }
  if(it.type==='P'){
-  return `<label>Category: <select onchange="items[${i}].category=this.value">${optList(CAT_LABELS,it.category)}</select></label>
-   <label><input type="checkbox" ${it.behavior==='d'?'checked':''} onchange="items[${i}].behavior=this.checked?'d':'';if(this.checked&&!items[${i}].craft.length)items[${i}].craft.push({name:'',count:1});renderItems()"> Has drops</label>`;
+  return `<label>Category: <select onchange="items[${i}].category=this.value">${optList(CAT_LABELS,it.category)}</select></label>`;
  }
  if(it.type==='C'){
   return `<label>Category: <select onchange="items[${i}].category=this.value">${optList(CAT_LABELS,it.category)}</select></label>`;
  }
  if(it.type==='U'){
   const recs=(it.recipes||[]).map((r,j)=>`<div style="display:flex;gap:4px;align-items:center;margin:2px 0">
-   <select onchange="items[${i}].recipes[${j}].inp=this.value">${nameSelectOpts(r.inp)}</select>
+   <span class="proc-drop-zone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropProcessItem(event,${i},${j},'inp')"><select onchange="items[${i}].recipes[${j}].inp=this.value">${nameSelectOpts(r.inp)}</select></span>
    <span>→</span>
-   <select onchange="items[${i}].recipes[${j}].out=this.value">${nameSelectOpts(r.out)}</select>
+   <span class="proc-drop-zone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropProcessItem(event,${i},${j},'out')"><select onchange="items[${i}].recipes[${j}].out=this.value">${nameSelectOpts(r.out)}</select></span>
    <input type="number" value="${r.count}" min="1" max="9" style="width:45px" onchange="items[${i}].recipes[${j}].count=+this.value">
    <button class="btn btn-del" onclick="items[${i}].recipes.splice(${j},1);renderItems()">✕</button></div>`).join('');
-  return `<div style="font-size:11px;color:var(--accent2)">Processes (input → output×n):</div>${recs}
+  return `<div style="font-size:11px;color:var(--accent2)">Processes (input → output×n) — <em>drag items here</em>:</div>${recs}
    <button class="btn" style="font-size:10px;padding:2px 6px;margin-top:2px" onclick="if(!items[${i}].recipes)items[${i}].recipes=[];items[${i}].recipes.push({inp:'',out:'',count:1});renderItems()">+ recipe</button>`;
  }
  return '';
@@ -241,7 +628,7 @@ function nameSelectOpts(cur){
 }
 
 function craftHTML(it,i){
- if(it.type==='T'||it.type==='C'||it.type==='U'||(it.type==='B'&&(it.behavior==='c'||it.behavior==='d'))||(it.type==='P'&&it.behavior==='d')){
+ if(it.type==='T'||it.type==='C'||it.type==='U'||(it.type==='B'&&(it.behavior==='c'||it.behavior==='d'))){
   let craftLabel=it.type==='U'?'Craft recipe (to make this machine):':'';
   let h=`<div style="font-size:11px;color:var(--accent2)">${craftLabel}</div><div class="ingr-drop-zone" data-item-idx="${i}"
    ondragover="event.preventDefault();this.classList.add('drag-over')"
@@ -284,14 +671,33 @@ function dropIngredient(e,itemIdx){
  const name=e.dataTransfer.getData('text/plain');
  if(!name||!names.includes(name))return;
  const it=items[itemIdx];
- // If ingredient already exists, increment count
- const existing=it.craft.find(c=>c.name===name);
- if(existing){existing.count=Math.min(existing.count+1,9);}
- else{it.craft.push({name,count:1});}
+ it.craft.push({name,count:1});
+ renderItems();
+}
+
+function dropProcessItem(e,itemIdx,recipeIdx,field){
+ e.preventDefault();
+ e.stopPropagation();
+ const zone=e.currentTarget;
+ zone.classList.remove('drag-over');
+ const name=e.dataTransfer.getData('text/plain');
+ if(!name||!names.includes(name))return;
+ const it=items[itemIdx];
+ if(!it.recipes)it.recipes=[];
+ // If recipeIdx is valid, update existing recipe field
+ if(recipeIdx>=0 && recipeIdx<it.recipes.length){
+  it.recipes[recipeIdx][field]=name;
+ }else{
+  // Create new recipe with this item
+  const nr={inp:'',out:'',count:1};
+  nr[field]=name;
+  it.recipes.push(nr);
+ }
  renderItems();
 }
 
 function renderCrops(){
+ crops.sort((a,b)=>a.name.localeCompare(b.name));
  const tb=document.getElementById('crops-body'); tb.innerHTML='';
  crops.forEach((c,i)=>{
   const tr=document.createElement('tr');
@@ -390,11 +796,11 @@ function buildDefsRaw(){
    else if(it.behavior==='l') parts.push(it.arg1||'t');
   }else if(it.type==='P'){
    parts.push(it.category);
-   if(it.behavior==='d') it.craft.forEach(c=>parts.push('d',c.name,c.count));
   }else if(it.type==='C'){
    parts.push(it.category);
    it.craft.forEach(c=>parts.push(c.name,c.count));
   }else if(it.type==='U'){
+   parts.push(it.craft.length);
    it.craft.forEach(c=>parts.push(c.name,c.count));
    (it.recipes||[]).forEach(r=>parts.push(r.inp,r.out,r.count));
   }
@@ -561,6 +967,7 @@ function renderAll(){renderItems();renderCrops();renderWalls();renderNames();ren
 // ── Init ──
 initDefaults();
 renderAll();
+initPickerEvents();
 if(!navigator.clipboard) document.getElementById('browser-warn').style.display='block';
 </script>
 </body>

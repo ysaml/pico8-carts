@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PICO-8 World Generation Editor</title>
+<style>
+:root{--bg:#1d2b53;--bg2:#1a1a2e;--fg:#fff1e8;--accent:#ff77a8;--accent2:#ffccaa;--green:#00e436;
+--blue:#29adff;--dark:#0d0d1a;--input-bg:#16213e;--border:#3a3f5c;--red:#ff004d;--yellow:#fff024;
+--trans-checker:#2a2a3e;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font:14px 'Segoe UI',system-ui,sans-serif;background:var(--bg2);color:var(--fg);padding:16px;min-height:100vh;}
+h1{color:var(--accent);margin-bottom:4px;font-size:22px;}
+h2{color:var(--accent2);margin:16px 0 8px;font-size:16px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+h3{color:var(--blue);font-size:13px;margin:10px 0 6px;}
+.subtitle{color:#7e7e8e;font-size:12px;margin-bottom:12px;}
+.tabs{display:flex;gap:4px;margin-bottom:0;}
+.tab{padding:8px 16px;background:var(--dark);border:1px solid var(--border);border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;color:var(--fg);font-size:13px;user-select:none;}
+.tab.active{background:var(--bg);color:var(--accent);border-color:var(--accent);}
+.panel{display:none;background:var(--bg);border:1px solid var(--border);border-radius:0 6px 6px 6px;padding:16px;}
+.panel.active{display:block;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:var(--dark);color:var(--accent2);padding:6px 8px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;}
+td{padding:4px 8px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:hover td{background:rgba(255,255,255,.03);}
+input,select,textarea{background:var(--input-bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font:inherit;font-size:12px;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);}
+input[type="number"]{width:70px;}
+input[type="range"]{width:120px;vertical-align:middle;}
+.btn{padding:6px 14px;border:1px solid var(--border);border-radius:4px;cursor:pointer;font:inherit;font-size:12px;background:var(--dark);color:var(--fg);transition:.15s;}
+.btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn-add{border-color:var(--green);color:var(--green);}
+.btn-add:hover{background:var(--green);color:var(--dark);}
+.btn-del{border-color:var(--red);color:var(--red);font-size:11px;padding:3px 8px;}
+.btn-del:hover{background:var(--red);color:#fff;}
+.btn-export{border-color:var(--blue);color:var(--blue);}
+.btn-export:hover{background:var(--blue);color:var(--dark);}
+.btn-row{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center;}
+.export-area{width:100%;min-height:200px;font:12px 'Consolas','Courier New',monospace;background:var(--dark);color:var(--green);margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:4px;white-space:pre-wrap;word-break:break-all;resize:vertical;}
+.help{color:#7e7e8e;font-size:11px;margin:4px 0;}
+.row-flex{display:flex;gap:12px;flex-wrap:wrap;}
+.row-flex>*{flex:1;min-width:200px;}
+.param-grid{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;align-items:center;font-size:13px;}
+.param-grid label{color:var(--accent2);font-size:12px;}
+.param-grid .val{color:var(--green);font-size:12px;min-width:30px;display:inline-block;}
+.weight-bar{height:14px;background:var(--green);border-radius:2px;min-width:2px;transition:width .2s;}
+.weight-cell{display:flex;align-items:center;gap:6px;}
+canvas{image-rendering:pixelated;}
+.spr-thumb{width:24px;height:24px;image-rendering:pixelated;display:inline-block;background:var(--dark);border:1px solid var(--border);border-radius:2px;vertical-align:middle;}
+/* room editor */
+.room-sidebar{width:200px;flex-shrink:0;}
+.room-list{max-height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;background:var(--dark);}
+.room-entry{padding:6px 8px;cursor:pointer;font-size:12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.room-entry:hover{background:rgba(255,255,255,.05);}
+.room-entry.active{background:var(--bg);color:var(--accent);border-left:3px solid var(--accent);}
+.room-canvas-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;}
+#room-canvas{border:1px solid var(--accent);cursor:crosshair;background:repeating-conic-gradient(var(--trans-checker) 0% 25%, transparent 0% 50%) 50% / 16px 16px;}
+.tile-palette-wrap{max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;padding:4px;background:var(--dark);}
+#tile-palette-canvas{cursor:pointer;}
+.selected-tile{display:flex;align-items:center;gap:8px;padding:4px 8px;background:var(--dark);border:1px solid var(--border);border-radius:4px;font-size:12px;}
+.selected-tile canvas{width:32px;height:32px;border:1px solid var(--accent);}
+/* world map */
+#worldmap-canvas{border:1px solid var(--accent);cursor:crosshair;}
+.wm-legend{font-size:11px;color:#7e7e8e;margin:8px 0;}
+.wm-legend span{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:3px;border-radius:2px;}
+.mode-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;}
+.mode-0{background:#00e436;color:#0d0d1a;}
+.mode-1{background:#ffa300;color:#0d0d1a;}
+.mode-2{background:#ff004d;color:#fff;}
+.copied{color:var(--green)!important;border-color:var(--green)!important;}
+#status{position:fixed;bottom:16px;right:16px;padding:8px 16px;border-radius:6px;font-size:12px;opacity:0;transition:.3s;pointer-events:none;z-index:100;}
+#status.show{opacity:1;}
+#status.ok{background:var(--green);color:var(--dark);}
+#status.err{background:var(--red);color:#fff;}
+.file-bar{margin-bottom:12px;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.item-tool{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:11px;background:var(--dark);}
+.item-tool:hover{border-color:var(--green);color:var(--green);}
+.item-tool.active{border-color:var(--accent);color:var(--accent);background:var(--bg);}
+</style>
+</head>
+<body>
+
+<h1>🌊 Kelper — World Generation Editor</h1>
+<p class="subtitle">Configure pickup scatter, design hand-crafted rooms, and place them on the world map. Exports Lua config for menu.p8.</p>
+
+<div class="file-bar">
+ <button class="btn" onclick="loadSpritesheet()" id="btn-sheet">📁 Load Spritesheet (fishing.p8)</button>
+ <button class="btn" onclick="loadCatalog()">📁 Load Catalog (catalog.lua)</button>
+ <button class="btn btn-export" onclick="saveConfig()">💾 Save Config (JSON)</button>
+ <button class="btn" onclick="loadConfig()">📂 Load Config (JSON)</button>
+ <button class="btn btn-add" onclick="copyExport()" id="btn-copy">📋 Copy Export to Clipboard</button>
+ <span id="ss-status" style="color:#7e7e8e;font-size:11px;">No spritesheet loaded</span>
+</div>
+
+<div class="tabs">
+ <div class="tab active" onclick="switchTab(0)">🎲 Scatter</div>
+ <div class="tab" onclick="switchTab(1)">🏠 Room Editor</div>
+ <div class="tab" onclick="switchTab(2)">🗺️ World Map</div>
+ <div class="tab" onclick="switchTab(3)">📦 Export</div>
+</div>
+
+<!-- ═══════ SCATTER TAB ═══════ -->
+<div class="panel active" id="p-scatter">
+ <h2>Pickup Scatter Configuration</h2>
+ <p class="help">Configure which items spawn when a new world is generated. Weights determine relative probability.</p>
+
+ <div class="row-flex" style="margin-top:12px;">
+  <div>
+   <h3>Distribution Mode</h3>
+   <div class="param-grid">
+    <label>Mode:</label>
+    <select id="sc-mode" onchange="updateScatterMode()">
+     <option value="0">Scattered (uniform thin)</option>
+     <option value="1">Clumped (hotspot clusters)</option>
+     <option value="2">Ruins (only in room areas)</option>
+    </select>
+    <label>Density %:</label>
+    <div><input type="range" id="sc-dens" min="0.5" max="15" step="0.5" value="3" oninput="updateDensVal()"> <span class="val" id="sc-dens-val">3</span></div>
+    <label id="lbl-clumps">Clump Count:</label>
+    <input type="number" id="sc-clumps" min="1" max="30" value="6">
+    <label id="lbl-radius">Clump Radius:</label>
+    <input type="number" id="sc-clump-r" min="1" max="20" value="4">
+   </div>
+  </div>
+  <div>
+   <h3>Scatter Preview</h3>
+   <canvas id="scatter-preview" width="288" height="288" style="border:1px solid var(--border);border-radius:4px;width:288px;"></canvas>
+   <div class="btn-row"><button class="btn" onclick="renderScatterPreview()">🔄 Refresh Preview</button></div>
+  </div>
+ </div>
+
+ <h3>Item Weights</h3>
+ <div class="btn-row">
+  <button class="btn btn-add" onclick="addScatterItem()">+ Add Item</button>
+  <span class="help">Only Pickup (P) type catalog items can be scattered.</span>
+ </div>
+ <table id="scatter-table">
+  <thead><tr><th style="width:24px"></th><th>Item Name</th><th style="width:80px">Weight</th><th style="width:200px">Probability</th><th style="width:50px"></th></tr></thead>
+  <tbody id="scatter-tbody"></tbody>
+ </table>
+</div>
+
+<!-- ═══════ ROOM EDITOR TAB ═══════ -->
+<div class="panel" id="p-rooms">
+ <h2>Room Template Editor</h2>
+ <p class="help">Design hand-crafted room layouts. Transparent tiles (checkerboard) preserve the procedural terrain beneath.</p>
+
+ <div style="display:flex;gap:12px;">
+  <div class="room-sidebar">
+   <div class="btn-row">
+    <button class="btn btn-add" onclick="addRoom()">+ New Room</button>
+   </div>
+   <div class="room-list" id="room-list"></div>
+   <div style="margin-top:10px;" id="room-props"></div>
+  </div>
+
+  <div class="room-canvas-wrap">
+   <div class="btn-row">
+    <span class="selected-tile" id="sel-tile-display">
+     <canvas id="sel-tile-canvas" width="8" height="8"></canvas>
+     <span id="sel-tile-label">Tile: 255 (transparent)</span>
+    </span>
+    <button class="btn" onclick="setTileTool('paint')" id="btn-paint">🖌️ Paint</button>
+    <button class="btn" onclick="setTileTool('erase')" id="btn-erase">🧽 Erase (→ transparent)</button>
+    <button class="btn" onclick="setTileTool('item')" id="btn-item">📦 Place Item</button>
+    <select id="item-place-sel" style="width:120px;"></select>
+   </div>
+   <canvas id="room-canvas" width="256" height="256"></canvas>
+   <div class="help" id="room-info">No room selected.</div>
+  </div>
+
+  <div style="width:180px;flex-shrink:0;">
+   <h3>Tile Palette</h3>
+   <div class="tile-palette-wrap">
+    <canvas id="tile-palette-canvas" width="128" height="128" style="width:170px;height:170px;"></canvas>
+   </div>
+   <div class="help">Click a sprite to select it for painting.</div>
+  </div>
+ </div>
+</div>
+
+<!-- ═══════ WORLD MAP TAB ═══════ -->
+<div class="panel" id="p-worldmap">
+ <h2>World Map — Room Placement</h2>
+ <p class="help">Click to place selected room template. Right-click to remove placements. The grid is 48×48 tiles (3×3 chunks of 16×16).</p>
+
+ <div style="display:flex;gap:16px;">
+  <div>
+   <div class="btn-row">
+    <label style="font-size:12px;color:var(--accent2);">Room to place:</label>
+    <select id="wm-room-sel" style="width:180px;" onchange="wmSelectRoom()"></select>
+    <button class="btn btn-del" onclick="wmClearAll()">Clear All Placements</button>
+   </div>
+   <canvas id="worldmap-canvas" width="480" height="480" style="width:480px;height:480px;"></canvas>
+   <div class="wm-legend">
+    <span style="background:var(--accent)"></span> Room overlays &nbsp;
+    <span style="background:rgba(0,228,54,.4)"></span> Chunk boundaries &nbsp;
+    Grid: 48×48 tiles, each cell = 10px
+   </div>
+  </div>
+  <div style="min-width:200px;">
+   <h3>Placements</h3>
+   <div id="wm-placements-list" style="max-height:400px;overflow-y:auto;font-size:11px;"></div>
+  </div>
+ </div>
+</div>
+
+<!-- ═══════ EXPORT TAB ═══════ -->
+<div class="panel" id="p-export">
+ <h2>Export to PICO-8</h2>
+ <p class="help">Copy the generated Lua code below and paste it into your <b>menu.p8</b>, replacing the existing worldgen config section.</p>
+
+ <div class="btn-row">
+  <button class="btn btn-export" onclick="doExport()">⚡ Generate Lua</button>
+  <button class="btn" onclick="copyExport()">📋 Copy to Clipboard</button>
+ </div>
+ <textarea class="export-area" id="export-area" readonly></textarea>
+</div>
+
+<div id="status"></div>
+
+<!-- hidden spritesheet canvas -->
+<canvas id="spr-sheet-canvas" width="128" height="128" style="display:none"></canvas>
+
+<script>
+// ── PICO-8 Palette ──
+const P8PAL = [
+ [0,0,0],[29,43,83],[126,37,83],[0,135,81],
+ [171,82,54],[95,87,79],[194,195,199],[255,241,232],
+ [255,0,77],[255,163,0],[255,236,39],[0,228,54],
+ [41,173,255],[131,118,156],[255,119,168],[255,204,170]
+];
+
+// ── Data Model ──
+let catalogNames = [];
+let pickupItems = []; // names of P-type items from catalog
+let scatterItems = [
+ {name:'stone',weight:40},{name:'pebble',weight:20},{name:'stick',weight:15},
+ {name:'shell',weight:10},{name:'coral',weight:5},{name:'kelp_leaf',weight:3},
+ {name:'can',weight:2},{name:'paper',weight:2},{name:'plastic',weight:2},
+ {name:'coral_polyp',weight:1}
+];
+let scatterMode = 0;
+let scatterDens = 3;
+let scatterClumps = 6;
+let scatterClumpR = 4;
+
+let rooms = []; // {name, w, h, tiles:[], items:[{dx,dy,name}]}
+let placements = []; // {roomIdx, tx, ty}
+
+let selectedTile = 255; // 255 = transparent
+let tileTool = 'paint'; // 'paint', 'erase', 'item'
+let currentRoom = -1;
+let wmSelectedRoom = 0;
+
+// ── Spritesheet ──
+let gfxPixels = null;
+let sheetLoaded = false;
+
+function parseGfxSection(text) {
+ const lines = text.split('\n');
+ let inGfx = false;
+ const rows = [];
+ for (const line of lines) {
+  if (line.startsWith('__gfx__')) { inGfx = true; continue; }
+  if (inGfx) {
+   if (line.startsWith('__')) break;
+   if (line.length >= 128) rows.push(line.substring(0, 128));
+  }
+ }
+ if (rows.length < 128) return null;
+ const px = new Uint8Array(128 * 128);
+ for (let y = 0; y < 128; y++) {
+  for (let x = 0; x < 128; x++) {
+   px[y * 128 + x] = parseInt(rows[y][x], 16) || 0;
+  }
+ }
+ return px;
+}
+
+function drawSpriteToCanvas(canvas, sprIdx, scale) {
+ if (!gfxPixels) return;
+ scale = scale || 1;
+ const sx = (sprIdx % 16) * 8, sy = Math.floor(sprIdx / 16) * 8;
+ const ctx = canvas.getContext('2d');
+ const id = ctx.createImageData(8 * scale, 8 * scale);
+ for (let py = 0; py < 8; py++) {
+  for (let px = 0; px < 8; px++) {
+   const ci = gfxPixels[(sy + py) * 128 + sx + px];
+   const [r, g, b] = P8PAL[ci];
+   for (let dy = 0; dy < scale; dy++) {
+    for (let dx = 0; dx < scale; dx++) {
+     const off = ((py * scale + dy) * 8 * scale + px * scale + dx) * 4;
+     id.data[off] = r; id.data[off+1] = g; id.data[off+2] = b; id.data[off+3] = ci === 0 ? 0 : 255;
+    }
+   }
+  }
+ }
+ ctx.putImageData(id, 0, 0);
+}
+
+function renderSheetCanvas() {
+ if (!gfxPixels) return;
+ const c = document.getElementById('spr-sheet-canvas');
+ const ctx = c.getContext('2d');
+ const id = ctx.createImageData(128, 128);
+ for (let i = 0; i < 128 * 128; i++) {
+  const ci = gfxPixels[i];
+  const [r, g, b] = P8PAL[ci];
+  id.data[i*4] = r; id.data[i*4+1] = g; id.data[i*4+2] = b; id.data[i*4+3] = 255;
+ }
+ ctx.putImageData(id, 0, 0);
+}
+
+async function loadSpritesheet() {
+ try {
+  await new Promise((resolve, reject) => {
+   const inp = document.createElement('input');
+   inp.type = 'file'; inp.accept = '.p8,.png,.gif';
+   inp.onchange = () => {
+    const file = inp.files[0];
+    if (!file) { reject(new DOMException('', 'AbortError')); return; }
+    if (file.name.toLowerCase().endsWith('.p8')) {
+     const reader = new FileReader();
+     reader.onload = () => {
+      gfxPixels = parseGfxSection(reader.result);
+      if (!gfxPixels) { reject(new Error('No __gfx__ section found')); return; }
+      sheetLoaded = true;
+      renderSheetCanvas();
+      renderTilePalette();
+      renderScatterTable();
+      renderRoomCanvas();
+      document.getElementById('ss-status').textContent = '✅ ' + file.name;
+      resolve();
+     };
+     reader.onerror = () => reject(reader.error);
+     reader.readAsText(file);
+    } else {
+     // PNG/GIF image path
+     const url = URL.createObjectURL(file);
+     const img = new Image();
+     img.onload = () => {
+      const c = document.getElementById('spr-sheet-canvas');
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, 128, 128);
+      const id = ctx.getImageData(0, 0, 128, 128);
+      gfxPixels = new Uint8Array(128 * 128);
+      // approximate palette match
+      for (let i = 0; i < 128 * 128; i++) {
+       const r = id.data[i*4], g = id.data[i*4+1], b = id.data[i*4+2];
+       let best = 0, bestD = Infinity;
+       for (let p = 0; p < 16; p++) {
+        const dr = r - P8PAL[p][0], dg = g - P8PAL[p][1], db = b - P8PAL[p][2];
+        const d = dr*dr + dg*dg + db*db;
+        if (d < bestD) { bestD = d; best = p; }
+       }
+       gfxPixels[i] = best;
+      }
+      sheetLoaded = true;
+      renderSheetCanvas();
+      renderTilePalette();
+      renderScatterTable();
+      renderRoomCanvas();
+      document.getElementById('ss-status').textContent = '✅ ' + file.name;
+      URL.revokeObjectURL(url);
+      resolve();
+     };
+     img.onerror = () => reject(new Error('Image load failed'));
+     img.src = url;
+    }
+   };
+   inp.click();
+  });
+  showStatus('Spritesheet loaded!', 'ok');
+ } catch(e) { if (e.name !== 'AbortError') showStatus('Error: ' + e.message, 'err'); }
+}
+
+async function loadCatalog() {
+ try {
+  await new Promise((resolve, reject) => {
+   const inp = document.createElement('input');
+   inp.type = 'file'; inp.accept = '.lua,.txt';
+   inp.onchange = () => {
+    const file = inp.files[0];
+    if (!file) { reject(new DOMException('', 'AbortError')); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+     const text = reader.result;
+     const nm = text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
+     const df = text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
+     if (!nm) { reject(new Error('No catalog_names_raw found')); return; }
+     catalogNames = nm[1].split(',');
+     pickupItems = [];
+     if (df) {
+      const defs = df[1].split('|');
+      for (const d of defs) {
+       const parts = d.split(',');
+       if (parts[2] === 'P') pickupItems.push(parts[0]);
+      }
+     }
+     renderScatterTable();
+     renderItemPlaceSelect();
+     resolve();
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+   };
+   inp.click();
+  });
+  showStatus('Catalog loaded: ' + catalogNames.length + ' items, ' + pickupItems.length + ' pickups', 'ok');
+ } catch(e) { if (e.name !== 'AbortError') showStatus('Error: ' + e.message, 'err'); }
+}
+
+// ── Status ──
+function showStatus(msg, type) {
+ const el = document.getElementById('status');
+ el.textContent = msg;
+ el.className = 'show ' + (type||'ok');
+ setTimeout(() => el.className = '', 2500);
+}
+
+// ── Tab switching ──
+function switchTab(idx) {
+ document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+ document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+ if (idx === 1) { renderRoomCanvas(); renderTilePalette(); }
+ if (idx === 2) renderWorldMap();
+ if (idx === 3) doExport();
+}
+
+// ═══════════════════════════════════════
+// SCATTER CONFIG
+// ═══════════════════════════════════════
+
+function updateScatterMode() {
+ scatterMode = parseInt(document.getElementById('sc-mode').value);
+ const show = scatterMode === 1;
+ document.getElementById('lbl-clumps').style.display = show ? '' : 'none';
+ document.getElementById('sc-clumps').style.display = show ? '' : 'none';
+ document.getElementById('lbl-radius').style.display = show ? '' : 'none';
+ document.getElementById('sc-clump-r').style.display = show ? '' : 'none';
+}
+
+function updateDensVal() {
+ document.getElementById('sc-dens-val').textContent = document.getElementById('sc-dens').value;
+}
+
+function getTotalWeight() {
+ return scatterItems.reduce((s, i) => s + i.weight, 0);
+}
+
+function renderScatterTable() {
+ const tbody = document.getElementById('scatter-tbody');
+ const total = getTotalWeight();
+ tbody.innerHTML = '';
+ scatterItems.forEach((item, idx) => {
+  const pct = total > 0 ? (item.weight / total * 100).toFixed(1) : 0;
+  const barW = total > 0 ? Math.max(2, item.weight / total * 180) : 0;
+  // build item options
+  let opts = '';
+  const available = pickupItems.length > 0 ? pickupItems : catalogNames;
+  for (const n of available) {
+   opts += `<option value="${n}" ${n===item.name?'selected':''}>${n}</option>`;
+  }
+  const sprIdx = getSprForName(item.name);
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+   <td><canvas class="spr-thumb" width="8" height="8" style="width:24px;height:24px;" data-spr="${sprIdx}"></canvas></td>
+   <td><select onchange="scatterItems[${idx}].name=this.value;renderScatterTable()">${opts}</select></td>
+   <td><input type="number" min="0" max="999" value="${item.weight}" onchange="scatterItems[${idx}].weight=+this.value;renderScatterTable()" style="width:60px;"></td>
+   <td><div class="weight-cell"><div class="weight-bar" style="width:${barW}px"></div><span style="font-size:11px;color:var(--accent2)">${pct}%</span></div></td>
+   <td><button class="btn btn-del" onclick="scatterItems.splice(${idx},1);renderScatterTable()">✕</button></td>`;
+  tbody.appendChild(tr);
+  if (sheetLoaded) {
+   const c = tr.querySelector('canvas');
+   if (c && sprIdx >= 0) drawSpriteToCanvas(c, sprIdx);
+  }
+ });
+}
+
+function getSprForName(name) {
+ // try to find sprite index from catalog defs
+ const el = document.getElementById('export-area');
+ // simple: use default mapping
+ const map = {stone:13,pebble:20,stick:10,shell:14,coral:88,kelp_leaf:24,can:11,paper:9,plastic:8,coral_polyp:90,
+  cabbage:26,celery:25,peas:27,kelp:105,wooden_wall:15,stone_wall:63,coral_wall:58,
+  seaweed_rope:103,chest:47,grinder:125,kiln:126,gloves:0,scissors:121,hammer:124,net:123,shell_wall:0};
+ return map[name] ?? -1;
+}
+
+function addScatterItem() {
+ const available = pickupItems.length > 0 ? pickupItems : ['stone','pebble','stick','shell'];
+ const existing = new Set(scatterItems.map(i=>i.name));
+ const next = available.find(n => !existing.has(n)) || available[0];
+ scatterItems.push({name: next, weight: 5});
+ renderScatterTable();
+}
+
+// Simple scatter preview (pseudo-random visualization)
+function renderScatterPreview() {
+ const c = document.getElementById('scatter-preview');
+ const ctx = c.getContext('2d');
+ const W = 288, H = 288;
+ ctx.fillStyle = '#1d2b53';
+ ctx.fillRect(0, 0, W, H);
+
+ const mode = parseInt(document.getElementById('sc-mode').value);
+ const dens = parseFloat(document.getElementById('sc-dens').value);
+ const clumps = parseInt(document.getElementById('sc-clumps').value) || 6;
+ const clumpR = parseInt(document.getElementById('sc-clump-r').value) || 4;
+ const gridW = 48, gridH = 48;
+ const cellW = W / gridW, cellH = H / gridH;
+
+ // Draw chunk grid
+ ctx.strokeStyle = 'rgba(0,228,54,0.2)';
+ ctx.lineWidth = 1;
+ for (let i = 0; i <= 3; i++) {
+  ctx.beginPath();
+  ctx.moveTo(i * W / 3, 0); ctx.lineTo(i * W / 3, H);
+  ctx.moveTo(0, i * H / 3); ctx.lineTo(W, i * H / 3);
+  ctx.stroke();
+ }
+
+ // Seed-based pseudo-random
+ let seed = 12345;
+ function prng() { seed = (seed * 16807 + 0) % 2147483647; return (seed & 0xfffffff) / 0xfffffff; }
+
+ const total = getTotalWeight();
+ if (total <= 0 || scatterItems.length === 0) return;
+
+ // Color per item
+ const colors = ['#00e436','#29adff','#ffa300','#ff77a8','#ffec27','#ff004d','#c2c3c7','#83769c','#ffccaa','#ab5236'];
+
+ function pickColor() {
+  const r = prng() * total;
+  let acc = 0;
+  for (let i = 0; i < scatterItems.length; i++) {
+   acc += scatterItems[i].weight;
+   if (r <= acc) return colors[i % colors.length];
+  }
+  return colors[0];
+ }
+
+ if (mode === 0) {
+  // Scattered
+  for (let ty = 0; ty < gridH; ty++) {
+   for (let tx = 0; tx < gridW; tx++) {
+    if (prng() * 100 < dens) {
+     ctx.fillStyle = pickColor();
+     ctx.fillRect(tx * cellW + 1, ty * cellH + 1, cellW - 2, cellH - 2);
+    }
+   }
+  }
+ } else if (mode === 1) {
+  // Clumped
+  const spots = [];
+  for (let i = 0; i < clumps; i++) spots.push({x: Math.floor(prng() * gridW), y: Math.floor(prng() * gridH)});
+  // Draw hotspot circles
+  ctx.strokeStyle = 'rgba(255,163,0,0.3)';
+  for (const s of spots) {
+   ctx.beginPath();
+   ctx.arc(s.x * cellW + cellW/2, s.y * cellH + cellH/2, clumpR * cellW, 0, Math.PI*2);
+   ctx.stroke();
+  }
+  for (let ty = 0; ty < gridH; ty++) {
+   for (let tx = 0; tx < gridW; tx++) {
+    let near = false;
+    for (const s of spots) {
+     if (Math.abs(tx - s.x) + Math.abs(ty - s.y) <= clumpR) { near = true; break; }
+    }
+    if (near && prng() * 100 < dens * 3) {
+     ctx.fillStyle = pickColor();
+     ctx.fillRect(tx * cellW + 1, ty * cellH + 1, cellW - 2, cellH - 2);
+    }
+   }
+  }
+ } else if (mode === 2) {
+  // Ruins — show room areas
+  ctx.fillStyle = 'rgba(255,0,77,0.15)';
+  for (const p of placements) {
+   const rm = rooms[p.roomIdx];
+   if (!rm) continue;
+   ctx.fillRect(p.tx * cellW, p.ty * cellH, rm.w * cellW, rm.h * cellH);
+  }
+  for (const p of placements) {
+   const rm = rooms[p.roomIdx];
+   if (!rm) continue;
+   for (let ry = 0; ry < rm.h; ry++) {
+    for (let rx = 0; rx < rm.w; rx++) {
+     if (prng() * 100 < dens * 5) {
+      ctx.fillStyle = pickColor();
+      const tx = p.tx + rx, ty = p.ty + ry;
+      ctx.fillRect(tx * cellW + 1, ty * cellH + 1, cellW - 2, cellH - 2);
+     }
+    }
+   }
+  }
+ }
+
+ // Legend
+ ctx.fillStyle = '#7e7e8e';
+ ctx.font = '10px sans-serif';
+ ctx.fillText(['Scattered','Clumped','Ruins'][mode] + ' — density ' + dens + '%', 4, H - 4);
+}
+
+// ═══════════════════════════════════════
+// ROOM EDITOR
+// ═══════════════════════════════════════
+
+function addRoom() {
+ const name = 'room_' + (rooms.length + 1);
+ const w = 8, h = 6;
+ const tiles = new Array(w * h).fill(255);
+ rooms.push({name, w, h, tiles, items: []});
+ currentRoom = rooms.length - 1;
+ renderRoomList();
+ renderRoomCanvas();
+ renderWmRoomSelect();
+}
+
+function selectRoom(idx) {
+ currentRoom = idx;
+ renderRoomList();
+ renderRoomCanvas();
+ renderRoomProps();
+}
+
+function deleteRoom(idx) {
+ rooms.splice(idx, 1);
+ // fix placements
+ placements = placements.filter(p => p.roomIdx !== idx).map(p => {
+  if (p.roomIdx > idx) p.roomIdx--;
+  return p;
+ });
+ if (currentRoom >= rooms.length) currentRoom = rooms.length - 1;
+ renderRoomList();
+ renderRoomCanvas();
+ renderRoomProps();
+ renderWmRoomSelect();
+}
+
+function renderRoomList() {
+ const el = document.getElementById('room-list');
+ el.innerHTML = '';
+ rooms.forEach((rm, i) => {
+  const div = document.createElement('div');
+  div.className = 'room-entry' + (i === currentRoom ? ' active' : '');
+  div.innerHTML = `<span onclick="selectRoom(${i})">${rm.name} <span style="color:#7e7e8e">(${rm.w}×${rm.h})</span></span>
+   <button class="btn btn-del" onclick="event.stopPropagation();deleteRoom(${i})">✕</button>`;
+  div.onclick = () => selectRoom(i);
+  el.appendChild(div);
+ });
+}
+
+function renderRoomProps() {
+ const el = document.getElementById('room-props');
+ if (currentRoom < 0 || !rooms[currentRoom]) { el.innerHTML = ''; return; }
+ const rm = rooms[currentRoom];
+ el.innerHTML = `
+  <h3>Room Properties</h3>
+  <div class="param-grid">
+   <label>Name:</label>
+   <input value="${rm.name}" onchange="rooms[${currentRoom}].name=this.value;renderRoomList();renderWmRoomSelect()">
+   <label>Width:</label>
+   <input type="number" min="2" max="32" value="${rm.w}" onchange="resizeRoom(${currentRoom},+this.value,rooms[${currentRoom}].h)">
+   <label>Height:</label>
+   <input type="number" min="2" max="32" value="${rm.h}" onchange="resizeRoom(${currentRoom},rooms[${currentRoom}].w,+this.value)">
+  </div>
+  <h3>Item Spawn Points (${rm.items.length})</h3>
+  <div id="room-items-list" style="font-size:11px;max-height:120px;overflow-y:auto;"></div>`;
+ renderRoomItemsList();
+}
+
+function renderRoomItemsList() {
+ const el = document.getElementById('room-items-list');
+ if (!el || currentRoom < 0) return;
+ const rm = rooms[currentRoom];
+ el.innerHTML = '';
+ rm.items.forEach((it, i) => {
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;gap:4px;align-items:center;margin:2px 0;';
+  div.innerHTML = `<span style="color:var(--accent)">(${it.dx},${it.dy})</span>
+   <span>${it.name}</span>
+   <button class="btn btn-del" style="padding:1px 4px;font-size:10px;" onclick="rooms[${currentRoom}].items.splice(${i},1);renderRoomProps();renderRoomCanvas()">✕</button>`;
+  el.appendChild(div);
+ });
+}
+
+function resizeRoom(idx, nw, nh) {
+ const rm = rooms[idx];
+ const oldTiles = rm.tiles.slice();
+ const ow = rm.w, oh = rm.h;
+ const newTiles = new Array(nw * nh).fill(255);
+ for (let y = 0; y < Math.min(oh, nh); y++) {
+  for (let x = 0; x < Math.min(ow, nw); x++) {
+   newTiles[y * nw + x] = oldTiles[y * ow + x];
+  }
+ }
+ rm.w = nw; rm.h = nh; rm.tiles = newTiles;
+ rm.items = rm.items.filter(it => it.dx < nw && it.dy < nh);
+ renderRoomCanvas();
+ renderRoomList();
+ renderRoomProps();
+}
+
+const ROOM_SCALE = 16; // pixels per tile in the editor
+
+function renderRoomCanvas() {
+ const c = document.getElementById('room-canvas');
+ const ctx = c.getContext('2d');
+ if (currentRoom < 0 || !rooms[currentRoom]) {
+  c.width = 256; c.height = 256;
+  ctx.fillStyle = '#0d0d1a';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#7e7e8e';
+  ctx.font = '14px sans-serif';
+  ctx.fillText('No room selected', 80, 130);
+  return;
+ }
+ const rm = rooms[currentRoom];
+ const S = ROOM_SCALE;
+ c.width = rm.w * S;
+ c.height = rm.h * S;
+
+ for (let y = 0; y < rm.h; y++) {
+  for (let x = 0; x < rm.w; x++) {
+   const t = rm.tiles[y * rm.w + x];
+   if (t === 255) {
+    // transparent — checkerboard
+    for (let py = 0; py < S; py++) {
+     for (let px = 0; px < S; px++) {
+      const dark = ((Math.floor(px/4) + Math.floor(py/4)) % 2 === 0);
+      ctx.fillStyle = dark ? '#1a1a2e' : '#2a2a3e';
+      ctx.fillRect(x * S + px, y * S + py, 1, 1);
+     }
+    }
+   } else if (sheetLoaded && gfxPixels) {
+    // draw sprite tile
+    const sx = (t % 16) * 8, sy = Math.floor(t / 16) * 8;
+    for (let py = 0; py < 8; py++) {
+     for (let px = 0; px < 8; px++) {
+      const ci = gfxPixels[(sy + py) * 128 + sx + px];
+      const [r, g, b] = P8PAL[ci];
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(x * S + px * (S/8), y * S + py * (S/8), S/8, S/8);
+     }
+    }
+   } else {
+    // no spritesheet — show tile ID
+    ctx.fillStyle = t === 0 ? '#000' : `hsl(${t * 23}, 50%, 35%)`;
+    ctx.fillRect(x * S, y * S, S, S);
+    ctx.fillStyle = '#fff';
+    ctx.font = '8px monospace';
+    ctx.fillText(t, x * S + 1, y * S + 10);
+   }
+   // grid
+   ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+   ctx.strokeRect(x * S, y * S, S, S);
+  }
+ }
+
+ // Draw item spawn points
+ for (const it of rm.items) {
+  const cx = it.dx * S + S/2, cy = it.dy * S + S/2;
+  ctx.fillStyle = 'rgba(255,163,0,0.6)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, S/3, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = '7px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(it.name.substring(0,5), cx, cy + 2);
+  ctx.textAlign = 'start';
+ }
+
+ document.getElementById('room-info').textContent =
+  `Room: ${rm.name} — ${rm.w}×${rm.h} tiles — ${rm.items.length} items — ${rm.tiles.filter(t=>t!==255).length} non-transparent tiles`;
+}
+
+// Room canvas interaction
+(function() {
+ const c = document.getElementById('room-canvas');
+ let painting = false;
+
+ c.addEventListener('mousedown', (e) => {
+  painting = true;
+  roomCanvasClick(e);
+ });
+ c.addEventListener('mousemove', (e) => {
+  if (painting && tileTool !== 'item') roomCanvasClick(e);
+ });
+ c.addEventListener('mouseup', () => painting = false);
+ c.addEventListener('mouseleave', () => painting = false);
+
+ c.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (currentRoom < 0 || !rooms[currentRoom]) return;
+  const rm = rooms[currentRoom];
+  const rect = c.getBoundingClientRect();
+  const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
+  const tx = Math.floor((e.clientX - rect.left) * scaleX / ROOM_SCALE);
+  const ty = Math.floor((e.clientY - rect.top) * scaleY / ROOM_SCALE);
+  if (tx >= 0 && tx < rm.w && ty >= 0 && ty < rm.h) {
+   rm.tiles[ty * rm.w + tx] = 255;
+   renderRoomCanvas();
+  }
+ });
+})();
+
+function roomCanvasClick(e) {
+ if (currentRoom < 0 || !rooms[currentRoom]) return;
+ const rm = rooms[currentRoom];
+ const c = document.getElementById('room-canvas');
+ const rect = c.getBoundingClientRect();
+ const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
+ const tx = Math.floor((e.clientX - rect.left) * scaleX / ROOM_SCALE);
+ const ty = Math.floor((e.clientY - rect.top) * scaleY / ROOM_SCALE);
+ if (tx < 0 || tx >= rm.w || ty < 0 || ty >= rm.h) return;
+
+ if (tileTool === 'paint') {
+  rm.tiles[ty * rm.w + tx] = selectedTile;
+  renderRoomCanvas();
+ } else if (tileTool === 'erase') {
+  rm.tiles[ty * rm.w + tx] = 255;
+  renderRoomCanvas();
+ } else if (tileTool === 'item') {
+  const sel = document.getElementById('item-place-sel');
+  const name = sel.value;
+  if (!name) return;
+  // remove existing item at this position
+  rm.items = rm.items.filter(it => !(it.dx === tx && it.dy === ty));
+  rm.items.push({dx: tx, dy: ty, name});
+  renderRoomCanvas();
+  renderRoomProps();
+ }
+}
+
+function setTileTool(tool) {
+ tileTool = tool;
+ document.getElementById('btn-paint').classList.toggle('item-tool', false);
+ document.getElementById('btn-erase').classList.toggle('item-tool', false);
+ document.getElementById('btn-item').classList.toggle('item-tool', false);
+ // highlight active
+ const btnMap = {paint: 'btn-paint', erase: 'btn-erase', item: 'btn-item'};
+ document.getElementById(btnMap[tool]).style.borderColor = 'var(--accent)';
+ document.getElementById(btnMap[tool]).style.color = 'var(--accent)';
+ // reset others
+ for (const [k, id] of Object.entries(btnMap)) {
+  if (k !== tool) {
+   document.getElementById(id).style.borderColor = '';
+   document.getElementById(id).style.color = '';
+  }
+ }
+}
+
+// Tile palette
+function renderTilePalette() {
+ const c = document.getElementById('tile-palette-canvas');
+ const ctx = c.getContext('2d');
+ if (!sheetLoaded || !gfxPixels) {
+  ctx.fillStyle = '#0d0d1a';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = '#7e7e8e';
+  ctx.font = '10px sans-serif';
+  ctx.fillText('Load spritesheet first', 8, 68);
+  return;
+ }
+ // draw full spritesheet
+ const id = ctx.createImageData(128, 128);
+ for (let i = 0; i < 128 * 128; i++) {
+  const ci = gfxPixels[i];
+  const [r, g, b] = P8PAL[ci];
+  id.data[i*4] = r; id.data[i*4+1] = g; id.data[i*4+2] = b; id.data[i*4+3] = 255;
+ }
+ ctx.putImageData(id, 0, 0);
+
+ // highlight selected tile
+ if (selectedTile < 256 && selectedTile !== 255) {
+  const sx = (selectedTile % 16) * 8, sy = Math.floor(selectedTile / 16) * 8;
+  ctx.strokeStyle = '#ff77a8';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(sx + 0.5, sy + 0.5, 7, 7);
+ }
+}
+
+(function() {
+ const c = document.getElementById('tile-palette-canvas');
+ c.addEventListener('click', (e) => {
+  const rect = c.getBoundingClientRect();
+  const scaleX = 128 / rect.width, scaleY = 128 / rect.height;
+  const px = Math.floor((e.clientX - rect.left) * scaleX);
+  const py = Math.floor((e.clientY - rect.top) * scaleY);
+  const sprIdx = Math.floor(py / 8) * 16 + Math.floor(px / 8);
+  selectedTile = sprIdx;
+  tileTool = 'paint';
+  setTileTool('paint');
+  updateSelectedTileDisplay();
+  renderTilePalette();
+ });
+})();
+
+function updateSelectedTileDisplay() {
+ const label = document.getElementById('sel-tile-label');
+ const c = document.getElementById('sel-tile-canvas');
+ if (selectedTile === 255) {
+  label.textContent = 'Tile: 255 (transparent)';
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 8, 8);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+   ctx.fillStyle = ((x + y) % 2 === 0) ? '#1a1a2e' : '#2a2a3e';
+   ctx.fillRect(x, y, 1, 1);
+  }
+ } else {
+  label.textContent = `Tile: ${selectedTile}`;
+  if (sheetLoaded) drawSpriteToCanvas(c, selectedTile);
+ }
+}
+
+function renderItemPlaceSelect() {
+ const sel = document.getElementById('item-place-sel');
+ sel.innerHTML = '';
+ const items = pickupItems.length > 0 ? pickupItems : catalogNames;
+ for (const n of items) {
+  sel.innerHTML += `<option value="${n}">${n}</option>`;
+ }
+}
+
+// ═══════════════════════════════════════
+// WORLD MAP
+// ═══════════════════════════════════════
+
+const WM_CELL = 10; // px per tile in world map view
+const WM_W = 48, WM_H = 48;
+
+function renderWmRoomSelect() {
+ const sel = document.getElementById('wm-room-sel');
+ sel.innerHTML = '';
+ rooms.forEach((rm, i) => {
+  sel.innerHTML += `<option value="${i}">${rm.name} (${rm.w}×${rm.h})</option>`;
+ });
+ if (rooms.length > 0) wmSelectedRoom = parseInt(sel.value) || 0;
+}
+
+function wmSelectRoom() {
+ wmSelectedRoom = parseInt(document.getElementById('wm-room-sel').value) || 0;
+}
+
+function renderWorldMap() {
+ const c = document.getElementById('worldmap-canvas');
+ const ctx = c.getContext('2d');
+ const S = WM_CELL;
+ c.width = WM_W * S;
+ c.height = WM_H * S;
+
+ // Background — dark ocean
+ ctx.fillStyle = '#1d2b53';
+ ctx.fillRect(0, 0, c.width, c.height);
+
+ // Tile grid dots
+ ctx.fillStyle = 'rgba(255,255,255,0.05)';
+ for (let y = 0; y < WM_H; y++) {
+  for (let x = 0; x < WM_W; x++) {
+   ctx.fillRect(x * S, y * S, S - 1, S - 1);
+  }
+ }
+
+ // Chunk boundaries
+ ctx.strokeStyle = 'rgba(0,228,54,0.3)';
+ ctx.lineWidth = 1;
+ for (let i = 0; i <= 3; i++) {
+  ctx.beginPath();
+  ctx.moveTo(i * 16 * S + 0.5, 0);
+  ctx.lineTo(i * 16 * S + 0.5, c.height);
+  ctx.moveTo(0, i * 16 * S + 0.5);
+  ctx.lineTo(c.width, i * 16 * S + 0.5);
+  ctx.stroke();
+ }
+
+ // Room placements
+ for (let pi = 0; pi < placements.length; pi++) {
+  const p = placements[pi];
+  const rm = rooms[p.roomIdx];
+  if (!rm) continue;
+
+  // Fill
+  ctx.fillStyle = 'rgba(255,119,168,0.3)';
+  ctx.fillRect(p.tx * S, p.ty * S, rm.w * S, rm.h * S);
+
+  // Border
+  ctx.strokeStyle = '#ff77a8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(p.tx * S, p.ty * S, rm.w * S, rm.h * S);
+
+  // Label
+  ctx.fillStyle = '#fff';
+  ctx.font = '9px monospace';
+  ctx.fillText(rm.name.substring(0, 6), p.tx * S + 2, p.ty * S + 10);
+
+  // Item markers
+  ctx.fillStyle = 'rgba(255,163,0,0.7)';
+  for (const it of rm.items) {
+   ctx.beginPath();
+   ctx.arc((p.tx + it.dx) * S + S/2, (p.ty + it.dy) * S + S/2, 2, 0, Math.PI * 2);
+   ctx.fill();
+  }
+ }
+
+ // Chunk labels
+ ctx.fillStyle = 'rgba(255,255,255,0.3)';
+ ctx.font = '10px sans-serif';
+ for (let cy = 0; cy < 3; cy++) {
+  for (let cx = 0; cx < 3; cx++) {
+   ctx.fillText(`Chunk ${cx},${cy}`, cx * 16 * S + 4, cy * 16 * S + 14);
+  }
+ }
+
+ renderPlacementsList();
+}
+
+function renderPlacementsList() {
+ const el = document.getElementById('wm-placements-list');
+ el.innerHTML = '';
+ placements.forEach((p, i) => {
+  const rm = rooms[p.roomIdx];
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:3px 6px;border-bottom:1px solid var(--border);';
+  div.innerHTML = `<span style="color:var(--accent)">${rm ? rm.name : '?'}</span>
+   <span>@ (${p.tx}, ${p.ty})</span>
+   <button class="btn btn-del" style="padding:1px 6px;font-size:10px;" onclick="placements.splice(${i},1);renderWorldMap()">✕</button>`;
+  el.appendChild(div);
+ });
+ if (placements.length === 0) {
+  el.innerHTML = '<div style="padding:8px;color:#7e7e8e;">No room placements yet. Click the map to place rooms.</div>';
+ }
+}
+
+function wmClearAll() {
+ if (confirm('Remove all room placements?')) {
+  placements = [];
+  renderWorldMap();
+ }
+}
+
+// World map click — place room
+(function() {
+ const c = document.getElementById('worldmap-canvas');
+ c.addEventListener('click', (e) => {
+  if (rooms.length === 0) { showStatus('Create a room first', 'err'); return; }
+  const rect = c.getBoundingClientRect();
+  const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
+  const tx = Math.floor((e.clientX - rect.left) * scaleX / WM_CELL);
+  const ty = Math.floor((e.clientY - rect.top) * scaleY / WM_CELL);
+  if (tx < 0 || tx >= WM_W || ty < 0 || ty >= WM_H) return;
+  const ri = wmSelectedRoom;
+  if (ri < 0 || ri >= rooms.length) return;
+  // Check bounds
+  const rm = rooms[ri];
+  if (tx + rm.w > WM_W || ty + rm.h > WM_H) {
+   showStatus('Room extends beyond map bounds', 'err');
+   return;
+  }
+  placements.push({roomIdx: ri, tx, ty});
+  renderWorldMap();
+  showStatus(`Placed ${rm.name} at (${tx}, ${ty})`, 'ok');
+ });
+
+ c.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const rect = c.getBoundingClientRect();
+  const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
+  const mx = Math.floor((e.clientX - rect.left) * scaleX / WM_CELL);
+  const my = Math.floor((e.clientY - rect.top) * scaleY / WM_CELL);
+  // Remove placement under cursor (last one found)
+  for (let i = placements.length - 1; i >= 0; i--) {
+   const p = placements[i];
+   const rm = rooms[p.roomIdx];
+   if (rm && mx >= p.tx && mx < p.tx + rm.w && my >= p.ty && my < p.ty + rm.h) {
+    placements.splice(i, 1);
+    renderWorldMap();
+    return;
+   }
+  }
+ });
+})();
+
+// ═══════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════
+
+function doExport() {
+ // Gather current UI values
+ scatterMode = parseInt(document.getElementById('sc-mode').value);
+ scatterDens = parseFloat(document.getElementById('sc-dens').value);
+ scatterClumps = parseInt(document.getElementById('sc-clumps').value) || 6;
+ scatterClumpR = parseInt(document.getElementById('sc-clump-r').value) || 4;
+
+ let lua = '';
+ lua += '----------------------------\n';
+ lua += '-- worldgen: scatter & rooms\n';
+ lua += '-- (config via worldgen_editor.html)\n';
+ lua += '----------------------------\n';
+
+ // catalog names for index lookup
+ if (catalogNames.length > 0) {
+  lua += `_cat_n=split"${catalogNames.join(',')}"\n`;
+ } else {
+  lua += '_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble"\n';
+ }
+
+ // scatter items & weights
+ const sNames = scatterItems.map(i => i.name).join(',');
+ const sWeights = scatterItems.map(i => i.weight).join(',');
+ lua += `_sc_n=split"${sNames}"\n`;
+ lua += `_sc_w=split"${sWeights}"\n`;
+ lua += `_sc_mode=${scatterMode} _sc_dens=${scatterDens} _sc_clumps=${scatterClumps} _sc_clump_r=${scatterClumpR}\n`;
+
+ // rooms
+ if (rooms.length > 0) {
+  lua += '_rooms={\n';
+  rooms.forEach((rm, ri) => {
+   const tilesStr = rm.tiles.join(',');
+   let itemsStr = '{}';
+   if (rm.items.length > 0) {
+    itemsStr = '{' + rm.items.map(it => `{${it.dx},${it.dy},"${it.name}"}`).join(',') + '}';
+   }
+   lua += ` {w=${rm.w},h=${rm.h},tiles=split"${tilesStr}",items=${itemsStr}}${ri < rooms.length - 1 ? ',' : ''}\n`;
+  });
+  lua += '}\n';
+ } else {
+  lua += '_rooms={}\n';
+ }
+
+ // placements
+ if (placements.length > 0) {
+  lua += '_rmpl={\n';
+  placements.forEach((p, i) => {
+   lua += ` {${p.roomIdx + 1},${p.tx},${p.ty}}${i < placements.length - 1 ? ',' : ''}\n`;
+  });
+  lua += '}\n';
+ } else {
+  lua += '_rmpl={}\n';
+ }
+
+ document.getElementById('export-area').value = lua;
+}
+
+function copyExport() {
+ doExport();
+ const area = document.getElementById('export-area');
+ try {
+  navigator.clipboard.writeText(area.value).then(() => {
+   const btn = document.getElementById('btn-copy');
+   const orig = btn.textContent;
+   btn.textContent = '✅ Copied!';
+   btn.classList.add('copied');
+   setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+   showStatus('Copied to clipboard!', 'ok');
+  });
+ } catch(e) {
+  showStatus('Copy failed: ' + e.message, 'err');
+ }
+}
+
+// ═══════════════════════════════════════
+// SAVE/LOAD CONFIG (JSON)
+// ═══════════════════════════════════════
+
+function saveConfig() {
+ scatterMode = parseInt(document.getElementById('sc-mode').value);
+ scatterDens = parseFloat(document.getElementById('sc-dens').value);
+ scatterClumps = parseInt(document.getElementById('sc-clumps').value) || 6;
+ scatterClumpR = parseInt(document.getElementById('sc-clump-r').value) || 4;
+
+ const data = {
+  scatter: { items: scatterItems, mode: scatterMode, dens: scatterDens, clumps: scatterClumps, clumpR: scatterClumpR },
+  rooms,
+  placements,
+  catalogNames
+ };
+ const json = JSON.stringify(data, null, 2);
+
+ const blob = new Blob([json], { type: 'application/json' });
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement('a');
+ a.href = url;
+ a.download = 'worldgen_config.json';
+ document.body.appendChild(a);
+ a.click();
+ document.body.removeChild(a);
+ URL.revokeObjectURL(url);
+ showStatus('Config saved!', 'ok');
+}
+
+async function loadConfig() {
+ try {
+  await new Promise((resolve, reject) => {
+   const inp = document.createElement('input');
+   inp.type = 'file'; inp.accept = '.json';
+   inp.onchange = () => {
+    const file = inp.files[0];
+    if (!file) { reject(new DOMException('', 'AbortError')); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+     try {
+      const data = JSON.parse(reader.result);
+      if (data.scatter) {
+       scatterItems = data.scatter.items || scatterItems;
+       scatterMode = data.scatter.mode ?? 0;
+       scatterDens = data.scatter.dens ?? 3;
+       scatterClumps = data.scatter.clumps ?? 6;
+       scatterClumpR = data.scatter.clumpR ?? 4;
+       document.getElementById('sc-mode').value = scatterMode;
+       document.getElementById('sc-dens').value = scatterDens;
+       document.getElementById('sc-dens-val').textContent = scatterDens;
+       document.getElementById('sc-clumps').value = scatterClumps;
+       document.getElementById('sc-clump-r').value = scatterClumpR;
+       updateScatterMode();
+      }
+      if (data.rooms) rooms = data.rooms;
+      if (data.placements) placements = data.placements;
+      if (data.catalogNames) catalogNames = data.catalogNames;
+
+      currentRoom = rooms.length > 0 ? 0 : -1;
+      renderScatterTable();
+      renderRoomList();
+      renderRoomCanvas();
+      renderRoomProps();
+      renderWmRoomSelect();
+      renderItemPlaceSelect();
+      resolve();
+     } catch(parseErr) { reject(parseErr); }
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+   };
+   inp.click();
+  });
+  showStatus('Config loaded!', 'ok');
+ } catch(e) {
+  if (e.name !== 'AbortError') showStatus('Load error: ' + e.message, 'err');
+ }
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+
+function init() {
+ updateScatterMode();
+ updateDensVal();
+ updateSelectedTileDisplay();
+ renderScatterTable();
+ renderRoomList();
+ renderRoomProps();
+ renderRoomCanvas();
+ renderTilePalette();
+ renderWmRoomSelect();
+ renderItemPlaceSelect();
+ renderScatterPreview();
+}
+
+init();
+</script>
+</body>
+</html>

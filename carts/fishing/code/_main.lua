@@ -158,6 +158,8 @@ function draw_playing()
     cls(0)
     xmod, ymod = camx + shkx, camy + shky
     camera(xmod, ymod)
+    
+   pal(15,0)
     map(0, 0, 0, 0, WORLD_TILES_W, WORLD_TILES_H)
     for y = 0, 18, 2 do
         for x = 0, 18, 1.2 do
@@ -176,7 +178,9 @@ function draw_playing()
     camera()
     if (inv.open) draw_inv_menu() 
     if (inv.placing) po("❎:place 🅾️:cancel")
-    if(inv_tool())po(inv_tool().name)
+    if(inv_tool() and not inv.open)po(inv_tool().name)
+    
+   pal()
 end
 
 -- [opt] dispatch table for draw: no repeated game_state string compares

@@ -72,9 +72,7 @@ function draw_anim(x,y,char,state,t,xflip)
 end
 
 function spr_outline(s,x,y,f)
-   pal(15,0)
    spr(s,x,y,1,1,f)
-   pal()
 end
 
 -- function draw_outline(draw,c,arg)
