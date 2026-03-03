@@ -1,91 +1,82 @@
 butarr = split "1,2,3,1,4,6,7,4,5,9,8,5,1,2,3,1"
-dirx = split "0,-0.15,0.15,0,0,-0.0975,0.0975,0.0975,-0.0975"
-diry = split "0,0,0,-0.15,0.15,-0.0975,-0.0975,0.0975,0.0975"
-dirnx = split "0,-1,1,0,0,-0.707,0.707,0.707,-0.707"
-dirny = split "0,0,0,-1,1,-0.707,-0.707,0.707,0.707"
+dirx = split "0,-1,1,0,0,-1,1,1,-1"
+diry = split "0,0,0,-1,1,-1,-1,1,1"
 lastdir = 1
 pl_x, pl_y = 0, 0
 function create_pl(x, y)
    local pl = create_obj(x, y)
+   local gx, gy = flr(x / 8) * 8 + 4, flr(y / 8) * 8 + 4
    pl.cm, pl.ingr, pl.name = true, {}, "pl"
-   pl.state, pl.faceleft, pl.facedx, pl.facedy, pl_x, pl_y, pl.x, pl.y = "idle", true, 1, 0, x, y, x, y
+   pl.state, pl.faceleft, pl.facedx, pl.facedy, pl_x, pl_y, pl.x, pl.y = "idle", true, 1, 0, gx, gy, gx, gy
+   pl.move_from_x, pl.move_from_y = gx, gy
+   pl.move_to_x, pl.move_to_y = gx, gy
+   pl.move_t, pl.move_dur = 1, 6
+   pl.moving = false
    pl.update = update_pl
    pl.regs = { objs.to_update, objs.to_draw[2] }
    register_to_regs(pl)
    return pl
 end
-
 function update_pl(pl)
    pl.animt += 0.01
    pl.x, pl.y = pl_x, pl_y
-   if (game_state == "transition") return
-   if (inv.open) return
-   if inv.placing then
-      -- grid-based movement while placing
-      if not pl.grid_snapped then
-         pl_x = flr(pl_x / 8) * 8 + 4 pl_y = flr(pl_y / 8) * 8 + 4
-         pl.vx, pl.vy = 0, 0
-         pl.grid_snapped = true
-      end
-      local gdx, gdy = 0, 0
-      if (btnp '0') gdx = -1 
-      if (btnp '1') gdx = 1 
-      if (btnp '2') gdy = -1 
-      if (btnp '3') gdy = 1 
-      if gdx != 0 or gdy != 0 then
-         pl.facedx, pl.facedy = gdx, gdy
-         if (gdx != 0) pl.faceleft = gdx > 0 
-         local nx, ny = pl_x + gdx * 8, pl_y + gdy * 8
-         local ox, oy = pl_x, pl_y
-         pl_x = nx 
-         if (cmap(pl)) pl_x = ox 
-         pl_y = ny 
-         if (cmap(pl)) pl_y = oy
-      end
-      pl.state = "idle"
-   else
-      pl.grid_snapped = false
+   
+   local dir = butarr[1 + (btn() & 15)]
+   local dx, dy = dirx[dir], diry[dir]
 
-      local dir = butarr[1 + (btn() & 0b1111)]
-      if lastdir != dir and dir >= 5 then
-         pl_x = flr(pl_x) + 0.5 pl_y = flr(pl_y) + 0.5
-      end
-      local dx, dy = dirx[dir], diry[dir]
-      pl.vx += dx pl.vy += dy
-      lastdir = dir
-
-      if (dir != 1) pl.facedx = dirnx[dir] pl.facedy = dirny[dir]
-
-      local ox = pl_x pl_x += pl.vx
-      if cmap(pl) then
-         pl_x = ox pl.vx = 0
-      end
-      local oy = pl_y pl_y += pl.vy
-      if cmap(pl) then
-         pl_y = oy pl.vy = 0
-      end
-
-      local ns = (abs(pl.vx) > 0.1 or abs(pl.vy) > 0.1) and "run" or "idle"
-      if ns != pl.state then
-         pl.state = ns pl.animt = 0
-      end
-      if (pl.vx != 0) pl.faceleft = pl.vx > 0 
-      pl.vx *= .87 pl.vy *= .87
+   local function pl_cmap_at(x, y)
+      local ox, oy = pl.x, pl.y
+      pl.x, pl.y = x, y
+      local hit = cmap(pl)
+      pl.x, pl.y = ox, oy
+      return hit
    end
 
-   local rx128 = rx * 128
-   local ry128 = ry * 128
+   if game_state == "transition" or inv.open then return end
+
+   -- Smooth grid movement logic
+   if pl.moving then
+      pl.move_t += 1
+      local t = pl.move_t / pl.move_dur
+      pl_x = pl.move_from_x + (pl.move_to_x - pl.move_from_x) * t
+      pl_y = pl.move_from_y + (pl.move_to_y - pl.move_from_y) * t
+      
+      if t >= 1 then
+         pl.moving = false
+         pl_x, pl_y = pl.move_to_x, pl.move_to_y
+      end
+   elseif dx != 0 or dy != 0 then
+      pl.facedx, pl.facedy = dx, dy
+      if (dx != 0) pl.faceleft = dx > 0
+
+      local tx, ty = pl_x + dx * 8, pl_y + dy * 8
+      if not pl_cmap_at(tx, ty) then
+         pl.move_from_x, pl.move_from_y = pl_x, pl_y
+         pl.move_to_x, pl.move_to_y = tx, ty
+         pl.move_t = 0
+         pl.moving = true
+      end
+   end
+
+   -- Update animation state
+   local ns = pl.moving and "run" or "idle"
+   if ns != pl.state then
+      pl.state = ns
+   end
+
+   -- Screen Boundaries & Chunk Transitions 
+   local rx128, ry128 = rx * 128, ry * 128
    local nx, ny = rx, ry
-   if pl_x < rx128 then
-      if rx > 0 then nx = rx - 1 else pl_x = rx128 end
-   elseif pl_x > rx128 + 128 then
-      if rx < WORLD_CHUNKS_X - 1 then nx = rx + 1 else pl_x = rx128 + 128 end
-   end
-   if pl_y < ry128 then
-      if ry > 0 then ny = ry - 1 else pl_y = ry128 end
-   elseif pl_y > ry128 + 128 then
-      if ry < WORLD_CHUNKS_Y - 1 then ny = ry + 1 else pl_y = ry128 + 128 end
-   end
-   if (nx != rx or ny != ry) then start_transition(nx, ny) end
-   if (rnd'1'< 0.02) create_bubble(pl_x+rndrange(1), pl_y)
+   
+   if pl_x < rx128 then nx = rx - 1 elseif pl_x > rx128 + 128 then nx = rx + 1 end
+   if pl_y < ry128 then ny = ry - 1 elseif pl_y > ry128 + 128 then ny = ry + 1 end
+   
+   -- Clamp player to world bounds
+   if nx < 0 or nx >= WORLD_CHUNKS_X then pl_x, nx = mid(rx128, pl_x, rx128 + 128), rx end
+   if ny < 0 or ny >= WORLD_CHUNKS_Y then pl_y, ny = mid(ry128, pl_y, ry128 + 128), ry end
+
+   if (nx != rx or ny != ry) start_transition(nx, ny)
+   
+   pl.x, pl.y = pl_x, pl_y
+   if (rnd(1) < 0.02) create_bubble(pl_x + rndrange(1), pl_y)
 end

@@ -1,117 +1,111 @@
 [000000] codo_init
 [000000]   platform: Windows
-[000007]   Found config.txt
-[000007]   
-[000007]     01 window_size 0 0 // window width, height
-[000007]     02 screen_size 0 0 // screen width, height (stretched to window) 
-[000007]     03 show_fps 0 // Draw frames per second in the corner
-[000007]     04 windowed 1 // 1 to start up in windowed mode
-[000007]     05 window_position -1 -1 // x and y position of window (-1, -1 to let the window manager decide)
-[000007]     new window position: -1, -1
-[000007]     06 frameless 1 // 1 to use a window with no frame
-[000007]     07 fullscreen_method 1 // 0 maximized window (linux)  1 borderless desktop-sized window  2 hardware fullscreen (warning: erratic behaviour under some drivers)
-[000007]     08 blit_method 0  // 0 auto  1 software (slower but sometimes more reliable)  2 hardware (can do filtered scaling) 
-[000007]     09 foreground_sleep_ms 2 // number of milliseconds to sleep each frame. Try 10 to conserve battery power
-[000007]     10 background_sleep_ms 10 // number of milliseconds to sleep each frame when running in the background
-[000007]     11 sessions 31 // number of times program has been run
-[000007]     12 rmb_key 0 // 0 for none  226 for LALT
-[000007]     13 desktop_path 
-[000007]     14 read_controllers_in_background 0
-[000007]     15 sound_volume 256 // 0..256
-[000007]     16 music_volume 256 // 0..256
-[000007]     17 mix_buffer_size 1024
-[000007]     18 map_scancodes 
-[000007]     19 use_wget 0 // (Linux) 1 to use wget for downloads instead of libcurl (must be installed)
-[000007]     20 version 0.2.7
-[000007]     21 volume 256
-[000007]     22 root_path C:/Users/Miles/AppData/Roaming/pico-8/
-[000007]     23 cdata_path C:/Users/Miles/AppData/Roaming/pico-8/cdata/
-[000007]     24 joystick_index 0
-[000007]     25 merge_joysticks 0
-[000007]     26 button_keys 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
-[000007]     27 live_notes 0
-[000007]     28 cursor_snap 0
-[000007]     29 gui_theme 0
-[000007]     30 screenshot_scale 3
-[000007]     31 gif_scale 4
-[000007]     32 gif_len 16
-[000007]     33 gif_reset_mode 0
-[000007]     34 host_framerate_control 1
-[000007]     35 splore_filter 0
-[000007]     36 boot_to_splore 0
-[000007]     37 tab_width 1
-[000007]     38 draw_tabs 0
-[000007]     39 record_activity_log 1
-[000007]     40 allow_function_keys 1
-[000007]     41 check_for_cart_updates 1
-[000007]     42 auto_hide_mouse_cursor 5
-[000007]     43 aggressive_backups 0
-[000007]     44 periodic_backups 20
-[000007]     45 transform_screen 0
-[000007]     46 gfx_grid_lines 0
-[000007]     47 capture_timestamps 0
-[000007]     48 max_prefetch_threads 4
-[000007]     49 accept_future 0
-[000007]   
-[000008]   codo_system_init
-[000144]   Compiled against SDL version: 2.0.2
-[000144]   Linked against SDL version:   2.0.9
-[000144]   Current video driver: windows
-[000144]   codo_reset_timer
-[000144]   codo_gui_init
-[000144]   codo_keys_init
-[000144]   codo_text_init
-[000144]   codo_video_init
-[000144]   codo_mouse_init
-[000144]   codo_joystick_init
-[000156]   Reading controller mappings: C:/Users/Miles/AppData/Roaming/pico-8/sdl_controllers.txt
-[000156]   searching for joysticks
-[000156]     found 0 joysticks
-[000156]   ok
-[000156] ok
-[000168] codo_load_pod: C:/Program Files (x86)/PICO-8/pico8.dat ok 
-[000170] codo_set_screen 128 128 8 100
-[000170]  window size: 640 540
-[000355]   setting filter to nearest (screen_mode 0  back page width: 128)
+[000000]   codo_system_init
+[000093]   Compiled against SDL version: 2.0.2
+[000093]   Linked against SDL version:   2.0.9
+[000093]   Current video driver: windows
+[000093]   codo_reset_timer
+[000093]   codo_gui_init
+[000093]   codo_keys_init
+[000093]   codo_text_init
+[000093]   codo_video_init
+[000093]   codo_mouse_init
+[000093]   codo_joystick_init
+[000101]   Reading controller mappings: C:/Users/Miles/AppData/Roaming/pico-8/sdl_controllers.txt
+[000101]   searching for joysticks
+[000101]     found 0 joysticks
+[000101]   ok
+[000101] ok
+[000110] codo_load_pod: C:/Program Files (x86)/PICO-8/pico8.dat ok 
+[000112] codo_set_screen 128 128 8 100
+[000112]  window size: 640 540
+[000112] setting fullscreen window size to 1920 1080
+[000267]   setting filter to nearest (screen_mode 1  back page width: 128)
   renderer direct3d:
    flags: 0x0000000E ( |  | )
    texture formats (3): ARGB8888, YV12, IYUV
    max texture size: 16384x16384
-[000358]  desktop size: 1536 960
-[000358] ok
-[000360] codo_sound_init mix_buffer_size: 1024
-[000360] codo_sound_init
-[000360] SDL_INIT_AUDIO ok
-[001197] SDL_OpenAudio ok
-[001197]  freq:22050
+[000269]  desktop size: 1920 1080
+[000269] ok
+[000270] codo_sound_init mix_buffer_size: 1024
+[000270] codo_sound_init
+[000270] SDL_INIT_AUDIO ok
+[000349] SDL_OpenAudio ok
+[000349]  freq:22050
  channels:1
-[001197] Built-in audio drivers: 0 wasapi 1 directsound 2 winmm 3 disk 4 dummy
-[001197] Current audio driver: wasapi
-[002873] loading C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8
-[002873] set current path: carts/fishing/
-[003541] splore_init
-[003541] could not load favourites file: C:/Users/Miles/AppData/Roaming/pico-8/favourites.txt
-[007209] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8 running_filename: carts/fishing/menu.p8 running_cart_lid: 
-[012482] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[240443] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[590136] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[608175] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[691569] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[776151] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[806377] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[848974] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[858017] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[867908] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[886123] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[934835] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[1045509] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[1056461] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[1102924] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[1138583] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[1487961] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[1587799] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[1661955] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[1817535] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[2080245] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[2407803] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: carts/fishing/fishing.p8 running_cart_lid: 
-[2780012] saving gif to: C:/Users/Miles/OneDrive/Desktop/fishing_1.gif
+[000349] Built-in audio drivers: 0 wasapi 1 directsound 2 winmm 3 disk 4 dummy
+[000349] Current audio driver: wasapi
+[002028] loading C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8
+[002028] set current path: fishing/
+[002694] splore_init
+[002694] could not load favourites file: C:/Users/Miles/AppData/Roaming/pico-8/favourites.txt
+[005531] adding display boundary offset: 0 0 (1920 1080)
+[005662]   setting filter to nearest (screen_mode 0  back page width: 128)
+  renderer direct3d:
+   flags: 0x0000000E ( |  | )
+   texture formats (3): ARGB8888, YV12, IYUV
+   max texture size: 16384x16384
+[009142] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[149951] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[181075] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[191740] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[248389] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[259175] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[274223] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[615942] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[644407] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8 running_filename: fishing/menu.p8 running_cart_lid: 
+[648681] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[662374] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8 running_filename: fishing/menu.p8 running_cart_lid: 
+[666632] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1265047] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1267099] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1390365] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1475540] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1528096] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1562216] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1582107] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1608956] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[1875994] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2129632] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2138098] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2140445] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8 running_filename: fishing/menu.p8 running_cart_lid: 
+[2144530] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[2226496] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[4157959] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[4194459] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[4241940] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[4400075] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[4415059] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[4567958] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[4736494] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5043704] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5072415] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5078764] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5094186] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5096162] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5109260] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5141977] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5155422] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5187615] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5192570] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5210224] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5373809] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5397880] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[5420166] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[6855517] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[7355281] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[7373925] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[7437451] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[7478090] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[7480160] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[8399128] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[9691157] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[10339405] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[10358927] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[10365725] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[10403805] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[10406104] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/menu.p8 running_filename: fishing/menu.p8 running_cart_lid: 
+[10411399] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[10423326] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[10437573] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[10486207] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 

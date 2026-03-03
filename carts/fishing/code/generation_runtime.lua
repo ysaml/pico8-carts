@@ -22,9 +22,8 @@ function load_map_from_file()
 end
 
 -- object name table (must match _inv_names in inventory.lua)
-_obj_names=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest"
-_obj_ids={}
-for i=1,#_obj_names do _obj_ids[_obj_names[i]]=i end
+catalog_ensure()
+_obj_names,_obj_ids=catalog_names,catalog_ids
 
 -- save all placed objects to objdata.p8
 -- format: [2 bytes count] then [8 bytes per object]

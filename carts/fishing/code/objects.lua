@@ -119,12 +119,6 @@ function move_to(f,tx,ty)
   f.vy += sin(a) * f.acc
 end
 
-
-crop_defs={kelp={grow=200,food=true,fruit="kelp_leaf"},coral={grow=2500,food=true,fruit="coral_polyp"}}
-crop_stage_names=split"small,medium,large"
-function crop_stage(t0,g)return end
-function crop_state(t0,d)local s=min(1+flr((t-t0)/d.grow),3)return crop_stage_names[s],s>=3 end
-
 function create_crop(x,y,name,t0)
   local def=crop_defs[name]
   if(not def)return

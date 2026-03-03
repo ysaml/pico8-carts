@@ -131,7 +131,10 @@ end
 -- [opt] dispatch table: replaces if/elseif chain, O(1) lookup
 local _upd = {
     transition = function() update_transition() end,
-    playing = function() if (inv) upd_inv() t += 1 end
+    playing = function() 
+        if (inv) upd_inv() 
+        t += 1 
+    end
 }
 function _update60()
     local uobjs = objs.to_update
@@ -171,20 +174,7 @@ function draw_playing()
         draw_held_tool()
     end
     camera()
-    if inv.open then 
-        draw_inv_menu() 
-    else
-        for i=1,5 do
-            local ix=1+(i-1)*10
-            local s=inv.hb[i]
-            rectfill(ix,1,ix+7,8,i==inv.hc and 9 or 5)
-            if s then 
-                spr_outline(s.spr,ix,1) 
-                if(s.n > 1) po(s.n,ix+4,1) 
-                if(i==inv.hc) po(s.name)
-            end
-        end
-    end 
+    if (inv.open) draw_inv_menu() 
     if (inv.placing) po("❎:place 🅾️:cancel")
 end
 

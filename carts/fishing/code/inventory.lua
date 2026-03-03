@@ -1,6 +1,5 @@
-_inv_names=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest"
-_inv_ids={}
-for i=1,#_inv_names do _inv_ids[_inv_names[i]]=i end
+catalog_ensure()
+_inv_names,_inv_ids=catalog_names,catalog_ids
 
 function _mk_slot(nm,d,n)return{name=nm,spr=d.spr,n=n,tool=d.tool,stack=d.stack}end
 
@@ -33,7 +32,7 @@ end
 
 function init_inv()
  inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},hb={},hc=1}
- inv_add"gloves" inv_add("kelp",10) inv_add("stone",9) inv_add("plastic",5) inv_add"scissors" inv_add"net"
+ inv_add("kelp",10) inv_add("stone",9) inv_add("plastic",5) inv_add"scissors" inv_add"net"
 end
 
 function _act_col(h)
@@ -53,7 +52,7 @@ function _act_sci(h)
 end
 
 function _act_brk(h)
- create_smoke(x,y,3)
+ create_smoke(h.x,h.y,3)
 end
 
 function _flt_blk(tgt)
@@ -64,17 +63,19 @@ function _flt_fruit(i)
  local d=itms[i.name]
  return d and d.pickup and d.cat=="f"
 end
+
+function _flt_net(i)
+ local d=itms[i.name]
+ return d and d.pickup and not crop_defs[i.name]
+end
 -- T=tool:      name,spr,T,filt,act,[ing,n,...]
 -- B=block:     name,spr,B,tgt,s/-,c/d/l,arg1,[arg2]
 -- P=pickup:    name,spr,P,cat
 -- C=craftable: name,spr,C,cat,ing,n
 itms={}
 local _a={_act_col,_act_sci,_act_brk}
-local _f={_flt_blk"crop",function(i)return crop_defs[i.name]and i.can_pick end,_flt_blk"rock",_flt_fruit}
-for d in all(split2d("gloves,120,T,1,1,plastic,4,paper,1|scissors,121,T,2,2,can,3|hammer,124,T,3,3,stick,2,pebble,3|net,123,T,4,1,stick,1,seaweed_rope,1|"
- .."kelp,105,B,crop,s,c,kelp_leaf,2|coral,85,B,crop,s,c,coral_polyp,2|stone,13,B,rock,s,d,pebble,3|chest,96,B,rock,-,l,t|"
- .."kelp_leaf,24,P,f|celery,25,P,f|cabbage,26,P,f|peas,27,P,f|coral_polyp,12,P,f|pebble,20,P,m|plastic,8,P,t|paper,9,P,t|stick,10,P,t|can,11,P,t|shell,14,P,m|"
- .."wooden_wall,15,C,w,stick,3|stone_wall,16,C,w,pebble,3|coral_wall,17,C,w,coral_polyp,3|shell_wall,18,C,w,shell,3|seaweed_rope,19,C,m,kelp_leaf,3"))do
+local _f={function(i)return crop_defs[i.name]and i.can_pick end,_flt_blk"rock",_flt_net}
+for d in all(catalog_defs)do
  local k,s,tp=d[1],d[2],d[3]
  local t={spr=s}
  if tp=="T" then
@@ -210,6 +211,8 @@ function inv_rem(i,n)
  if(s.n<=0)inv.slots[i]=nil
 end
 
+local upd_inv_tool
+
 function upd_inv()
  inv.cd=max(0,inv.cd-1)
  if btn'4'and btn'5'and inv.cd<=0 then
@@ -301,10 +304,13 @@ function upd_inv_place()
   local s=get_uslot(inv.pslot)
   if s then
    if not item_at_grid(gx+4,gy+4)then
-    inv_place(s.name,gx+4,gy+4)
-    s.n-=1
-    set_uslot(inv.pslot,s.n>0 and s or nil)
-    sfx(6)
+  if inv_place(s.name,gx+4,gy+4) then
+   s.n-=1
+   set_uslot(inv.pslot,s.n>0 and s or nil)
+   sfx(6)
+  else
+   sfx(10)
+  end
    else sfx(10)end
   end
   local s2=get_uslot(inv.pslot)
@@ -313,17 +319,35 @@ function upd_inv_place()
  if(btnp'5')inv.placing=false
 end
 
-function upd_inv_tool()
+upd_inv_tool=function()
  if(not btnp'4'or btn'5')return
  local t=inv_tool()
  if(not t)return
  local def=itms[t.name]
  if def and def.filter then
   local hit=find_tool_target(def.filter)
-  if(hit)def.act(hit) create_smoke(hit.x,hit.y,2) sfx(7)
+  if hit then
+   def.act(hit)
+   create_smoke(hit.x,hit.y,2)
+   sfx(7)
+  elseif t.name=="hammer" and break_wall_at_facing() then
+   sfx(7)
+  end
  elseif def and not def.tool then
   inv.placing,inv.pslot=true,inv.hc+20
  end
+end
+
+function break_wall_at_facing()
+ local fdx,fdy=flr(pl.facedx+.5)*8,flr(pl.facedy+.5)*8
+ local gx,gy=flr(pl_x/8)*8+fdx,flr(pl_y/8)*8+fdy
+ local tx,ty=flr((gx+4)/8),flr((gy+4)/8)
+ local nm=_wall_map[mget(tx,ty)]
+ if(not nm)return false
+ mset(tx,ty,0)
+ spawn_ingr(tx*8+4,ty*8+4,nm)
+ create_smoke(tx*8+4,ty*8+4,3)
+ return true
 end
 
 function find_tool_target(filter)
@@ -363,12 +387,20 @@ function collect_item(hit)
 end
 
 function inv_place(name,x,y)
- if crop_defs[name]then
+ local def=itms[name]
+ if def and def.cat=="w" then
+  local tx,ty=flr(x/8),flr(y/8)
+  if fget(mget(tx,ty),0) then return false end
+  mset(tx,ty,def.spr)
+  return true
+ elseif crop_defs[name]then
   create_crop(x,y,name)
+  return true
  else
   local o=spawn_ingr(x,y,name)
   local d=itms[name]
   if(o)o.can_pick=not(d and d.block)
+  return o!=nil
  end
 end
 

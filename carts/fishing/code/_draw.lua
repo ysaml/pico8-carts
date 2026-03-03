@@ -34,7 +34,7 @@ function draw_objects()
   if i==2 then
    for s in all(dobjs)do
     if s.x>sx0 and s.x<sx1 and s.y>sy0 and s.y<sy1 then
-     ovalfill(s.x-4,s.y,s.x+3,s.y+4,0)
+     ovalfill(s.x-4,s.y-3,s.x+3,s.y+3,0)
     end
    end
   end
@@ -50,7 +50,7 @@ function _dsb(s)
  local sprx,z=s.x,s.z or 0
  if s.shake and s.shake>0 then s.shake-=1 sprx+=sin(t/7)end
  if s.flash and s.flash>0 then s.flash-=1 pal(red_pal)end
- draw_anim(sprx,s.y-1+z,s.name,s.state or"only",s.animt,s.faceleft)
+ draw_anim(sprx,s.y-4+z,s.name,s.state or"only",s.animt,s.faceleft)
 end
 function draw_self(s)
  _dsb(s)
