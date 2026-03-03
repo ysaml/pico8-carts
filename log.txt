@@ -131,3 +131,4 @@
 [14542643] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
 [14555593] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
 [14568882] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
+[18056321] run_cart current_filename: C:/Users/Miles/AppData/Roaming/pico-8/carts/fishing/fishing.p8 running_filename: fishing/fishing.p8 running_cart_lid: 
