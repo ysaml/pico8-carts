@@ -84,13 +84,14 @@ select{width:100%;min-width:60px;}
 
 <!-- ═══════ ITEMS TAB ═══════ -->
 <div class="panel active" id="p-items">
- <p class="help">Each row is one item definition. <b>Type</b>: T=tool, B=block, P=pickup, C=craftable.
-  Tools have filter+action+craft recipe. Blocks have target+behavior. Pickups &amp; craftables have category + optional craft recipe.</p>
+ <p class="help">Each row is one item definition. <b>Type</b>: T=tool, B=block, P=pickup, C=craftable, U=utility machine.
+  Tools have filter+action+craft recipe. Blocks have target+behavior. Pickups &amp; craftables have category + optional craft recipe. Utility machines have a crafting recipe + processing recipes (input → output).</p>
  <div class="btn-row">
   <button class="btn btn-add" onclick="addItem('T')">+ Tool</button>
   <button class="btn btn-add" onclick="addItem('B')">+ Block</button>
   <button class="btn btn-add" onclick="addItem('P')">+ Pickup</button>
   <button class="btn btn-add" onclick="addItem('C')">+ Craftable</button>
+  <button class="btn btn-add" onclick="addItem('U')">+ Utility</button>
  </div>
  <p class="help">Drag items from the palette below into a craft recipe's drop zone, or use the dropdowns.</p>
  <div class="item-palette" id="item-palette"></div>
@@ -142,7 +143,7 @@ let names = [];   // string[]
 let _fileHandle = null;
 let _loadedFileName = 'catalog.lua';
 
-const TYPE_LABELS = {T:'Tool',B:'Block',P:'Pickup',C:'Craftable'};
+const TYPE_LABELS = {T:'Tool',B:'Block',P:'Pickup',C:'Craftable',U:'Utility Machine'};
 const FILTER_LABELS = {1:'Crop harvest',2:'Block (rock)',3:'Net pickup'};
 const ACTION_LABELS = {1:'Collect',2:'Scissors (cut)',3:'Break'};
 const BEHAVIOR_LABELS = {c:'Craft from',d:'Drops items',l:'Loot container'};
@@ -150,8 +151,8 @@ const CAT_LABELS = {f:'Food',m:'Material',t:'Trash',s:'Stone',w:'Wall craft'};
 
 // ── Parse defaults ──
 function initDefaults(){
- const namesRaw="gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest";
- const defsRaw="scissors,121,T,1,2,can,3|hammer,124,T,2,3,stick,2,pebble,3|net,123,T,3,1,stick,1,seaweed_rope,1|kelp,105,B,crop,s,c,kelp_leaf,2|coral,85,P,m|stone,13,P,s,d,pebble,3|chest,96,B,rock,-,l,t|kelp_leaf,24,P,f|celery,25,P,f|cabbage,26,P,f|peas,27,P,f|coral_polyp,12,P,f|pebble,20,P,m|plastic,8,P,t|paper,9,P,t|stick,10,P,t|can,11,P,t|shell,14,P,m|wooden_wall,15,C,w,stick,3|stone_wall,63,C,w,stone,3|coral_wall,17,C,w,coral_polyp,3|shell_wall,18,C,w,shell,3|seaweed_rope,19,C,m,kelp_leaf,3";
+ const namesRaw="gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln";
+ const defsRaw="scissors,121,T,1,2,can,3|hammer,124,T,2,3,stick,2,pebble,3|net,123,T,3,1,stick,1,seaweed_rope,1|kelp,105,B,crop,s,c,kelp_leaf,2|coral,85,P,m|stone,13,P,m|chest,96,B,rock,-,l,t|kelp_leaf,24,P,f|celery,25,P,f|cabbage,26,P,f|peas,27,P,f|coral_polyp,12,P,f|pebble,20,P,m|plastic,8,P,t|paper,9,P,t|stick,10,P,t|can,11,P,t|shell,14,P,m|wooden_wall,15,C,w,stick,3|stone_wall,63,C,w,stone,3|coral_wall,17,C,w,coral_polyp,3|shell_wall,18,C,w,shell,3|seaweed_rope,19,C,m,kelp_leaf,3|grinder,125,C,m,stone,3|kiln,126,C,m,pebble,3";
  names = namesRaw.split(',');
  items = parseDefsRaw(defsRaw);
  crops = [{name:'kelp',grow:200,food:true,fruit:'kelp_leaf'}];
@@ -174,6 +175,10 @@ function parseDefsRaw(raw){
    if(d[4]==='d'){ it.craft=[{name:d[5],count:+d[6]}]; it.behavior='d'; }
   }else if(d[2]==='C'){
    it.category=d[3]; it.craft=[{name:d[4],count:+d[5]}];
+  }else if(d[2]==='U'){
+   it.craft=[{name:d[3],count:+d[4]}];
+   it.recipes=[];
+   for(let i=5;i<d.length;i+=3) it.recipes.push({inp:d[i],out:d[i+1],count:+d[i+2]});
   }
   out.push(it);
  }
@@ -216,6 +221,16 @@ function detailsHTML(it,i){
  if(it.type==='C'){
   return `<label>Category: <select onchange="items[${i}].category=this.value">${optList(CAT_LABELS,it.category)}</select></label>`;
  }
+ if(it.type==='U'){
+  const recs=(it.recipes||[]).map((r,j)=>`<div style="display:flex;gap:4px;align-items:center;margin:2px 0">
+   <select onchange="items[${i}].recipes[${j}].inp=this.value">${nameSelectOpts(r.inp)}</select>
+   <span>→</span>
+   <select onchange="items[${i}].recipes[${j}].out=this.value">${nameSelectOpts(r.out)}</select>
+   <input type="number" value="${r.count}" min="1" max="9" style="width:45px" onchange="items[${i}].recipes[${j}].count=+this.value">
+   <button class="btn btn-del" onclick="items[${i}].recipes.splice(${j},1);renderItems()">✕</button></div>`).join('');
+  return `<div style="font-size:11px;color:var(--accent2)">Processes (input → output×n):</div>${recs}
+   <button class="btn" style="font-size:10px;padding:2px 6px;margin-top:2px" onclick="if(!items[${i}].recipes)items[${i}].recipes=[];items[${i}].recipes.push({inp:'',out:'',count:1});renderItems()">+ recipe</button>`;
+ }
  return '';
 }
 
@@ -226,8 +241,9 @@ function nameSelectOpts(cur){
 }
 
 function craftHTML(it,i){
- if(it.type==='T'||it.type==='C'||(it.type==='B'&&(it.behavior==='c'||it.behavior==='d'))||(it.type==='P'&&it.behavior==='d')){
-  let h=`<div class="ingr-drop-zone" data-item-idx="${i}"
+ if(it.type==='T'||it.type==='C'||it.type==='U'||(it.type==='B'&&(it.behavior==='c'||it.behavior==='d'))||(it.type==='P'&&it.behavior==='d')){
+  let craftLabel=it.type==='U'?'Craft recipe (to make this machine):':'';
+  let h=`<div style="font-size:11px;color:var(--accent2)">${craftLabel}</div><div class="ingr-drop-zone" data-item-idx="${i}"
    ondragover="event.preventDefault();this.classList.add('drag-over')"
    ondragleave="this.classList.remove('drag-over')"
    ondrop="dropIngredient(event,${i})">`;
@@ -311,6 +327,7 @@ function changeType(i,newType){
  if(newType==='B'){it.target=it.target||'crop';it.stackable=it.stackable||false;it.behavior=it.behavior||'c';it.arg1=it.arg1||'';it.arg2=it.arg2||'';}
  if(newType==='P'){it.category=it.category||'f';}
  if(newType==='C'){it.category=it.category||'m';}
+ if(newType==='U'){if(!it.recipes)it.recipes=[];if(!it.craft.length)it.craft.push({name:'',count:1});}
  renderItems();
 }
 function addItem(type){
@@ -319,6 +336,7 @@ function addItem(type){
  if(type==='B'){it.target='crop';it.stackable=false;it.behavior='c';it.arg1='';it.arg2='';}
  if(type==='P'){it.category='f';}
  if(type==='C'){it.category='m';}
+ if(type==='U'){it.recipes=[];it.craft.push({name:'',count:1});}
  items.push(it);
  ensureName('new_item');
  renderItems();
@@ -336,6 +354,10 @@ function syncNamesFromItems(){
  items.forEach(it=>{if(it.name&&!all.has(it.name)){names.push(it.name);all.add(it.name);}
   it.craft.forEach(c=>{if(c.name&&!all.has(c.name)){names.push(c.name);all.add(c.name);}});
   if(it.arg1&&!all.has(it.arg1)){names.push(it.arg1);all.add(it.arg1);}
+  (it.recipes||[]).forEach(r=>{
+   if(r.inp&&!all.has(r.inp)){names.push(r.inp);all.add(r.inp);}
+   if(r.out&&!all.has(r.out)){names.push(r.out);all.add(r.out);}
+  });
  });
  crops.forEach(c=>{if(c.name&&!all.has(c.name)){names.push(c.name);all.add(c.name);}
   if(c.fruit&&!all.has(c.fruit)){names.push(c.fruit);all.add(c.fruit);}});
@@ -372,6 +394,9 @@ function buildDefsRaw(){
   }else if(it.type==='C'){
    parts.push(it.category);
    it.craft.forEach(c=>parts.push(c.name,c.count));
+  }else if(it.type==='U'){
+   it.craft.forEach(c=>parts.push(c.name,c.count));
+   (it.recipes||[]).forEach(r=>parts.push(r.inp,r.out,r.count));
   }
   return parts.join(',');
  }).join('|');
@@ -392,6 +417,7 @@ catalog_names={}
 catalog_ids={}
 catalog_defs={}
 _wall_map={}
+_brk_map={[13]="stone"}
 _catalog_ready=false
 
 function crop_stage(t0,g)return end

@@ -176,6 +176,7 @@ function draw_playing()
     camera()
     if (inv.open) draw_inv_menu() 
     if (inv.placing) po("❎:place 🅾️:cancel")
+    if(inv_tool())po(inv_tool().name)
 end
 
 -- [opt] dispatch table for draw: no repeated game_state string compares

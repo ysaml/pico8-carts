@@ -68,6 +68,8 @@ function _flt_net(i)
  local d=itms[i.name]
  return d and d.pickup and not crop_defs[i.name]
 end
+_util_recipes={grinder={stone={"pebble",3},shell={"pebble",2}},kiln={kelp_leaf={"paper",1}}}
+local _flt_util=function(i)return _util_recipes[i.name]!=nil end
 -- T=tool:      name,spr,T,filt,act,[ing,n,...]
 -- B=block:     name,spr,B,tgt,s/-,c/d/l,arg1,[arg2]
 -- P=pickup:    name,spr,P,cat
@@ -253,7 +255,7 @@ function upd_inv_menu()
    if a==ic then
     if ic<=15 and ic!=8 then
      local s=inv.slots[ic]
-     if s and not s.tool then inv.placing,inv.pslot,inv.open=true,ic,false end
+     if s then inv.placing,inv.pslot,inv.open=true,ic,false end
     end
     inv.swap_from=0
    else
@@ -318,6 +320,8 @@ upd_inv_tool=function()
  local t=inv_tool()
  if(not t)return
  local def=itms[t.name]
+ local u=find_tool_target(_flt_util)
+ if u and use_machine(u) then create_smoke(u.x,u.y,3) return end
  if def and def.filter then
   local hit=find_tool_target(def.filter)
   if hit then
@@ -336,7 +340,7 @@ function break_wall_at_facing()
  local fdx,fdy=flr(pl.facedx+.5)*8,flr(pl.facedy+.5)*8
  local gx,gy=flr(pl_x/8)*8+fdx,flr(pl_y/8)*8+fdy
  local tx,ty=flr((gx+4)/8),flr((gy+4)/8)
- local nm=_wall_map[mget(tx,ty)]
+ local nm=_wall_map[mget(tx,ty)]or _brk_map[mget(tx,ty)]
  if(not nm)return false
  mset(tx,ty,0)
  spawn_ingr(tx*8+4,ty*8+4,nm)
@@ -357,6 +361,16 @@ function find_tool_target(filter)
   end
  end
  return best
+end
+
+function use_machine(h)
+ local t=inv_tool()
+ local r=t and(_util_recipes[h.name]or{})[t.name]
+ if not r then return end
+ local s=inv.hb[inv.hc]s.n-=1
+ if(s.n<=0)inv.hb[inv.hc]=nil
+ for _=1,r[2]do spawn_ingr(h.x,h.y,r[1])end
+ sfx(6)return true
 end
 
 function item_at_grid(gx,gy)
@@ -476,7 +490,7 @@ function draw_inv_menu()
  if sf>0 then
   if sf==ic then
    local s=get_uslot(ic)
-   if(s and not s.tool and ic!=8 and ic<=15)po("❎place")
+   if(s and ic!=8 and ic<=15)po("❎place")
   else po("❎swap 🅾️back")end
  elseif ic==20 then
   po(matched and"❎craft "..matched.out[1]or "no match")
