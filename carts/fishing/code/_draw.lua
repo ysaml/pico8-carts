@@ -1,24 +1,5 @@
 red_pal=split"8,8,8,8,8,14,7,14,15,7,7,8,8,14,7"
 
-function draw_smoke(s) circfill(s.x,s.y,s.r,s.c) end
-function draw_bubble(s) circ(s.x,s.y,s.r,s.c) end
-
-function draw_explosion(e)
- if e.p<1 then
-  circfill(e.x,e.y,e.r,7)
- elseif e.p<3 then
-  circfill(e.x,e.y,e.r,0)
-  if e.r>4 then
-   for i=1,4 do
-    create_explosion(e.x+rndrange(10),e.y+rndrange(10),rndrange(.3,.6)*e.r,e.c)
-   end
-   for i=0,2 do create_smoke(e.x,e.y,1,e.r+1)end
-  end
-  delete_registered(e)
- end
- e.p+=1
-end
-
 function draw_objects()
  local sx0,sy0,sx1,sy1=xmod-8,ymod-8,xmod+129,ymod+129
  for i=0,4 do
@@ -55,7 +36,7 @@ end
 
 anim_info={}
 for d in all(split2d(
-"pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|fish,wander,.05,80,81,82,83,84|fish,chase,.05,80,81,82,83,84|fish,eat,.05,80,81,82,83,84|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108|coral,small,.065,88|coral,medium,.065,89|coral,large,.065,90"))do
+"pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|fish,wander,.05,80,81,82,83,84|fish,chase,.05,80,81,82,83,84|fish,eat,.05,80,81,82,83,84|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108"))do
 if(not anim_info[d[1]])anim_info[d[1]]={dt=d[3]}
 local f={} for i=4,#d do add(f,d[i])end
 anim_info[d[1]][d[2]]=f

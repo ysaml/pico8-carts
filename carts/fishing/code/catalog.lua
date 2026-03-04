@@ -3,40 +3,21 @@ catalog_defs_raw="hammer,124,T,2,3,stick,2,stone,3|net,123,T,3,1,,1|scissors,121
 
 crop_defs={kelp={grow=200,food=true,fruit="kelp_leaf"}}
 crop_stage_names=split"small,medium,large"
-
-catalog_names={}
-catalog_ids={}
-catalog_defs={}
-_wall_map={}
+catalog_names,catalog_ids,catalog_defs,_wall_map={},{},{},{}
 _brk_map={[13]="stone"}
 _catalog_ready=false
-
 function crop_stage(t0,g)return end
 function crop_state(t0,d)local s=min(1+flr((t-t0)/d.grow),3)return crop_stage_names[s],s>=3 end
-
 function catalog_rebuild()
  catalog_names=split(catalog_names_raw)
- catalog_ids={}
- for i=1,#catalog_names do
-  catalog_ids[catalog_names[i]]=i
- end
- catalog_defs=split2d(catalog_defs_raw)
- _wall_map={}
- for d in all(catalog_defs) do
-  if d[3]=="C" and d[4]=="w" then
-   _wall_map[tonum(d[2])]=d[1]
-  end
- end
+ catalog_ids,catalog_defs,_wall_map={},split2d(catalog_defs_raw),{}
+ for i=1,#catalog_names do catalog_ids[catalog_names[i]]=i end
+ for d in all(catalog_defs) do if(d[3]=="C" and d[4]=="w")_wall_map[tonum(d[2])]=d[1] end
  _catalog_ready=true
 end
 
-function catalog_ensure()
- if not _catalog_ready then catalog_rebuild() end
-end
-
-function catalog_export()
- return {names_raw=catalog_names_raw,defs_raw=catalog_defs_raw}
-end
+function catalog_ensure()if(not _catalog_ready)catalog_rebuild()end
+function catalog_export()return{names_raw=catalog_names_raw,defs_raw=catalog_defs_raw}end
 
 function catalog_import(names_raw,defs_raw)
  if(names_raw)catalog_names_raw=names_raw

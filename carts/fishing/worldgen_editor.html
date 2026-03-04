@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>PICO-8 World Generation Editor</title>
+<title>World Generation Editor</title>
 <style>
 :root{--bg:#1d2b53;--bg2:#1a1a2e;--fg:#fff1e8;--accent:#ff77a8;--accent2:#ffccaa;--green:#00e436;
 --blue:#29adff;--dark:#0d0d1a;--input-bg:#16213e;--border:#3a3f5c;--red:#ff004d;--yellow:#fff024;
@@ -79,7 +79,7 @@ canvas{image-rendering:pixelated;}
 </head>
 <body>
 
-<h1>🌊 Kelper — World Generation Editor</h1>
+<h1>🌊 Kelper: World Generation Editor</h1>
 <p class="subtitle">Configure pickup scatter, design hand-crafted rooms, and place them on the world map. Exports Lua config for menu.p8.</p>
 
 <div class="file-bar">
@@ -140,7 +140,7 @@ canvas{image-rendering:pixelated;}
   <span class="help">Only Pickup (P) type catalog items can be scattered.</span>
  </div>
  <table id="scatter-table">
-  <thead><tr><th style="width:24px"></th><th>Item Name</th><th style="width:80px">Weight</th><th style="width:200px">Probability</th><th style="width:50px"></th></tr></thead>
+  <thead><tr><th style="width:24px"></th><th>Item Name</th><th style="width:260px">Weight</th><th style="width:200px">Probability</th><th style="width:50px"></th></tr></thead>
   <tbody id="scatter-tbody"></tbody>
  </table>
 </div>
@@ -323,7 +323,7 @@ let scatterDens = 3;
 let scatterClumps = 6;
 let scatterClumpR = 4;
 
-let rooms = []; // {name, w, h, tiles:[], items:[{dx,dy,name}]}
+let rooms = []; // {name, w, h, tiles:[], items:[{dx,dy,name}], scatter:0}
 let placements = []; // {roomIdx, tx, ty}
 
 let selectedTile = 255; // 255 = transparent
@@ -592,8 +592,13 @@ function renderScatterTable() {
   tr.innerHTML = `
    <td><canvas class="spr-thumb" width="8" height="8" style="width:24px;height:24px;" data-spr="${sprIdx}"></canvas></td>
    <td><select onchange="scatterItems[${idx}].name=this.value;renderScatterTable()">${opts}</select></td>
-   <td><input type="number" min="0" max="999" value="${item.weight}" onchange="scatterItems[${idx}].weight=+this.value;renderScatterTable()" style="width:60px;"></td>
-   <td><div class="weight-cell"><div class="weight-bar" style="width:${barW}px"></div><span style="font-size:11px;color:var(--accent2)">${pct}%</span></div></td>
+  <td>
+    <div style="display:flex;align-items:center;gap:8px;">
+     <input type="range" min="0" max="100" step="1" value="${item.weight}" oninput="scatterItems[${idx}].weight=+this.value;updateScatterWeightUI()" onchange="renderScatterTable()" style="flex:1;width:100%;min-width:160px;">
+     <span class="sc-weight-val" data-idx="${idx}" style="font-size:11px;color:var(--accent2);min-width:26px;text-align:right;">${item.weight}</span>
+    </div>
+  </td>
+     <td><div class="weight-cell"><div class="weight-bar" data-idx="${idx}" style="width:${barW}px"></div><span class="sc-pct" data-idx="${idx}" style="font-size:11px;color:var(--accent2)">${pct}%</span></div></td>
    <td><button class="btn btn-del" onclick="scatterItems.splice(${idx},1);renderScatterTable()">✕</button></td>`;
   tbody.appendChild(tr);
   if (sheetLoaded) {
@@ -601,6 +606,20 @@ function renderScatterTable() {
    if (c && sprIdx >= 0) drawSpriteToCanvas(c, sprIdx);
   }
  });
+}
+
+function updateScatterWeightUI() {
+ const total = getTotalWeight();
+ const maxBar = 180;
+ for (let idx = 0; idx < scatterItems.length; idx++) {
+  const item = scatterItems[idx];
+  const valEl = document.querySelector(`.sc-weight-val[data-idx="${idx}"]`);
+  const pctEl = document.querySelector(`.sc-pct[data-idx="${idx}"]`);
+  const barEl = document.querySelector(`.weight-bar[data-idx="${idx}"]`);
+  if (valEl) valEl.textContent = item.weight;
+  if (pctEl) pctEl.textContent = (total > 0 ? (item.weight / total * 100).toFixed(1) : '0.0') + '%';
+  if (barEl) barEl.style.width = (total > 0 ? Math.max(2, item.weight / total * maxBar) : 0) + 'px';
+ }
 }
 
 function getSprForName(name) {
@@ -739,7 +758,7 @@ function addRoom() {
  const name = 'room_' + (rooms.length + 1);
  const w = 8, h = 6;
  const tiles = new Array(w * h).fill(255);
- rooms.push({name, w, h, tiles, items: []});
+ rooms.push({name, w, h, tiles, items: [], scatter: 0});
  currentRoom = rooms.length - 1;
  renderRoomList();
  renderRoomCanvas();
@@ -793,6 +812,8 @@ function renderRoomProps() {
    <input type="number" min="2" max="32" value="${rm.w}" onchange="resizeRoom(${currentRoom},+this.value,rooms[${currentRoom}].h)">
    <label>Height:</label>
    <input type="number" min="2" max="32" value="${rm.h}" onchange="resizeRoom(${currentRoom},rooms[${currentRoom}].w,+this.value)">
+   <label>Scatter chance %:</label>
+   <input type="number" min="0" max="100" value="${rm.scatter || 0}" title="% chance this room spawns at a random position each new world. Max one per room template." onchange="rooms[${currentRoom}].scatter=+this.value">
   </div>
   <h3>Item Spawn Points (${rm.items.length})</h3>
   <div id="room-items-list" style="font-size:11px;max-height:120px;overflow-y:auto;"></div>`;
@@ -1223,10 +1244,6 @@ function doExport() {
  scatterClumpR = parseInt(document.getElementById('sc-clump-r').value) || 4;
 
  let lua = '';
- lua += '----------------------------\n';
- lua += '-- worldgen: scatter & rooms\n';
- lua += '-- (config via worldgen_editor.html)\n';
- lua += '----------------------------\n';
 
  // catalog names for index lookup
  if (catalogNames.length > 0) {
@@ -1244,29 +1261,30 @@ function doExport() {
 
  // rooms
  if (rooms.length > 0) {
-  lua += '_rooms={\n';
+  lua += '_rooms={';
   rooms.forEach((rm, ri) => {
    const tilesStr = rm.tiles.join(',');
    let itemsStr = '{}';
    if (rm.items.length > 0) {
     itemsStr = '{' + rm.items.map(it => `{${it.dx},${it.dy},"${it.name}"}`).join(',') + '}';
    }
-   lua += ` {w=${rm.w},h=${rm.h},tiles=split"${tilesStr}",items=${itemsStr}}${ri < rooms.length - 1 ? ',' : ''}\n`;
+   const scatterStr = (rm.scatter && rm.scatter > 0) ? `,scatter=${rm.scatter}` : '';
+   lua += `{w=${rm.w},h=${rm.h},tiles=split"${tilesStr}",items=${itemsStr}${scatterStr}}${ri < rooms.length - 1 ? ',' : ''}`;
   });
   lua += '}\n';
  } else {
   lua += '_rooms={}\n';
  }
 
- // placements
+ // placements (fixed positions)
  if (placements.length > 0) {
-  lua += '_rmpl={\n';
+  lua += '_rmpl_base={';
   placements.forEach((p, i) => {
-   lua += ` {${p.roomIdx + 1},${p.tx},${p.ty}}${i < placements.length - 1 ? ',' : ''}\n`;
+   lua += `{${p.roomIdx + 1},${p.tx},${p.ty}}${i < placements.length - 1 ? ',' : ''}`;
   });
   lua += '}\n';
  } else {
-  lua += '_rmpl={}\n';
+  lua += '_rmpl_base={}\n';
  }
 
  document.getElementById('export-area').value = lua;
@@ -1400,11 +1418,12 @@ function _parseLuaExport(text) {
    const itmM = line.match(/items=(\{.*\})/);
    if (itmM) for (const m of itmM[1].matchAll(/\{(\d+),(\d+),"([^"]+)"\}/g))
     items.push({ dx: parseInt(m[1]), dy: parseInt(m[2]), name: m[3] });
-   data.rooms.push({ name: 'room_' + (data.rooms.length + 1), w: parseInt(wM[1]), h: parseInt(hM[1]), tiles: tilesM[1].split(',').map(Number), items });
+   const scatterM = line.match(/scatter=(\d+)/);
+   data.rooms.push({ name: 'room_' + (data.rooms.length + 1), w: parseInt(wM[1]), h: parseInt(hM[1]), tiles: tilesM[1].split(',').map(Number), items, scatter: scatterM ? parseInt(scatterM[1]) : 0 });
   }
  }
 
- const plBlock = text.match(/_rmpl=\{([\s\S]*?)\n\}/);
+ const plBlock = text.match(/_rmpl_base=\{([\s\S]*?)\n\}/) || text.match(/_rmpl=\{([\s\S]*?)\n\}/);
  if (plBlock) {
   for (const line of plBlock[1].split('\n').map(l => l.trim()).filter(l => l.startsWith('{'))) {
    const m = line.match(/\{(\d+),(\d+),(\d+)/);

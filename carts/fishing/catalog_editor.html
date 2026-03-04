@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>PICO-8 Catalog Editor</title>
+<title>Catalog Editor</title>
 <style>
 :root{--bg:#1d2b53;--bg2:#1a1a2e;--fg:#fff1e8;--accent:#ff77a8;--accent2:#ffccaa;--green:#00e436;
 --blue:#29adff;--dark:#0d0d1a;--input-bg:#16213e;--border:#3a3f5c;--red:#ff004d;--yellow:#fff024;}
@@ -108,7 +108,7 @@ canvas.spr-thumb:hover{border-color:var(--accent);}
 </head>
 <body>
 
-<h1>PICO-8 Catalog Editor</h1>
+<h1>🌊 Kelper: Catalog Editor</h1>
 <p class="subtitle">Edit items, tools, blocks, crops &amp; crafting recipes. Opens and saves catalog.lua directly.</p>
 <div id="browser-warn" style="display:none;padding:8px 12px;margin-bottom:8px;background:#2b1000;border:1px solid var(--yellow);border-radius:6px;color:var(--yellow);font-size:12px;">
  ⚠ Your browser does not support the Clipboard API. Copy to Clipboard may not work.
@@ -923,43 +923,22 @@ function buildCatalogLua(){
  const namesStr=buildNamesRaw();
  const defsStr=buildDefsRaw();
  let out=`catalog_names_raw="${namesStr}"\ncatalog_defs_raw="${defsStr}"`;
- out+='\n\n'+buildCropDefs()+'\n';
+ out+='\n'+buildCropDefs()+'\n';
  out+=`crop_stage_names=split"small,medium,large"
-
-catalog_names={}
-catalog_ids={}
-catalog_defs={}
-_wall_map={}
+catalog_names,catalog_ids,catalog_defs,_wall_map={},{},{},{}
 _brk_map={[13]="stone"}
 _catalog_ready=false
-
 function crop_stage(t0,g)return end
 function crop_state(t0,d)local s=min(1+flr((t-t0)/d.grow),3)return crop_stage_names[s],s>=3 end
-
 function catalog_rebuild()
  catalog_names=split(catalog_names_raw)
- catalog_ids={}
- for i=1,#catalog_names do
-  catalog_ids[catalog_names[i]]=i
- end
- catalog_defs=split2d(catalog_defs_raw)
- _wall_map={}
- for d in all(catalog_defs) do
-  if d[3]=="C" and d[4]=="w" then
-   _wall_map[tonum(d[2])]=d[1]
-  end
- end
+ catalog_ids,catalog_defs,_wall_map={},split2d(catalog_defs_raw),{}
+ for i=1,#catalog_names do catalog_ids[catalog_names[i]]=i end
+ for d in all(catalog_defs) do if(d[3]=="C" and d[4]=="w")_wall_map[tonum(d[2])]=d[1] end
  _catalog_ready=true
 end
-
-function catalog_ensure()
- if not _catalog_ready then catalog_rebuild() end
-end
-
-function catalog_export()
- return {names_raw=catalog_names_raw,defs_raw=catalog_defs_raw}
-end
-
+function catalog_ensure()if(not _catalog_ready)catalog_rebuild()end
+function catalog_export()return{names_raw=catalog_names_raw,defs_raw=catalog_defs_raw}end
 function catalog_import(names_raw,defs_raw)
  if(names_raw)catalog_names_raw=names_raw
  if(defs_raw)catalog_defs_raw=defs_raw

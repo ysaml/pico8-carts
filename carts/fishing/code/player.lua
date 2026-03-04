@@ -59,10 +59,7 @@ function update_pl(pl)
    end
 
    -- Update animation state
-   local ns = pl.moving and "run" or "idle"
-   if ns != pl.state then
-      pl.state = ns
-   end
+      pl.state = pl.moving and "run" or "idle"
 
    -- Screen Boundaries & Chunk Transitions 
    local rx128, ry128 = rx * 128, ry * 128

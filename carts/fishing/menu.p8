@@ -113,23 +113,63 @@ end
 -- (config via worldgen_editor.html)
 ----------------------------
 _cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble"
-_sc_n=split"stone,pebble,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
-_sc_w=split"40,20,15,10,5,4,3,2,2,2,1"
-_sc_mode=1 _sc_dens=2 _sc_clumps=7 _sc_clump_r=3
+_sc_n=split"stone,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
+_sc_w=split"40,15,10,5,4,3,2,2,2,1"
+_sc_mode=2 _sc_dens=2 _sc_clumps=7 _sc_clump_r=3
 _rooms={
- {w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,58,58,58,255,255,255,255,255,255,58,58,58,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={{6,2,"stick"},{2,4,"stick"}}}
+ {w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,19,19,19,255,255,255,255,19,58,58,58,19,255,255,255,255,19,58,58,58,19,255,255,255,255,19,19,19,255,255,255,255,255,255,255,255,255,255",items={},scatter=10},
+ {w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,19,19,255,255,255,19,19,19,58,58,19,255,255,19,58,19,19,58,58,19,255,255,19,255,255,19,19,255,255,255,255,255,255,255,255,255",items={},scatter=10},
+ {w=5,h=3,tiles=split"255,19,19,19,255,19,56,56,56,19,255,19,19,19,255",items={},scatter=10},
+ {w=8,h=6,tiles=split"255,19,19,255,255,255,255,255,19,56,56,19,255,255,255,255,19,56,56,19,255,19,19,255,255,19,19,255,19,56,56,19,255,255,255,255,19,56,56,19,255,255,255,255,255,19,19,255",items={},scatter=10}
 }
-_rmpl={
- {1,17,4,75},
- {1,37,22,75}
+_rmpl_base={
+ {1,17,4},
+ {1,37,22},
+ {2,6,11},
+ {2,6,38},
+ {2,36,6},
+ {1,8,3},
+ {2,19,15},
+ {4,27,37},
+ {4,9,27},
+ {4,38,35}
 }
-_rmpl_on={}
 
 
 function _roll_rooms()
- srand(world_seed+99) _rmpl_on={}
+ srand(world_seed+99)
+ -- reset working list from base config
+ _rmpl={} for p in all(_rmpl_base) do add(_rmpl,p) end
+ _rmpl_on={}
  for i=1,#_rmpl do
   add(_rmpl_on, rnd(100)<(_rmpl[i][4] or 100))
+ end
+ -- scatter: rooms with scatter>0 get one random placement
+ for ri=1,#_rooms do
+  local rm=_rooms[ri]
+  if rm.scatter and rm.scatter>0 and rnd(100)<rm.scatter then
+   for att=1,50 do
+    local tx=1+flr(rnd(WORLD_TILES_W-rm.w-2))
+    local ty=1+flr(rnd(WORLD_TILES_H-rm.h-2))
+    local ok=true
+    for j=1,#_rmpl do
+     if _rmpl_on[j] then
+      local p=_rmpl[j] local pr=_rooms[p[1]]
+      if pr then
+       if tx<p[2]+pr.w+2 and tx+rm.w>p[2]-2 and
+          ty<p[3]+pr.h+2 and ty+rm.h>p[3]-2 then
+        ok=false break
+       end
+      end
+     end
+    end
+    if ok then
+     add(_rmpl,{ri,tx,ty,100})
+     add(_rmpl_on,true)
+     break
+    end
+   end
+  end
  end
 end
 
@@ -147,14 +187,44 @@ function scatter_pickups()
  if(#_sc_n==0)return
  srand(world_seed+1)
  local a,p,c=0x3200,0x3202,0
- local function _wr(nm,px,py)
+ local occ={}
+ for i=1,#_rmpl do if _rmpl_on[i] then local pl=_rmpl[i] local rm=_rooms[pl[1]]
+  if rm then
+   for ry=0,rm.h-1 do for rx=0,rm.w-1 do
+    local t=rm.tiles[ry*rm.w+rx+1]
+    if t and t!=255 then
+     local tx,ty=pl[2]+rx,pl[3]+ry
+     if tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H then occ[ty*64+tx]=true end
+    end
+   end end
+   if rm.items then
+    for it in all(rm.items) do
+     local tx,ty=pl[2]+it[1],pl[3]+it[2]
+     if tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H then occ[ty*64+tx]=true end
+    end
+   end
+  end
+ end end
+ local used={}
+ local function _wr(nm,px,py,force)
+  local tx,ty=flr(px/8),flr(py/8)
+  if tx<0 or tx>=WORLD_TILES_W or ty<0 or ty>=WORLD_TILES_H then return end
+  local k=ty*64+tx
+  if used[k] then return end
+  if not force and occ[k] then return end
   local ni=_cidx(nm) if(ni==0)return
-  poke(p,1) poke(p+1,ni)
+  local is_crop=(nm=="kelp")
+  poke(p,is_crop and 2 or 1) poke(p+1,ni)
   poke2(p+2,px) poke2(p+4,py)
-  poke(p+6,1) poke(p+7,0)
+  if is_crop then
+   poke2(p+6,0)
+  else
+   poke(p+6,1) poke(p+7,0)
+  end
+  used[k]=true
   p+=8 c+=1
  end
- local function wk(tx,ty)return not fget(mget(tx,ty),0)end
+ local function wk(tx,ty)return not occ[ty*64+tx] and not fget(mget(tx,ty),0)end
  if _sc_mode==0 then
   for ty=0,WORLD_TILES_H-1 do for tx=0,WORLD_TILES_W-1 do
    if wk(tx,ty) and rnd(100)<_sc_dens then _wr(_spick(),tx*8+4,ty*8+4) end
@@ -182,7 +252,7 @@ function scatter_pickups()
  -- spawn fixed room items
  for i=1,#_rmpl do if _rmpl_on[i] then local pl=_rmpl[i] local rm=_rooms[pl[1]]
   if rm and rm.items then for it in all(rm.items) do
-   _wr(it[3],(pl[2]+it[1])*8+4,(pl[3]+it[2])*8+4)
+   _wr(it[3],(pl[2]+it[1])*8+4,(pl[3]+it[2])*8+4,true)
   end end
  end end
  poke2(a,c)

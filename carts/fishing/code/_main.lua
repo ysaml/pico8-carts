@@ -78,6 +78,8 @@ function init_game(is_load)
     init_inv()
     objs = { to_update={}, ingr={}, en={}, to_draw={} }
     for i = 0, 4 do objs.to_draw[i] = {} end
+    _ru3={objs.to_update,objs.to_draw[3]}
+    _ru2i={objs.to_update,objs.to_draw[2],objs.ingr}
     load_map_from_file()
 
     if is_load and has_world_save then
