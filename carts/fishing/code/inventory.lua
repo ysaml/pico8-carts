@@ -21,18 +21,16 @@ end
 function save_inv()
  _rw_slots(inv.slots,15,15,true)
  _rw_slots(inv.cslots,30,4,true)
- _rw_slots(inv.hb,34,5,true)
 end
 
 function load_inv()
  _rw_slots(inv.slots,15,15)
  _rw_slots(inv.cslots,30,4)
- _rw_slots(inv.hb,34,5)
 end
 
 function init_inv()
- inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},hb={},hc=1,mobj=nil,mslots={},mrunning=false,mtimer=0}
- inv_add("kelp",9) inv_add("stone",9) inv_add("kiln") inv_add"net" inv_add"hammer"
+ inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},eq=1,mobj=nil,mslots={},mrunning=false,mtimer=0,lobj=nil,lslots={}}
+ inv_add"net"
 end
 
 function _act_col(h)
@@ -94,26 +92,28 @@ for d in all(split2d(catalog_util_rows_raw or ""))do
  end
 end
 
--- inv_tool now returns the active hotbar slot
-function inv_tool()return inv.hb[inv.hc]end
+-- inv_tool now returns the currently equipped inventory slot
+function inv_tool()return inv.slots[inv.eq]end
 
--- slot index map: 1-15=inv, 16-19=craft, 20=craft btn, 21-25=hotbar
+-- slot index map: 1-15=inv, 16-19=craft, 20=craft btn
 function get_uslot(i)
+ if inv.lobj and i>=26 and i<=30 then return inv.lslots[i-25]end
  if inv.mobj then
   if i==26 then return inv.mslots[1]end
   if i==28 then return inv.mslots[2]end
  end
- return i<=15 and inv.slots[i] or i<=19 and inv.cslots[i-15] or inv.hb[i-20]
+ return i<=15 and inv.slots[i] or i<=19 and inv.cslots[i-15] or nil
 end
 
 function set_uslot(i,v)
+ if inv.lobj and i>=26 and i<=30 then inv.lslots[i-25]=v return end
  if inv.mobj then
   if i==26 then inv.mslots[1]=v return end
   if i==28 then inv.mslots[2]=v return end
  end
  if i<=15 then inv.slots[i]=v
  elseif i<=19 then inv.cslots[i-15]=v
- else inv.hb[i-20]=v end
+ end
 end
 
 function match_craft()
@@ -228,6 +228,18 @@ local function _mach_close()
  inv.mobj,inv.mslots,inv.mrunning,inv.mtimer=nil,{},false,0
 end
 
+-- loot container storage
+loot_data={}
+function _loot_key(tx,ty)return tx..","..ty end
+
+local function _loot_close()
+ if not inv.lobj then return end
+ local key=_loot_key(inv.lobj.tx,inv.lobj.ty)
+ loot_data[key]={}
+ for i=1,5 do loot_data[key][i]=inv.lslots[i]end
+ inv.lobj,inv.lslots=nil,{}
+end
+
 function upd_inv()
  inv.cd=max(0,inv.cd-1)
  -- machine timer tick (runs even when inventory is closed)
@@ -256,31 +268,25 @@ function upd_inv()
   inv.placing,inv.swap_from,inv.open,inv.cd=false,0,not inv.open,15
   if was_open and not inv.open then
    _mach_close()
+   _loot_close()
    if inv.cur>=26 then inv.cur=1 end
   end
+    if inv.cur>=21 and inv.cur<=25 then inv.cur=1 end
   return
  end
  if inv.open then upd_inv_menu()return end
  if inv.placing then upd_inv_place()return end
- -- cycle hotbar when idle
- if btnp'5' then inv.hc=inv.hc%5+1 return end
  upd_inv_tool()
 end
 
 function upd_inv_menu()
  local ic=inv.cur
- if ic>=21 and ic<=25 then
-  local col=ic-21
-  if btnp'0' then col=(col-1+5)%5 end
-  if btnp'1' then col=(col+1)%5 end
-  if btnp'3' then inv.cur=col+1        -- down → grid row 0
-  else inv.cur=col+21 end              -- update col only if no down nav
- elseif ic<=15 then
+   if ic<=15 then
   local col,row=(ic-1)%inv.cols,flr((ic-1)/inv.cols)
   if btnp'0' then col=(col-1+5)%5 end
   if btnp'1' then col=(col+1)%5 end
   if btnp'2' then
-   if row>0 then row-=1 else inv.cur=col+21 end  -- up from row 0 → hotbar
+     if row>0 then row-=1 end
   elseif btnp'3' then
    if row<2 then row+=1                           -- down within grid
    else inv.cur=min(16+col,20) end               -- down from row 2 → craft
@@ -288,23 +294,39 @@ function upd_inv_menu()
   if(inv.cur<=15)inv.cur=row*inv.cols+col+1
  else
   if ic>=26 then
-   -- machine row
-   if btnp'0' and ic>26 then inv.cur=ic==28 and 26 or ic-1 end
-   if btnp'1' and ic<28 then inv.cur=ic==26 and 28 or ic+1 end
-   -- up from machine: 26→16(left), 27→18(center), 28→20(right)
-   if btnp'2' then
-    if ic==26 then inv.cur=16
-    else inv.cur=20 end
+   if inv.lobj then
+    -- loot row (26-30)
+    local col=ic-26
+    if btnp'0' then col=(col-1+5)%5 end
+    if btnp'1' then col=(col+1)%5 end
+    if btnp'2' then
+     inv.cur=min(16+col,20)
+    else
+     inv.cur=col+26
+    end
+   else
+    -- machine row
+    if btnp'0' and ic>26 then inv.cur=ic==28 and 26 or ic-1 end
+    if btnp'1' and ic<28 then inv.cur=ic==26 and 28 or ic+1 end
+    -- up from machine: 26→16(left), 27→18(center), 28→20(right)
+    if btnp'2' then
+     if ic==26 then inv.cur=16
+     else inv.cur=20 end
+    end
    end
   else
    -- craft row (16-20)
    if(btnp'0'and ic>16)inv.cur-=1
    if(btnp'1'and ic<20)inv.cur+=1
    if(btnp'2')inv.cur=min(11+(ic-16),15)  -- up → grid row 2
-   -- down from craft: 16→26(input), 17/18/19→27(process), 20→28(output)
-   if btnp'3' and inv.mobj then
-    if ic==16 then inv.cur=26
-    else inv.cur=28 end
+   -- down from craft row to machine or loot
+   if btnp'3' then
+    if inv.mobj then
+     if ic==16 then inv.cur=26
+     else inv.cur=28 end
+    elseif inv.lobj then
+     inv.cur=ic-16+26
+    end
    end
   end
  end
@@ -337,9 +359,16 @@ function upd_inv_menu()
   elseif inv.swap_from>0 then
    local a,ks=inv.swap_from,false
    if a==ic then
-    if ic<=15 and ic!=8 then
+    if ic<=15 then
      local s=inv.slots[ic]
-     if s and not s.tool then inv.placing,inv.pslot,inv.open=true,ic,false end
+     if s then
+      if s.tool then
+       inv.eq=ic
+       sfx(3)
+      elseif ic!=8 then
+       inv.placing,inv.pslot,inv.open=true,ic,false
+      end
+     end
     end
     inv.swap_from=0
    else
@@ -374,6 +403,7 @@ function upd_inv_menu()
  if btnp'5' then
   if inv.swap_from>0 then inv.swap_from=0 else
    _mach_close()
+   _loot_close()
    inv.open=false
    if inv.cur>=26 then inv.cur=1 end
   end
@@ -397,12 +427,14 @@ function upd_inv_place()
   local s2=get_uslot(inv.pslot)
   if not s2 then
    inv.placing=false
-   _mach_close()  -- auto-close machine UI when done placing
+   _mach_close()
+   _loot_close()
   end
  end
  if btnp'5' then
   inv.placing=false
-  _mach_close()   -- auto-close machine UI on cancel
+  _mach_close()
+  _loot_close()
  end
 end
 
@@ -411,6 +443,8 @@ upd_inv_tool=function()
  local tx,ty=_faced_txty()
  local mname=_mach_map[mget(tx,ty)]
  if mname then open_mach(tx,ty,mname) return end
+ local lname=_loot_map[mget(tx,ty)]
+ if lname then open_loot(tx,ty,lname) return end
  local t=inv_tool()
  if(not t)return
  local def=itms[t.name]
@@ -428,7 +462,7 @@ upd_inv_tool=function()
    sfx(7)
   end
  elseif def and not def.tool then
-  inv.placing,inv.pslot=true,inv.hc+20
+  inv.placing,inv.pslot=true,inv.eq
  end
 end
 
@@ -441,8 +475,17 @@ end
 function break_wall_at_facing()
  local tx,ty=_faced_txty()
  local sp= mget(tx,ty)
- local nm= _wall_map[sp] or _mach_map[sp]
+ local nm= _wall_map[sp] or _mach_map[sp] or _loot_map[sp]
  if(not nm)return false
+ -- spill loot contents when breaking a loot container
+ local key=_loot_key(tx,ty)
+ if loot_data[key] then
+  for i=1,5 do
+   local s=loot_data[key][i]
+   if(s)spawn_o(tx*8+4,ty*8+4,s.name)
+  end
+  loot_data[key]=nil
+ end
  mset(tx,ty,17)
  spawn_o(tx*8+4,ty*8+4,nm)
  create_smoke(tx*8+4,ty*8+4,3)
@@ -473,6 +516,17 @@ function open_mach(tx,ty,mname)
  inv.open=true
 end
 
+function open_loot(tx,ty,lname)
+ inv.lobj={name=lname,tx=tx,ty=ty}
+ local key=_loot_key(tx,ty)
+ if not loot_data[key]then loot_data[key]={}end
+ inv.lslots={}
+ for i=1,5 do inv.lslots[i]=loot_data[key][i]end
+ inv.swap_from=0
+ inv.cur=26
+ inv.open=true
+end
+
 function item_at_grid(gx,gy)
  local gx2,gy2=flr(gx/8)*8,flr(gy/8)*8
  for ingr in all(get_room_objs"ingr")do
@@ -496,7 +550,7 @@ end
 
 function inv_place(name,x,y)
  local def=itms[name]
- if def and (def.cat=="w" or def.util) then
+ if def and (def.cat=="w" or def.util or def.loot) then
   local tx,ty=flr(x/8),flr(y/8)
   if fget(mget(tx,ty),0) then return false end
   mset(tx,ty,def.spr)
@@ -513,7 +567,7 @@ end
 
 function draw_held_tool()
  local tx,ty=_faced_txty()
- if _mach_map[mget(tx,ty)] then
+ if _mach_map[mget(tx,ty)] or _loot_map[mget(tx,ty)] then
   rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
  end
  local ht=inv_tool()
@@ -526,7 +580,7 @@ function draw_held_tool()
  end
  if ht.name=="hammer" then
   local sp=mget(tx,ty)
-  if _wall_map[sp] or _mach_map[sp] then
+  if _wall_map[sp] or _mach_map[sp] or _loot_map[sp] then
    rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
   end
  end
@@ -539,26 +593,17 @@ function draw_place_cursor()
  local s=get_uslot(inv.pslot)
  if(s)spr_outline(s.spr,gx,gy-2)po(s.n,gx+4,gy+4)
 end
--- inv window: hotbar (21-25) top, grid (1-15) middle, craft (16-20) bottom
--- layout: hotbar y=32, grid oy=43, craft y=74, machine y=85
+-- inv window: grid (1-15) top, craft (16-20) bottom
+-- layout: grid oy=43, craft y=74, machine y=85
 -- machine slot x-positions: input=40, process=52(w=14), output=70
 function draw_inv_menu()
  local sz,ox=10,40
  local ic,sf=inv.cur,inv.swap_from
  local matched=match_craft()
- local wbot=inv.mobj and 98 or 87
+ local wbot=(inv.mobj or inv.lobj) and 98 or 87
  rectfill(34,26,93,wbot,0)
  rect(35,27,92,wbot-1,7)
  local sl,si,cx,cy=inv.slots
- -- hotbar row (y=32, top)
- for i=1,5 do
-  local ix,ci=ox+(i-1)*sz,i+20
-  local s=inv.hb[i]
-  rect(ix,32,ix+7,39,i==inv.hc and 9 or 5)
-  if(ci==sf)rect(ix-2,30,ix+9,41,blink_col())
-  if ci==ic then rect(ix-1,31,ix+8,40,7)cx,cy=ix,32 end
-  if(s)spr_outline(s.spr,ix,32)
- end
  -- main grid (oy=43)
  for i=1,15 do
   local c,r=(i-1)%inv.cols,flr((i-1)/inv.cols)
@@ -640,6 +685,24 @@ function draw_inv_menu()
   end
  end
 
+ -- loot row (y=85): 5 storage slots (26-30)
+ if inv.lobj then
+  local lnm=inv.lobj.name
+  for i=1,5 do
+   local ix,ci=ox+(i-1)*sz,i+25
+   local s=inv.lslots[i]
+   rect(ix,85,ix+7,92,5)
+   if(ci==sf)rect(ix-2,83,ix+9,94,blink_col())
+   if ci==ic then rect(ix-1,84,ix+8,93,7)cx,cy=ix,85 end
+   if s then
+    spr_outline(s.spr,ix,85)
+    if(s.n>1)po(s.n,ix+4,89)
+   end
+  end
+  local nw=#lnm*4
+  po(lnm,63-flr(nw/2),95)
+ end
+
  -- swap ghost
  if sf>0 and cx and cy then
   local hs=get_uslot(sf)
@@ -652,7 +715,9 @@ function draw_inv_menu()
  if sf>0 then
   if sf==ic then
    local s=get_uslot(ic)
-   if(s and ic!=8 and ic<=15)po("❎place")
+   if s and ic<=15 then
+    po(s.tool and "❎equip" or (ic!=8 and "❎place" or s.name))
+   end
   else po("❎swap 🅾️back")end
  elseif inv.mobj and ic==27 then
   po(inv.mrunning and"processing..."or(inv.mtimer>0 and"done! ❎take"or"❎run"))
@@ -660,14 +725,18 @@ function draw_inv_menu()
   local s=inv.mslots[2]if(s)po("❎take "..s.name)
  elseif inv.mobj and ic==26 then
   local s=inv.mslots[1]if(s)po(s.name)
+ elseif inv.lobj and ic>=26 and ic<=30 then
+  local s=inv.lslots[ic-25]if(s)po(s.name)
  elseif ic==20 then
   po(matched and"❎craft "..matched.out[1]or "no match")
- elseif ic>=21 then
-  local s=inv.hb[ic-20]if(s)po(s.name)
  elseif ic>=16 then
   local s=inv.cslots[ic-15]if(s)po(s.name)
  elseif si then
-  po(si.tool and si.name.." (tool)"or si.name)
+    if ic==inv.eq and si.tool then
+     po(si.name.." (equipped)")
+    else
+     po(si.tool and si.name.." (tool)"or si.name)
+    end
  end
 end
 

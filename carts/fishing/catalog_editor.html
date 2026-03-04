@@ -1226,14 +1226,14 @@ function buildCatalogLua(){
  let out=`catalog_names_raw="${namesStr}"\n_catalog_defs_base="${defsStr}"\ncatalog_item_rows_raw="${itemRowsStr}"\ncatalog_craft_rows_raw="${craftRowsStr}"\ncatalog_util_rows_raw="${utilRowsStr}"\ncatalog_editor_meta_raw="${editorMetaRaw}"\ncrop_defs_raw="${cropDefsRaw}"\ncrop_grow_ticks=${cropGrowTicks}`;
  out+='\n';
  out+=`crop_stage_names=split"small,medium,large"
-catalog_names,catalog_ids,catalog_item_rows,_wall_map,_mach_map={},{},{},{},{}
+catalog_names,catalog_ids,catalog_item_rows,_wall_map,_mach_map,_loot_map={},{},{},{},{},{}
 crop_defs={}
 _catalog_ready=false
 function crop_stage(t0,g)return end
 function crop_state(t0,d)local s=min(1+flr((t-t0)/d.grow),3)return crop_stage_names[s],s>=3 end
 function catalog_rebuild()
  catalog_names=split(catalog_names_raw)
- catalog_ids,_wall_map,_mach_map={},{},{}
+ catalog_ids,_wall_map,_mach_map,_loot_map={},{},{},{}
  catalog_item_rows=split2d(catalog_item_rows_raw)
  crop_defs={}
  for i=1,#catalog_names do catalog_ids[catalog_names[i]]=i end
@@ -1242,6 +1242,7 @@ function catalog_rebuild()
   local cat=d[4]or""
   if(band(f,4)>0 or cat=="w")_wall_map[sp]=d[1]
   if(cat=="u" or band(f,8)>0)_mach_map[sp]=d[1]
+  if(d[8] and d[8]!="")_loot_map[sp]=d[1]
  end
  for r in all(split(crop_defs_raw,"|")) do
   local d=split(r,",")
