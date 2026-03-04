@@ -102,7 +102,16 @@ function init_game(is_load)
         ply = mid(ry * 128 + 4, saved_ply, ry * 128 + 124)
     end
     camx, camy = roomx - 64, roomy - 64
-    shkx, shky, camrx, camry = 0, 0, 0, 0
+    shkx, shky, camrx, camry, anim_info = 0, 0, 0, 0, {}
+
+    for d in all(split2d(
+    "pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|fish,wander,.05,80,81,82,83,84|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108"))do
+    if(not anim_info[d[1]])anim_info[d[1]]={dt=d[3]}
+    local f={} for i=4,#d do add(f,d[i])end
+    anim_info[d[1]][d[2]]=f
+    anim_info[d[1]].dt=d[3]
+    end
+
     inv.open, inv.placing, inv.swap_from, inv.cd = false, false, 0, 0
     pl = create_pl(plx, ply)
     if not is_load then save_game_meta() end
@@ -131,7 +140,7 @@ function start_transition(nrx, nry)
     tr_tx, tr_ty = roomx - 64, roomy - 64
 
     game_state = "transition"
-    save_game_meta()
+    -- save_game_meta()
 end
 
 -- [opt] dispatch table: replaces if/elseif chain, O(1) lookup
@@ -185,8 +194,7 @@ function draw_playing()
     if (inv.open) draw_inv_menu() 
     if (inv.placing) po("❎:place 🅾️:cancel")
     if(inv_tool() and not inv.open)po(inv_tool().name)
-    
-   pal()
+    pal()
 end
 
 -- [opt] dispatch table for draw: no repeated game_state string compares

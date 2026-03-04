@@ -49,7 +49,7 @@ canvas{image-rendering:pixelated;}
 /* room editor */
 .room-sidebar{width:200px;flex-shrink:0;}
 .room-list{max-height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;background:var(--dark);}
-.room-entry{padding:6px 8px;cursor:pointer;font-size:12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.room-entry{padding:6px 8px;cursor:pointer;font-size:12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;align-items:stretch;gap:2px;}
 .room-entry:hover{background:rgba(255,255,255,.05);}
 .room-entry.active{background:var(--bg);color:var(--accent);border-left:3px solid var(--accent);}
 .room-canvas-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;}
@@ -72,6 +72,7 @@ canvas{image-rendering:pixelated;}
 #status.ok{background:var(--green);color:var(--dark);}
 #status.err{background:var(--red);color:#fff;}
 .file-bar{margin-bottom:12px;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.file-bar.drop-active{border-color:var(--green);box-shadow:0 0 0 2px rgba(0,228,54,.25) inset;}
 .item-tool{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:11px;background:var(--dark);}
 .item-tool:hover{border-color:var(--green);color:var(--green);}
 .item-tool.active{border-color:var(--accent);color:var(--accent);background:var(--bg);}
@@ -80,7 +81,7 @@ canvas{image-rendering:pixelated;}
 <body>
 
 <h1>🌊 Kelper: World Generation Editor</h1>
-<p class="subtitle">Configure pickup scatter, design hand-crafted rooms, and place them on the world map. Exports Lua config for menu.p8.</p>
+<p class="subtitle">Configure pickup scatter, design hand-crafted rooms, and preview simulated room spawns on the world map. Exports Lua config for menu.p8.</p>
 
 <div class="file-bar">
  <button class="btn" onclick="loadSpritesheet()" id="btn-sheet">📁 Load Spritesheet (fishing.p8)</button>
@@ -90,6 +91,7 @@ canvas{image-rendering:pixelated;}
  <button class="btn btn-add" onclick="copyExport()" id="btn-copy">📋 Copy Export to Clipboard</button>
  <button class="btn" onclick="importFromClipboard()">📥 Import Config from Clipboard</button>
  <span id="ss-status" style="color:#7e7e8e;font-size:11px;">No spritesheet loaded</span>
+ <span style="color:#7e7e8e;font-size:11px;">Tip: drag and drop spritesheet or catalog files here</span>
 </div>
 <div id="recent-bar" class="file-bar" style="display:none;font-size:11px;color:#7e7e8e;gap:8px;">
  ↻ Recent:
@@ -125,6 +127,18 @@ canvas{image-rendering:pixelated;}
     <input type="number" id="sc-clumps" min="1" max="30" value="6">
     <label id="lbl-radius">Clump Radius:</label>
     <input type="number" id="sc-clump-r" min="1" max="20" value="4">
+    <label>Fish Min:</label>
+    <input type="number" id="fish-min" min="0" max="64" value="8">
+    <label>Fish Max:</label>
+    <input type="number" id="fish-max" min="0" max="64" value="14">
+    <label>Fish Edge Pad:</label>
+    <input type="number" id="fish-edge" min="0" max="16" value="2">
+    <label>Room Spawn Min:</label>
+    <input type="number" id="rm-spawn-min" min="1" max="20" value="1" oninput="rerollWorldMapSimulation()">
+    <label>Room Spawn Max:</label>
+    <input type="number" id="rm-spawn-max" min="1" max="20" value="2" oninput="rerollWorldMapSimulation()">
+    <label>Rooms/Chunk Max:</label>
+    <input type="number" id="rm-chunk-overlap" min="1" max="10" value="1" oninput="rerollWorldMapSimulation()">
    </div>
   </div>
   <div>
@@ -174,37 +188,35 @@ canvas{image-rendering:pixelated;}
    <div class="help" id="room-info">No room selected.</div>
   </div>
 
-  <div style="width:270px;flex-shrink:0;">
+  <div style="width:500px;flex-shrink:0;">
    <h3>Tile Palette</h3>
    <div class="tile-palette-wrap">
-    <canvas id="tile-palette-canvas" width="128" height="128" style="width:256px;height:256px;"></canvas>
+    <canvas id="tile-palette-canvas" width="128" height="128" style="width:448px;height:448px;"></canvas>
    </div>
-   <div class="help">Click a sprite to select it for painting.</div>
+  <div class="help">Click a catalog sprite to select it for painting.</div>
   </div>
  </div>
 </div>
 
 <!-- ═══════ WORLD MAP TAB ═══════ -->
 <div class="panel" id="p-worldmap">
- <h2>World Map — Room Placement</h2>
- <p class="help">Click to place selected room template. Right-click to remove placements. The grid is 48×48 tiles (3×3 chunks of 16×16).</p>
+ <h2>World Map — Spawn Simulation</h2>
+ <p class="help">Preview only: shows simulated room spawns based on each room's scatter chance/weight. Rooms are centered per chunk with a small random offset.</p>
 
  <div style="display:flex;gap:16px;">
   <div>
-   <div class="btn-row">
-    <label style="font-size:12px;color:var(--accent2);">Room to place:</label>
-    <select id="wm-room-sel" style="width:180px;" onchange="wmSelectRoom()"></select>
-    <button class="btn btn-del" onclick="wmClearAll()">Clear All Placements</button>
-   </div>
-   <canvas id="worldmap-canvas" width="480" height="480" style="width:480px;height:480px;"></canvas>
+  <div class="btn-row">
+   <button class="btn" onclick="rerollWorldMapSimulation()">🎲 Re-simulate</button>
+  </div>
+  <canvas id="worldmap-canvas" width="672" height="672" style="width:672px;height:672px;"></canvas>
    <div class="wm-legend">
     <span style="background:var(--accent)"></span> Room overlays &nbsp;
     <span style="background:rgba(0,228,54,.4)"></span> Chunk boundaries &nbsp;
-    Grid: 48×48 tiles, each cell = 10px
+   Grid: 48×48 tiles, each cell = 14px
    </div>
   </div>
   <div style="min-width:200px;">
-   <h3>Placements</h3>
+  <h3>Simulated Rooms</h3>
    <div id="wm-placements-list" style="max-height:400px;overflow-y:auto;font-size:11px;"></div>
   </div>
  </div>
@@ -283,13 +295,7 @@ async function reloadHandle(key) {
    document.getElementById('ss-status').textContent = '✅ ' + handle.name;
    showStatus('Spritesheet reloaded!', 'ok');
   } else if (key === 'catalog') {
-   const nm = text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
-   const df = text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
-   if (!nm) { showStatus('No catalog_names_raw found', 'err'); return; }
-   catalogNames = nm[1].split(',');
-   pickupItems = [];
-   if (df) { for (const d of df[1].split('|')) { const p = d.split(','); if(p[2]==='P') pickupItems.push(p[0]); } }
-   renderScatterTable(); renderItemPlaceSelect();
+   _parseCatalogText(text);
    showStatus('Catalog reloaded: ' + catalogNames.length + ' items', 'ok');
   }
  } catch(e) { showStatus('Reload failed: ' + e.message, 'err'); }
@@ -312,6 +318,9 @@ async function initRecentBar() {
 // ── Data Model ──
 let catalogNames = [];
 let pickupItems = []; // names of P-type items from catalog
+let catalogSpriteMap = {}; // name -> sprite index from catalog defs
+let catalogSpriteIds = []; // unique sprite indices allowed for room tiles
+let catalogSpriteSet = new Set();
 let scatterItems = [
  {name:'stone',weight:40},{name:'pebble',weight:20},{name:'stick',weight:15},
  {name:'shell',weight:10},{name:'coral',weight:5},{name:'kelp_leaf',weight:3},
@@ -322,14 +331,21 @@ let scatterMode = 0;
 let scatterDens = 3;
 let scatterClumps = 6;
 let scatterClumpR = 4;
+let fishMin = 8;
+let fishMax = 14;
+let fishEdge = 2;
+let rmSpawnMin = 1;
+let rmSpawnMax = 2;
+let rmChunkOverlap = 1;
 
 let rooms = []; // {name, w, h, tiles:[], items:[{dx,dy,name}], scatter:0}
-let placements = []; // {roomIdx, tx, ty}
+let placements = []; // legacy imported fixed placements (not used by simulation preview)
+let wmSimRooms = []; // simulated room spawns for preview
+let wmSimSeed = 1;
 
 let selectedTile = 255; // 255 = transparent
 let tileTool = 'paint'; // 'paint', 'erase', 'item'
 let currentRoom = -1;
-let wmSelectedRoom = 0;
 
 // ── Spritesheet ──
 let gfxPixels = null;
@@ -397,15 +413,7 @@ async function loadSpritesheet() {
     types: [{description: 'PICO-8 / Image', accept: {'application/octet-stream': ['.p8'], 'image/*': ['.png','.gif']}}]
    });
    const file = await handle.getFile();
-   if (file.name.toLowerCase().endsWith('.p8')) {
-    gfxPixels = parseGfxSection(await file.text());
-    if (!gfxPixels) throw new Error('No __gfx__ section found');
-   } else {
-    await _loadImageFile(file);
-   }
-   sheetLoaded = true;
-   renderSheetCanvas(); renderTilePalette(); renderScatterTable(); renderRoomCanvas();
-   document.getElementById('ss-status').textContent = '✅ ' + file.name;
+  await _loadSpritesheetFile(file);
    await storeHandle('sheet', handle);
    initRecentBar();
   } else {
@@ -415,52 +423,72 @@ async function loadSpritesheet() {
     inp.onchange = () => {
      const file = inp.files[0];
      if (!file) { reject(new DOMException('', 'AbortError')); return; }
-     if (file.name.toLowerCase().endsWith('.p8')) {
-      const reader = new FileReader();
-      reader.onload = () => {
-       gfxPixels = parseGfxSection(reader.result);
-       if (!gfxPixels) { reject(new Error('No __gfx__ section found')); return; }
-       sheetLoaded = true;
-       renderSheetCanvas(); renderTilePalette(); renderScatterTable(); renderRoomCanvas();
-       document.getElementById('ss-status').textContent = '✅ ' + file.name;
-       resolve();
-      };
-      reader.onerror = () => reject(reader.error);
-      reader.readAsText(file);
-     } else {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-       const c = document.getElementById('spr-sheet-canvas');
-       const ctx = c.getContext('2d');
-       ctx.drawImage(img, 0, 0, 128, 128);
-       const id = ctx.getImageData(0, 0, 128, 128);
-       gfxPixels = new Uint8Array(128 * 128);
-       for (let i = 0; i < 128 * 128; i++) {
-        const r = id.data[i*4], g = id.data[i*4+1], b = id.data[i*4+2];
-        let best = 0, bestD = Infinity;
-        for (let p = 0; p < 16; p++) {
-         const dr = r - P8PAL[p][0], dg = g - P8PAL[p][1], db = b - P8PAL[p][2];
-         const d = dr*dr + dg*dg + db*db;
-         if (d < bestD) { bestD = d; best = p; }
-        }
-        gfxPixels[i] = best;
-       }
-       sheetLoaded = true;
-       renderSheetCanvas(); renderTilePalette(); renderScatterTable(); renderRoomCanvas();
-       document.getElementById('ss-status').textContent = '✅ ' + file.name;
-       URL.revokeObjectURL(url);
-       resolve();
-      };
-      img.onerror = () => reject(new Error('Image load failed'));
-      img.src = url;
-     }
+      _loadSpritesheetFile(file).then(resolve).catch(reject);
     };
     inp.click();
    });
   }
   showStatus('Spritesheet loaded!', 'ok');
  } catch(e) { if (e.name !== 'AbortError') showStatus('Error: ' + e.message, 'err'); }
+}
+
+async function _loadSpritesheetFile(file) {
+ const lower = file.name.toLowerCase();
+ if (lower.endsWith('.p8')) {
+  gfxPixels = parseGfxSection(await file.text());
+  if (!gfxPixels) throw new Error('No __gfx__ section found');
+ } else if (lower.endsWith('.png') || lower.endsWith('.gif') || (file.type && file.type.startsWith('image/'))) {
+  await _loadImageFile(file);
+ } else {
+  throw new Error('Unsupported file type. Drop a .p8, .png, or .gif');
+ }
+ sheetLoaded = true;
+ renderSheetCanvas(); renderTilePalette(); renderScatterTable(); renderRoomCanvas();
+ document.getElementById('ss-status').textContent = '✅ ' + file.name;
+}
+
+function setupSpritesheetDrop() {
+ const target = document.querySelector('.file-bar');
+ if (!target) return;
+
+ const hasFiles = (dt) => {
+  if (!dt || !dt.types) return false;
+  for (const t of dt.types) if (t === 'Files') return true;
+  return false;
+ };
+
+ document.addEventListener('dragover', (ev) => {
+  if (!hasFiles(ev.dataTransfer)) return;
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = 'copy';
+  target.classList.add('drop-active');
+ });
+
+ document.addEventListener('dragleave', (ev) => {
+  if (!ev.relatedTarget || ev.relatedTarget.nodeType === 9) {
+   target.classList.remove('drop-active');
+  }
+ });
+
+ document.addEventListener('drop', async (ev) => {
+  if (!hasFiles(ev.dataTransfer)) return;
+  ev.preventDefault();
+  target.classList.remove('drop-active');
+  const file = ev.dataTransfer.files && ev.dataTransfer.files[0];
+  if (!file) return;
+  try {
+     const lower = file.name.toLowerCase();
+     if (lower.endsWith('.lua') || lower.endsWith('.txt')) {
+      await _loadCatalogFile(file);
+      showStatus('Catalog loaded from drop: ' + catalogNames.length + ' items, ' + pickupItems.length + ' pickups', 'ok');
+     } else {
+      await _loadSpritesheetFile(file);
+      showStatus('Spritesheet loaded from drop!', 'ok');
+     }
+  } catch (e) {
+   showStatus('Error: ' + e.message, 'err');
+  }
+ });
 }
 
 function _loadImageFile(file) {
@@ -493,18 +521,93 @@ function _loadImageFile(file) {
 
 function _parseCatalogText(text) {
  const nm = text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
+ let defsRowsRaw = '';
  const df = text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
+ const bdf = text.match(/_catalog_defs_base\s*=\s*"([^"]+)"/);
  if (!nm) throw new Error('No catalog_names_raw found');
  catalogNames = nm[1].split(',');
  pickupItems = [];
- if (df) {
-  for (const d of df[1].split('|')) {
-   const parts = d.split(',');
-   if (parts[2] === 'P') pickupItems.push(parts[0]);
+ catalogSpriteMap = {};
+ if (df) defsRowsRaw = df[1];
+ if (!defsRowsRaw && bdf) defsRowsRaw = bdf[1];
+ if (!defsRowsRaw) {
+  const tm = text.match(/(?:catalog_defs|_catalog_defs_base)\s*=\s*\{([\s\S]*?)\}\s*\n\s*crop_defs/);
+  if (tm) {
+  const rowRe = /\{([^{}]*)\}/g;
+  let m;
+  const rows = [];
+  while ((m = rowRe.exec(tm[1]))) {
+   const row = m[1];
+   const tokens = [];
+   let cur = '', inQ = false, esc = false;
+   for (let i = 0; i < row.length; i++) {
+    const ch = row[i];
+    if (inQ) {
+    if (esc) { cur += ch; esc = false; continue; }
+    if (ch === '\\') { esc = true; continue; }
+    if (ch === '"') { inQ = false; continue; }
+    cur += ch;
+    } else {
+    if (ch === '"') { inQ = true; continue; }
+    if (ch === ',') { tokens.push(cur.trim()); cur = ''; continue; }
+    cur += ch;
+    }
+   }
+   if (cur.length || row.endsWith(',')) tokens.push(cur.trim());
+   if (tokens.length) rows.push(tokens.join(','));
+  }
+  defsRowsRaw = rows.join('|');
   }
  }
+ if (defsRowsRaw) {
+  for (const d of defsRowsRaw.split('|')) {
+   const parts = d.split(',');
+   const name = (parts[0] || '').trim();
+   const spr = parseInt(parts[1], 10);
+   if (name && Number.isFinite(spr) && spr >= 0 && spr <= 255) catalogSpriteMap[name] = spr;
+   if (parts[2] && !['T','B','U'].includes(parts[2])) pickupItems.push(name);
+  }
+ }
+ rebuildCatalogSpriteIds();
  renderScatterTable();
  renderItemPlaceSelect();
+}
+
+function rebuildCatalogSpriteIds() {
+ const seen = new Set();
+ const out = [];
+ for (const name of catalogNames) {
+  const spr = getSprForName(name);
+  if (spr >= 0 && spr <= 255 && !seen.has(spr)) {
+   seen.add(spr);
+   out.push(spr);
+  }
+ }
+ out.sort((a, b) => a - b);
+ catalogSpriteIds = out;
+ catalogSpriteSet = new Set(out);
+ sanitizeRoomsTiles();
+ if (selectedTile !== 255 && !catalogSpriteSet.has(selectedTile)) {
+  selectedTile = catalogSpriteIds.length > 0 ? catalogSpriteIds[0] : 255;
+  updateSelectedTileDisplay();
+ }
+ renderTilePalette();
+ renderRoomCanvas();
+}
+
+function sanitizeRoomsTiles() {
+ if (!catalogSpriteSet || catalogSpriteSet.size === 0) return;
+ for (const rm of rooms) {
+  if (!rm || !rm.tiles) continue;
+  for (let i = 0; i < rm.tiles.length; i++) {
+   const t = rm.tiles[i];
+   if (t !== 255 && !catalogSpriteSet.has(t)) rm.tiles[i] = 255;
+  }
+ }
+}
+
+async function _loadCatalogFile(file) {
+ _parseCatalogText(await file.text());
 }
 
 async function loadCatalog() {
@@ -514,7 +617,7 @@ async function loadCatalog() {
     types: [{description: 'Lua files', accept: {'text/plain': ['.lua']}}]
    });
    const file = await handle.getFile();
-   _parseCatalogText(await file.text());
+    await _loadCatalogFile(file);
    await storeHandle('catalog', handle);
    initRecentBar();
   } else {
@@ -524,10 +627,7 @@ async function loadCatalog() {
     inp.onchange = () => {
      const file = inp.files[0];
      if (!file) { reject(new DOMException('', 'AbortError')); return; }
-     const reader = new FileReader();
-     reader.onload = () => { try { _parseCatalogText(reader.result); resolve(); } catch(e) { reject(e); } };
-     reader.onerror = () => reject(reader.error);
-     reader.readAsText(file);
+      _loadCatalogFile(file).then(resolve).catch(reject);
     };
     inp.click();
    });
@@ -623,9 +723,7 @@ function updateScatterWeightUI() {
 }
 
 function getSprForName(name) {
- // try to find sprite index from catalog defs
- const el = document.getElementById('export-area');
- // simple: use default mapping
+ if (catalogSpriteMap[name] != null) return catalogSpriteMap[name];
  const map = {stone:13,pebble:20,stick:10,shell:14,coral:88,kelp_leaf:24,can:11,paper:9,plastic:8,coral_polyp:90,
   cabbage:26,celery:25,peas:27,kelp:105,wooden_wall:15,stone_wall:63,coral_wall:58,
   seaweed_rope:103,chest:47,grinder:125,kiln:126,gloves:0,scissors:121,hammer:124,net:123,shell_wall:0};
@@ -723,13 +821,16 @@ function renderScatterPreview() {
   }
  } else if (mode === 2) {
   // Ruins — show room areas
+  if (!wmSimRooms || wmSimRooms.length === 0) {
+   wmSimRooms = _simulateRoomSpawns(wmSimSeed || 1);
+  }
   ctx.fillStyle = 'rgba(255,0,77,0.15)';
-  for (const p of placements) {
+  for (const p of wmSimRooms) {
    const rm = rooms[p.roomIdx];
    if (!rm) continue;
    ctx.fillRect(p.tx * cellW, p.ty * cellH, rm.w * cellW, rm.h * cellH);
   }
-  for (const p of placements) {
+  for (const p of wmSimRooms) {
    const rm = rooms[p.roomIdx];
    if (!rm) continue;
    for (let ry = 0; ry < rm.h; ry++) {
@@ -762,7 +863,7 @@ function addRoom() {
  currentRoom = rooms.length - 1;
  renderRoomList();
  renderRoomCanvas();
- renderWmRoomSelect();
+ rerollWorldMapSimulation();
 }
 
 function selectRoom(idx) {
@@ -783,7 +884,7 @@ function deleteRoom(idx) {
  renderRoomList();
  renderRoomCanvas();
  renderRoomProps();
- renderWmRoomSelect();
+ rerollWorldMapSimulation();
 }
 
 function renderRoomList() {
@@ -792,8 +893,16 @@ function renderRoomList() {
  rooms.forEach((rm, i) => {
   const div = document.createElement('div');
   div.className = 'room-entry' + (i === currentRoom ? ' active' : '');
-  div.innerHTML = `<span onclick="selectRoom(${i})">${rm.name} <span style="color:#7e7e8e">(${rm.w}×${rm.h})</span></span>
-   <button class="btn btn-del" onclick="event.stopPropagation();deleteRoom(${i})">✕</button>`;
+  div.innerHTML = `
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;">
+    <span onclick="selectRoom(${i})">${rm.name} <span style="color:#7e7e8e">(${rm.w}×${rm.h})</span></span>
+    <button class="btn btn-del" onclick="event.stopPropagation();deleteRoom(${i})">✕</button>
+   </div>
+   <div style="display:flex;align-items:center;gap:6px;margin-top:4px;width:100%;" onclick="event.stopPropagation()">
+    <span style="font-size:10px;color:var(--accent2);min-width:44px;">scatter</span>
+    <input type="range" min="0" max="100" step="1" value="${rm.scatter || 0}" style="flex:1;min-width:80px;" oninput="rooms[${i}].scatter=+this.value;this.nextElementSibling.textContent=this.value+'%';rerollWorldMapSimulation()">
+    <span style="font-size:10px;color:var(--green);min-width:30px;">${rm.scatter || 0}%</span>
+   </div>`;
   div.onclick = () => selectRoom(i);
   el.appendChild(div);
  });
@@ -807,13 +916,16 @@ function renderRoomProps() {
   <h3>Room Properties</h3>
   <div class="param-grid">
    <label>Name:</label>
-   <input value="${rm.name}" onchange="rooms[${currentRoom}].name=this.value;renderRoomList();renderWmRoomSelect()">
+   <input value="${rm.name}" onchange="rooms[${currentRoom}].name=this.value;renderRoomList();renderWorldMap()">
    <label>Width:</label>
    <input type="number" min="2" max="32" value="${rm.w}" onchange="resizeRoom(${currentRoom},+this.value,rooms[${currentRoom}].h)">
    <label>Height:</label>
    <input type="number" min="2" max="32" value="${rm.h}" onchange="resizeRoom(${currentRoom},rooms[${currentRoom}].w,+this.value)">
    <label>Scatter chance %:</label>
-   <input type="number" min="0" max="100" value="${rm.scatter || 0}" title="% chance this room spawns at a random position each new world. Max one per room template." onchange="rooms[${currentRoom}].scatter=+this.value">
+   <div>
+    <input type="range" min="0" max="100" step="1" value="${rm.scatter || 0}" title="Weight/chance used for room spawn simulation." oninput="rooms[${currentRoom}].scatter=+this.value;document.getElementById('room-scatter-val').textContent=this.value+'%';renderRoomList();rerollWorldMapSimulation()">
+    <span id="room-scatter-val" class="val">${rm.scatter || 0}%</span>
+   </div>
   </div>
   <h3>Item Spawn Points (${rm.items.length})</h3>
   <div id="room-items-list" style="font-size:11px;max-height:120px;overflow-y:auto;"></div>`;
@@ -835,35 +947,53 @@ function renderRoomItemsList() {
  });
 }
 
-function resizeRoom(idx, nw, nh) {
+function resizeRoom(idx, nw, nh, anchor) {
  const rm = rooms[idx];
+ nw = Math.max(2, Math.min(32, Math.floor(nw)));
+ nh = Math.max(2, Math.min(32, Math.floor(nh)));
  const oldTiles = rm.tiles.slice();
  const ow = rm.w, oh = rm.h;
  const newTiles = new Array(nw * nh).fill(255);
- for (let y = 0; y < Math.min(oh, nh); y++) {
-  for (let x = 0; x < Math.min(ow, nw); x++) {
-   newTiles[y * nw + x] = oldTiles[y * ow + x];
+
+ const dx = anchor === 'br' ? (nw - ow) : 0;
+ const dy = anchor === 'br' ? (nh - oh) : 0;
+
+ for (let y = 0; y < oh; y++) {
+  for (let x = 0; x < ow; x++) {
+   const nx = x + dx;
+   const ny = y + dy;
+   if (nx >= 0 && nx < nw && ny >= 0 && ny < nh) {
+    newTiles[ny * nw + nx] = oldTiles[y * ow + x];
+   }
   }
  }
+
  rm.w = nw; rm.h = nh; rm.tiles = newTiles;
- rm.items = rm.items.filter(it => it.dx < nw && it.dy < nh);
+ if (anchor === 'br') {
+  rm.items = rm.items.map(it => ({ dx: it.dx + dx, dy: it.dy + dy, name: it.name }))
+   .filter(it => it.dx >= 0 && it.dx < nw && it.dy >= 0 && it.dy < nh);
+ } else {
+  rm.items = rm.items.filter(it => it.dx < nw && it.dy < nh);
+ }
  renderRoomCanvas();
  renderRoomList();
  renderRoomProps();
+ rerollWorldMapSimulation();
 }
 
-const ROOM_SCALE = 16; // pixels per tile in the editor
+const ROOM_SCALE = 24; // pixels per tile in the editor
+const ROOM_RESIZE_HANDLE = 14;
 
 function renderRoomCanvas() {
  const c = document.getElementById('room-canvas');
  const ctx = c.getContext('2d');
  if (currentRoom < 0 || !rooms[currentRoom]) {
-  c.width = 256; c.height = 256;
+  c.width = 384; c.height = 384;
   ctx.fillStyle = '#0d0d1a';
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, 384, 384);
   ctx.fillStyle = '#7e7e8e';
   ctx.font = '14px sans-serif';
-  ctx.fillText('No room selected', 80, 130);
+  ctx.fillText('No room selected', 140, 196);
   return;
  }
  const rm = rooms[currentRoom];
@@ -922,6 +1052,28 @@ function renderRoomCanvas() {
   ctx.textAlign = 'start';
  }
 
+ // resize handles (top-left and bottom-right)
+ const hs = ROOM_RESIZE_HANDLE;
+ ctx.fillStyle = 'rgba(255,119,168,0.9)';
+ ctx.fillRect(0, 0, hs, hs);
+ ctx.fillRect(c.width - hs, c.height - hs, hs, hs);
+ ctx.strokeStyle = '#fff1e8';
+ ctx.lineWidth = 1;
+ for (let i = 0; i < 3; i++) {
+  const o = 4 + i * 3;
+  ctx.beginPath();
+  ctx.moveTo(o, 2);
+  ctx.lineTo(2, o);
+  ctx.stroke();
+ }
+ for (let i = 0; i < 3; i++) {
+  const o = 4 + i * 3;
+  ctx.beginPath();
+  ctx.moveTo(c.width - o, c.height - 2);
+  ctx.lineTo(c.width - 2, c.height - o);
+  ctx.stroke();
+ }
+
  document.getElementById('room-info').textContent =
   `Room: ${rm.name} — ${rm.w}×${rm.h} tiles — ${rm.items.length} items — ${rm.tiles.filter(t=>t!==255).length} non-transparent tiles`;
 }
@@ -930,16 +1082,96 @@ function renderRoomCanvas() {
 (function() {
  const c = document.getElementById('room-canvas');
  let painting = false;
+ let resizing = false;
+ let resizeMode = '';
+ let rs = null;
+
+ function roomPointerToTile(e) {
+  const rect = c.getBoundingClientRect();
+  const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
+  const px = (e.clientX - rect.left) * scaleX;
+  const py = (e.clientY - rect.top) * scaleY;
+  const tx = Math.floor(px / ROOM_SCALE);
+  const ty = Math.floor(py / ROOM_SCALE);
+  return { px, py, tx, ty };
+ }
+
+ function overBottomRightHandle(px, py) {
+  const hs = ROOM_RESIZE_HANDLE;
+  return px >= c.width - hs && py >= c.height - hs;
+ }
+
+ function overTopLeftHandle(px, py) {
+  const hs = ROOM_RESIZE_HANDLE;
+  return px <= hs && py <= hs;
+ }
+
+ function beginResize(e, mode) {
+  if (currentRoom < 0 || !rooms[currentRoom]) return;
+  const rm = rooms[currentRoom];
+  resizing = true;
+  resizeMode = mode;
+  rs = { x: e.clientX, y: e.clientY, w: rm.w, h: rm.h };
+ }
+
+ function dragResizeRoom(e) {
+  if (!resizing || !rs || currentRoom < 0 || !rooms[currentRoom]) return;
+  const dx = Math.round((e.clientX - rs.x) / ROOM_SCALE);
+  const dy = Math.round((e.clientY - rs.y) / ROOM_SCALE);
+  let nw = rs.w, nh = rs.h;
+  if (resizeMode === 'br') {
+   nw = rs.w + dx;
+   nh = rs.h + dy;
+   resizeRoom(currentRoom, nw, nh, 'tl');
+  } else if (resizeMode === 'tl') {
+   nw = rs.w - dx;
+   nh = rs.h - dy;
+   resizeRoom(currentRoom, nw, nh, 'br');
+  }
+ }
+
+ function endResize() {
+  resizing = false;
+  resizeMode = '';
+  rs = null;
+ }
 
  c.addEventListener('mousedown', (e) => {
+  if (currentRoom >= 0 && rooms[currentRoom]) {
+   const p = roomPointerToTile(e);
+   if (overTopLeftHandle(p.px, p.py)) {
+    beginResize(e, 'tl');
+    dragResizeRoom(e);
+    return;
+   }
+   if (overBottomRightHandle(p.px, p.py)) {
+    beginResize(e, 'br');
+    dragResizeRoom(e);
+    return;
+   }
+  }
   painting = true;
   roomCanvasClick(e);
  });
+
  c.addEventListener('mousemove', (e) => {
+  if (currentRoom >= 0 && rooms[currentRoom]) {
+   const p = roomPointerToTile(e);
+   c.style.cursor = (overTopLeftHandle(p.px, p.py) || overBottomRightHandle(p.px, p.py)) ? 'nwse-resize' : 'crosshair';
+  }
+  if (resizing) return;
   if (painting && tileTool !== 'item') roomCanvasClick(e);
  });
- c.addEventListener('mouseup', () => painting = false);
- c.addEventListener('mouseleave', () => painting = false);
+ c.addEventListener('mouseup', () => { painting = false; endResize(); });
+ c.addEventListener('mouseleave', () => { painting = false; });
+
+ window.addEventListener('mousemove', (e) => {
+  if (resizing) dragResizeRoom(e);
+ });
+ window.addEventListener('mouseup', () => {
+  painting = false;
+  endResize();
+ });
 
  c.addEventListener('contextmenu', (e) => {
   e.preventDefault();
@@ -962,11 +1194,19 @@ function roomCanvasClick(e) {
  const c = document.getElementById('room-canvas');
  const rect = c.getBoundingClientRect();
  const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
- const tx = Math.floor((e.clientX - rect.left) * scaleX / ROOM_SCALE);
- const ty = Math.floor((e.clientY - rect.top) * scaleY / ROOM_SCALE);
+ const px = (e.clientX - rect.left) * scaleX;
+ const py = (e.clientY - rect.top) * scaleY;
+ const hs = ROOM_RESIZE_HANDLE;
+ if ((px >= c.width - hs && py >= c.height - hs) || (px <= hs && py <= hs)) return;
+ const tx = Math.floor(px / ROOM_SCALE);
+ const ty = Math.floor(py / ROOM_SCALE);
  if (tx < 0 || tx >= rm.w || ty < 0 || ty >= rm.h) return;
 
  if (tileTool === 'paint') {
+  if (selectedTile !== 255 && (!catalogSpriteSet || !catalogSpriteSet.has(selectedTile))) {
+   showStatus('Select a catalog sprite for room tiles', 'err');
+   return;
+  }
   rm.tiles[ty * rm.w + tx] = selectedTile;
   renderRoomCanvas();
  } else if (tileTool === 'erase') {
@@ -1014,32 +1254,57 @@ function renderTilePalette() {
   ctx.fillText('Load spritesheet first', 8, 68);
   return;
  }
- // draw full spritesheet
- const id = ctx.createImageData(128, 128);
- for (let i = 0; i < 128 * 128; i++) {
-  const ci = gfxPixels[i];
-  const [r, g, b] = P8PAL[ci];
-  id.data[i*4] = r; id.data[i*4+1] = g; id.data[i*4+2] = b; id.data[i*4+3] = 255;
+ ctx.fillStyle = '#0d0d1a';
+ ctx.fillRect(0, 0, 128, 128);
+ if (catalogSpriteIds.length === 0) {
+  ctx.fillStyle = '#7e7e8e';
+  ctx.font = '10px sans-serif';
+  ctx.fillText('Load catalog to select room tiles', 6, 68);
+  return;
  }
- ctx.putImageData(id, 0, 0);
+
+ for (let i = 0; i < catalogSpriteIds.length && i < 256; i++) {
+  const sprIdx = catalogSpriteIds[i];
+  const dx = (i % 16) * 8;
+  const dy = Math.floor(i / 16) * 8;
+  const sx = (sprIdx % 16) * 8;
+  const sy = Math.floor(sprIdx / 16) * 8;
+  for (let py = 0; py < 8; py++) {
+   for (let px = 0; px < 8; px++) {
+    const ci = gfxPixels[(sy + py) * 128 + sx + px];
+    const [r, g, b] = P8PAL[ci];
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillRect(dx + px, dy + py, 1, 1);
+   }
+  }
+ }
 
  // highlight selected tile
  if (selectedTile < 256 && selectedTile !== 255) {
-  const sx = (selectedTile % 16) * 8, sy = Math.floor(selectedTile / 16) * 8;
+  const slot = catalogSpriteIds.indexOf(selectedTile);
+  if (slot >= 0) {
+   const sx = (slot % 16) * 8, sy = Math.floor(slot / 16) * 8;
   ctx.strokeStyle = '#ff77a8';
   ctx.lineWidth = 1;
   ctx.strokeRect(sx + 0.5, sy + 0.5, 7, 7);
+  }
  }
 }
 
 (function() {
  const c = document.getElementById('tile-palette-canvas');
  c.addEventListener('click', (e) => {
+  if (catalogSpriteIds.length === 0) {
+   showStatus('Load catalog first to paint room tiles', 'err');
+   return;
+  }
   const rect = c.getBoundingClientRect();
   const scaleX = 128 / rect.width, scaleY = 128 / rect.height;
   const px = Math.floor((e.clientX - rect.left) * scaleX);
   const py = Math.floor((e.clientY - rect.top) * scaleY);
-  const sprIdx = Math.floor(py / 8) * 16 + Math.floor(px / 8);
+  const slot = Math.floor(py / 8) * 16 + Math.floor(px / 8);
+  const sprIdx = catalogSpriteIds[slot];
+  if (sprIdx == null) return;
   selectedTile = sprIdx;
   tileTool = 'paint';
   setTileTool('paint');
@@ -1078,20 +1343,109 @@ function renderItemPlaceSelect() {
 // WORLD MAP
 // ═══════════════════════════════════════
 
-const WM_CELL = 10; // px per tile in world map view
+const WM_CELL = 14; // px per tile in world map view
 const WM_W = 48, WM_H = 48;
 
-function renderWmRoomSelect() {
- const sel = document.getElementById('wm-room-sel');
- sel.innerHTML = '';
- rooms.forEach((rm, i) => {
-  sel.innerHTML += `<option value="${i}">${rm.name} (${rm.w}×${rm.h})</option>`;
- });
- if (rooms.length > 0) wmSelectedRoom = parseInt(sel.value) || 0;
+function _simRand(seedObj) {
+ seedObj.v = (seedObj.v * 16807 + 0) % 2147483647;
+ return (seedObj.v & 0xfffffff) / 0xfffffff;
 }
 
-function wmSelectRoom() {
- wmSelectedRoom = parseInt(document.getElementById('wm-room-sel').value) || 0;
+function _simulateRoomSpawns(seedVal) {
+ const CHUNK_TILES = 16;
+ const out = [];
+ const elig = [];
+ let sw = 0;
+ const chunkN = {};
+ const spawnMin = Math.max(1, Math.floor(rmSpawnMin || 1));
+ const spawnMax = Math.max(spawnMin, Math.floor(rmSpawnMax || spawnMin));
+ const chunkCap = Math.max(1, Math.floor(rmChunkOverlap || 1));
+ rooms.forEach((rm, ri) => {
+  const sc = +rm.scatter || 0;
+  if (sc > 0) { elig.push(ri); sw += sc; }
+ });
+ if (!elig.length) return out;
+
+ const seedObj = { v: Math.max(1, seedVal | 0) };
+ const want = spawnMin + Math.floor(_simRand(seedObj) * (spawnMax - spawnMin + 1));
+ const used = {};
+
+ const pickRoom = () => {
+  if (sw <= 0) return elig[Math.floor(_simRand(seedObj) * elig.length)];
+  let r = _simRand(seedObj) * sw;
+  for (const ri of elig) {
+   const rm = rooms[ri];
+   if (!used[ri]) {
+    r -= (+rm.scatter || 0);
+    if (r <= 0) return ri;
+   }
+  }
+  for (const ri of elig) if (!used[ri]) return ri;
+  return null;
+ };
+
+ for (let n = 0; n < want; n++) {
+  const ri = pickRoom();
+  if (ri == null) break;
+  const rm = rooms[ri];
+  used[ri] = true;
+  sw -= (+rm.scatter || 0);
+
+  for (let att = 0; att < 80; att++) {
+   const gx = Math.floor(_simRand(seedObj) * 3);
+   const gy = Math.floor(_simRand(seedObj) * 3);
+   const cx = Math.floor((CHUNK_TILES - rm.w) / 2);
+   const cy = Math.floor((CHUNK_TILES - rm.h) / 2);
+   const jx = Math.min(2, Math.max(0, cx));
+   const jy = Math.min(2, Math.max(0, cy));
+   const ox = jx > 0 ? (Math.floor(_simRand(seedObj) * (jx * 2 + 1)) - jx) : 0;
+   const oy = jy > 0 ? (Math.floor(_simRand(seedObj) * (jy * 2 + 1)) - jy) : 0;
+   const tx = Math.max(0, Math.min(WM_W - rm.w, gx * CHUNK_TILES + cx + ox));
+   const ty = Math.max(0, Math.min(WM_H - rm.h, gy * CHUNK_TILES + cy + oy));
+   const gk = gx + ':' + gy;
+   if ((chunkN[gk] || 0) >= chunkCap) continue;
+
+   let ok = true;
+   for (const p of out) {
+    const pr = rooms[p.roomIdx];
+    if (!pr) continue;
+    const pgk = p.gx + ':' + p.gy;
+    if (pgk !== gk) {
+     if (tx < p.tx + pr.w + 2 && tx + rm.w > p.tx - 2 && ty < p.ty + pr.h + 2 && ty + rm.h > p.ty - 2) {
+      ok = false;
+      break;
+     }
+    }
+   }
+   if (ok) {
+    out.push({ roomIdx: ri, tx, ty, gx, gy });
+    chunkN[gk] = (chunkN[gk] || 0) + 1;
+    break;
+   }
+  }
+  if (out.length >= want) break;
+ }
+ return out;
+}
+
+function rerollWorldMapSimulation() {
+ const minEl = document.getElementById('rm-spawn-min');
+ const maxEl = document.getElementById('rm-spawn-max');
+ const ovEl = document.getElementById('rm-chunk-overlap');
+ if (minEl && maxEl && ovEl) {
+  rmSpawnMin = parseInt(minEl.value) || 1;
+  rmSpawnMax = parseInt(maxEl.value) || rmSpawnMin;
+  rmChunkOverlap = parseInt(ovEl.value) || 1;
+  if (rmSpawnMax < rmSpawnMin) {
+   rmSpawnMax = rmSpawnMin;
+   maxEl.value = rmSpawnMax;
+  }
+  rmChunkOverlap = Math.max(1, rmChunkOverlap);
+  ovEl.value = rmChunkOverlap;
+ }
+ wmSimSeed = Math.floor(Math.random() * 2147483000) + 1;
+ wmSimRooms = _simulateRoomSpawns(wmSimSeed);
+ renderWorldMap();
 }
 
 function renderWorldMap() {
@@ -1125,9 +1479,9 @@ function renderWorldMap() {
   ctx.stroke();
  }
 
- // Room placements
- for (let pi = 0; pi < placements.length; pi++) {
-  const p = placements[pi];
+ // Simulated room placements
+ for (let pi = 0; pi < wmSimRooms.length; pi++) {
+  const p = wmSimRooms[pi];
   const rm = rooms[p.roomIdx];
   if (!rm) continue;
 
@@ -1169,68 +1523,19 @@ function renderWorldMap() {
 function renderPlacementsList() {
  const el = document.getElementById('wm-placements-list');
  el.innerHTML = '';
- placements.forEach((p, i) => {
+ wmSimRooms.forEach((p) => {
   const rm = rooms[p.roomIdx];
   const div = document.createElement('div');
-  div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:3px 6px;border-bottom:1px solid var(--border);';
+  div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:3px 6px;border-bottom:1px solid var(--border);gap:6px;';
   div.innerHTML = `<span style="color:var(--accent)">${rm ? rm.name : '?'}</span>
-   <span>@ (${p.tx}, ${p.ty})</span>
-   <button class="btn btn-del" style="padding:1px 6px;font-size:10px;" onclick="placements.splice(${i},1);renderWorldMap()">✕</button>`;
+   <span style="color:#7e7e8e;">chunk ${p.gx},${p.gy}</span>
+   <span>@ (${p.tx}, ${p.ty})</span>`;
   el.appendChild(div);
  });
- if (placements.length === 0) {
-  el.innerHTML = '<div style="padding:8px;color:#7e7e8e;">No room placements yet. Click the map to place rooms.</div>';
+ if (wmSimRooms.length === 0) {
+  el.innerHTML = '<div style="padding:8px;color:#7e7e8e;">No simulated room spawned with current chances.</div>';
  }
 }
-
-function wmClearAll() {
- if (confirm('Remove all room placements?')) {
-  placements = [];
-  renderWorldMap();
- }
-}
-
-// World map click — place room
-(function() {
- const c = document.getElementById('worldmap-canvas');
- c.addEventListener('click', (e) => {
-  if (rooms.length === 0) { showStatus('Create a room first', 'err'); return; }
-  const rect = c.getBoundingClientRect();
-  const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
-  const tx = Math.floor((e.clientX - rect.left) * scaleX / WM_CELL);
-  const ty = Math.floor((e.clientY - rect.top) * scaleY / WM_CELL);
-  if (tx < 0 || tx >= WM_W || ty < 0 || ty >= WM_H) return;
-  const ri = wmSelectedRoom;
-  if (ri < 0 || ri >= rooms.length) return;
-  // Check bounds
-  const rm = rooms[ri];
-  if (tx + rm.w > WM_W || ty + rm.h > WM_H) {
-   showStatus('Room extends beyond map bounds', 'err');
-   return;
-  }
-  placements.push({roomIdx: ri, tx, ty});
-  renderWorldMap();
-  showStatus(`Placed ${rm.name} at (${tx}, ${ty})`, 'ok');
- });
-
- c.addEventListener('contextmenu', (e) => {
-  e.preventDefault();
-  const rect = c.getBoundingClientRect();
-  const scaleX = c.width / rect.width, scaleY = c.height / rect.height;
-  const mx = Math.floor((e.clientX - rect.left) * scaleX / WM_CELL);
-  const my = Math.floor((e.clientY - rect.top) * scaleY / WM_CELL);
-  // Remove placement under cursor (last one found)
-  for (let i = placements.length - 1; i >= 0; i--) {
-   const p = placements[i];
-   const rm = rooms[p.roomIdx];
-   if (rm && mx >= p.tx && mx < p.tx + rm.w && my >= p.ty && my < p.ty + rm.h) {
-    placements.splice(i, 1);
-    renderWorldMap();
-    return;
-   }
-  }
- });
-})();
 
 // ═══════════════════════════════════════
 // EXPORT
@@ -1242,6 +1547,18 @@ function doExport() {
  scatterDens = parseFloat(document.getElementById('sc-dens').value);
  scatterClumps = parseInt(document.getElementById('sc-clumps').value) || 6;
  scatterClumpR = parseInt(document.getElementById('sc-clump-r').value) || 4;
+ fishMin = parseInt(document.getElementById('fish-min').value) || 0;
+ fishMax = parseInt(document.getElementById('fish-max').value) || 0;
+ fishEdge = parseInt(document.getElementById('fish-edge').value) || 0;
+ rmSpawnMin = parseInt(document.getElementById('rm-spawn-min').value) || 1;
+ rmSpawnMax = parseInt(document.getElementById('rm-spawn-max').value) || 1;
+ rmChunkOverlap = parseInt(document.getElementById('rm-chunk-overlap').value) || 1;
+ if (fishMax < fishMin) fishMax = fishMin;
+ if (rmSpawnMax < rmSpawnMin) rmSpawnMax = rmSpawnMin;
+ rmChunkOverlap = Math.max(1, rmChunkOverlap);
+ document.getElementById('fish-max').value = fishMax;
+ document.getElementById('rm-spawn-max').value = rmSpawnMax;
+ document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
 
  let lua = '';
 
@@ -1258,6 +1575,8 @@ function doExport() {
  lua += `_sc_n=split"${sNames}"\n`;
  lua += `_sc_w=split"${sWeights}"\n`;
  lua += `_sc_mode=${scatterMode} _sc_dens=${scatterDens} _sc_clumps=${scatterClumps} _sc_clump_r=${scatterClumpR}\n`;
+ lua += `_fish_min=${fishMin} _fish_max=${fishMax} _fish_edge=${fishEdge}\n`;
+ lua += `_rm_spawn_min=${rmSpawnMin} _rm_spawn_max=${rmSpawnMax} _rm_chunk_overlap=${rmChunkOverlap}\n`;
 
  // rooms
  if (rooms.length > 0) {
@@ -1276,16 +1595,8 @@ function doExport() {
   lua += '_rooms={}\n';
  }
 
- // placements (fixed positions)
- if (placements.length > 0) {
-  lua += '_rmpl_base={';
-  placements.forEach((p, i) => {
-   lua += `{${p.roomIdx + 1},${p.tx},${p.ty}}${i < placements.length - 1 ? ',' : ''}`;
-  });
-  lua += '}\n';
- } else {
-  lua += '_rmpl_base={}\n';
- }
+ // simulation-only editor: no fixed placements exported
+ lua += '_rmpl_base={}\n';
 
  document.getElementById('export-area').value = lua;
 }
@@ -1316,11 +1627,20 @@ function saveConfig() {
  scatterDens = parseFloat(document.getElementById('sc-dens').value);
  scatterClumps = parseInt(document.getElementById('sc-clumps').value) || 6;
  scatterClumpR = parseInt(document.getElementById('sc-clump-r').value) || 4;
+ fishMin = parseInt(document.getElementById('fish-min').value) || 0;
+ fishMax = parseInt(document.getElementById('fish-max').value) || 0;
+ fishEdge = parseInt(document.getElementById('fish-edge').value) || 0;
+ rmSpawnMin = parseInt(document.getElementById('rm-spawn-min').value) || 1;
+ rmSpawnMax = parseInt(document.getElementById('rm-spawn-max').value) || 1;
+ rmChunkOverlap = parseInt(document.getElementById('rm-chunk-overlap').value) || 1;
+ if (fishMax < fishMin) fishMax = fishMin;
+ if (rmSpawnMax < rmSpawnMin) rmSpawnMax = rmSpawnMin;
+ rmChunkOverlap = Math.max(1, rmChunkOverlap);
 
  const data = {
-  scatter: { items: scatterItems, mode: scatterMode, dens: scatterDens, clumps: scatterClumps, clumpR: scatterClumpR },
+  scatter: { items: scatterItems, mode: scatterMode, dens: scatterDens, clumps: scatterClumps, clumpR: scatterClumpR, fishMin, fishMax, fishEdge, rmSpawnMin, rmSpawnMax, rmChunkOverlap },
   rooms,
-  placements,
+  placements: [],
   catalogNames
  };
  const json = JSON.stringify(data, null, 2);
@@ -1344,22 +1664,38 @@ function _applyConfigData(data) {
   scatterDens = data.scatter.dens ?? 3;
   scatterClumps = data.scatter.clumps ?? 6;
   scatterClumpR = data.scatter.clumpR ?? 4;
+    fishMin = data.scatter.fishMin ?? 8;
+    fishMax = data.scatter.fishMax ?? 14;
+    fishEdge = data.scatter.fishEdge ?? 2;
+    rmSpawnMin = data.scatter.rmSpawnMin ?? 1;
+    rmSpawnMax = data.scatter.rmSpawnMax ?? 2;
+    rmChunkOverlap = data.scatter.rmChunkOverlap ?? 1;
+    if (fishMax < fishMin) fishMax = fishMin;
+    if (rmSpawnMax < rmSpawnMin) rmSpawnMax = rmSpawnMin;
+    rmChunkOverlap = Math.max(1, rmChunkOverlap);
   document.getElementById('sc-mode').value = scatterMode;
   document.getElementById('sc-dens').value = scatterDens;
   document.getElementById('sc-dens-val').textContent = scatterDens;
   document.getElementById('sc-clumps').value = scatterClumps;
   document.getElementById('sc-clump-r').value = scatterClumpR;
+    document.getElementById('fish-min').value = fishMin;
+    document.getElementById('fish-max').value = fishMax;
+    document.getElementById('fish-edge').value = fishEdge;
+    document.getElementById('rm-spawn-min').value = rmSpawnMin;
+    document.getElementById('rm-spawn-max').value = rmSpawnMax;
+    document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
   updateScatterMode();
  }
  if (data.rooms) rooms = data.rooms;
  if (data.placements) placements = data.placements;
  if (data.catalogNames) catalogNames = data.catalogNames;
+ rebuildCatalogSpriteIds();
  currentRoom = rooms.length > 0 ? 0 : -1;
  renderScatterTable();
  renderRoomList();
  renderRoomCanvas();
  renderRoomProps();
- renderWmRoomSelect();
+ rerollWorldMapSimulation();
  renderItemPlaceSelect();
 }
 
@@ -1390,6 +1726,58 @@ async function loadConfig() {
 function _parseLuaExport(text) {
  const data = { scatter: {}, rooms: [], placements: [], catalogNames: [] };
 
+ function extractLuaTableBody(src, key) {
+  const k = src.indexOf(key);
+  if (k < 0) return null;
+  const eq = src.indexOf('=', k);
+  if (eq < 0) return null;
+  const start = src.indexOf('{', eq);
+  if (start < 0) return null;
+  let depth = 0, inQ = false, esc = false;
+  for (let i = start; i < src.length; i++) {
+   const ch = src[i];
+   if (inQ) {
+    if (esc) { esc = false; continue; }
+    if (ch === '\\') { esc = true; continue; }
+    if (ch === '"') inQ = false;
+    continue;
+   }
+   if (ch === '"') { inQ = true; continue; }
+   if (ch === '{') depth++;
+   else if (ch === '}') {
+    depth--;
+    if (depth === 0) return src.substring(start + 1, i);
+   }
+  }
+  return null;
+ }
+
+ function splitTopLevelTables(body) {
+  const out = [];
+  let depth = 0, inQ = false, esc = false, s = -1;
+  for (let i = 0; i < body.length; i++) {
+   const ch = body[i];
+   if (inQ) {
+    if (esc) { esc = false; continue; }
+    if (ch === '\\') { esc = true; continue; }
+    if (ch === '"') inQ = false;
+    continue;
+   }
+   if (ch === '"') { inQ = true; continue; }
+   if (ch === '{') {
+    depth++;
+    if (depth === 1) s = i;
+   } else if (ch === '}') {
+    if (depth > 0) depth--;
+    if (depth === 0 && s >= 0) {
+     out.push(body.substring(s, i + 1));
+     s = -1;
+    }
+   }
+  }
+  return out;
+ }
+
  const catM = text.match(/_cat_n=split"([^"]+)"/);
  if (catM) data.catalogNames = catM[1].split(',');
 
@@ -1409,24 +1797,38 @@ function _parseLuaExport(text) {
   data.scatter.clumpR = parseInt(smM[4]);
  }
 
- const rmBlock = text.match(/_rooms=\{([\s\S]*?)\n\}/);
- if (rmBlock) {
-  for (const line of rmBlock[1].split('\n').map(l => l.trim()).filter(l => l.startsWith('{'))) {
-   const wM = line.match(/w=(\d+)/), hM = line.match(/h=(\d+)/), tilesM = line.match(/tiles=split"([^"]+)"/);
+ const fishM = text.match(/_fish_min=(\S+)\s+_fish_max=(\S+)\s+_fish_edge=(\S+)/);
+ if (fishM) {
+  data.scatter.fishMin = parseInt(fishM[1]);
+  data.scatter.fishMax = parseInt(fishM[2]);
+  data.scatter.fishEdge = parseInt(fishM[3]);
+ }
+
+ const rmM = text.match(/_rm_spawn_min=(\S+)\s+_rm_spawn_max=(\S+)\s+_rm_chunk_overlap=(\S+)/);
+ if (rmM) {
+  data.scatter.rmSpawnMin = parseInt(rmM[1]);
+  data.scatter.rmSpawnMax = parseInt(rmM[2]);
+  data.scatter.rmChunkOverlap = parseInt(rmM[3]);
+ }
+
+ const rmBody = extractLuaTableBody(text, '_rooms');
+ if (rmBody != null) {
+  for (const line of splitTopLevelTables(rmBody)) {
+   const wM = line.match(/w\s*=\s*(\d+)/), hM = line.match(/h\s*=\s*(\d+)/), tilesM = line.match(/tiles\s*=\s*split"([^"]+)"/);
    if (!wM || !hM || !tilesM) continue;
    const items = [];
-   const itmM = line.match(/items=(\{.*\})/);
-   if (itmM) for (const m of itmM[1].matchAll(/\{(\d+),(\d+),"([^"]+)"\}/g))
+   for (const m of line.matchAll(/\{\s*(\d+)\s*,\s*(\d+)\s*,\s*"([^"]+)"\s*\}/g)) {
     items.push({ dx: parseInt(m[1]), dy: parseInt(m[2]), name: m[3] });
-   const scatterM = line.match(/scatter=(\d+)/);
+   }
+   const scatterM = line.match(/scatter\s*=\s*(\d+)/);
    data.rooms.push({ name: 'room_' + (data.rooms.length + 1), w: parseInt(wM[1]), h: parseInt(hM[1]), tiles: tilesM[1].split(',').map(Number), items, scatter: scatterM ? parseInt(scatterM[1]) : 0 });
   }
  }
 
- const plBlock = text.match(/_rmpl_base=\{([\s\S]*?)\n\}/) || text.match(/_rmpl=\{([\s\S]*?)\n\}/);
- if (plBlock) {
-  for (const line of plBlock[1].split('\n').map(l => l.trim()).filter(l => l.startsWith('{'))) {
-   const m = line.match(/\{(\d+),(\d+),(\d+)/);
+ const plBody = extractLuaTableBody(text, '_rmpl_base') ?? extractLuaTableBody(text, '_rmpl');
+ if (plBody != null) {
+  for (const line of splitTopLevelTables(plBody)) {
+   const m = line.match(/\{\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
    if (m) data.placements.push({ roomIdx: parseInt(m[1]) - 1, tx: parseInt(m[2]), ty: parseInt(m[3]) });
   }
  }
@@ -1453,16 +1855,20 @@ async function importFromClipboard() {
 function init() {
  updateScatterMode();
  updateDensVal();
+ document.getElementById('rm-spawn-min').value = rmSpawnMin;
+ document.getElementById('rm-spawn-max').value = rmSpawnMax;
+ document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
  updateSelectedTileDisplay();
  renderScatterTable();
  renderRoomList();
  renderRoomProps();
  renderRoomCanvas();
  renderTilePalette();
- renderWmRoomSelect();
+ rerollWorldMapSimulation();
  renderItemPlaceSelect();
  renderScatterPreview();
  initRecentBar();
+ setupSpritesheetDrop();
 }
 
 init();

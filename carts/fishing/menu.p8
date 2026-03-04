@@ -107,58 +107,123 @@ function clear_obj_file()
  poke2(0x3200, 0)
  cstore(0x3200, 0x3200, 2, "objdata.p8")
 end
-
-----------------------------
--- worldgen: scatter & rooms
--- (config via worldgen_editor.html)
-----------------------------
-_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble"
+_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer"
 _sc_n=split"stone,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
-_sc_w=split"40,15,10,5,4,3,2,2,2,1"
-_sc_mode=2 _sc_dens=2 _sc_clumps=7 _sc_clump_r=3
-_rooms={
- {w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,19,19,19,255,255,255,255,19,58,58,58,19,255,255,255,255,19,58,58,58,19,255,255,255,255,19,19,19,255,255,255,255,255,255,255,255,255,255",items={},scatter=10},
- {w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,19,19,255,255,255,19,19,19,58,58,19,255,255,19,58,19,19,58,58,19,255,255,19,255,255,19,19,255,255,255,255,255,255,255,255,255",items={},scatter=10},
- {w=5,h=3,tiles=split"255,19,19,19,255,19,56,56,56,19,255,19,19,19,255",items={},scatter=10},
- {w=8,h=6,tiles=split"255,19,19,255,255,255,255,255,19,56,56,19,255,255,255,255,19,56,56,19,255,19,19,255,255,19,19,255,19,56,56,19,255,255,255,255,19,56,56,19,255,255,255,255,255,19,19,255",items={},scatter=10}
-}
-_rmpl_base={
- {1,17,4},
- {1,37,22},
- {2,6,11},
- {2,6,38},
- {2,36,6},
- {1,8,3},
- {2,19,15},
- {4,27,37},
- {4,9,27},
- {4,38,35}
-}
+_sc_w=split"5,34,10,5,100,3,33,31,30,1"
+_sc_mode=0 _sc_dens=6 _sc_clumps=7 _sc_clump_r=10
+_fish_min=3 _fish_max=5 _fish_edge=2
+_rm_spawn_min=8 _rm_spawn_max=10 _rm_chunk_overlap=3
+_rooms={{w=4,h=3,tiles=split"63,63,255,255,255,255,255,255,255,255,63,63",items={},scatter=10},{w=3,h=2,tiles=split"255,63,63,63,63,63",items={},scatter=10},{w=6,h=4,tiles=split"63,255,255,255,255,255,63,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=4,h=3,tiles=split"255,63,63,63,63,63,47,63,63,63,63,63",items={},scatter=10},{w=6,h=4,tiles=split"255,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=6,h=3,tiles=split"63,63,63,63,63,255,63,255,255,63,63,63,63,255,255,255,255,63",items={},scatter=10},{w=5,h=3,tiles=split"255,255,63,63,63,63,63,63,47,255,63,63,255,255,255",items={},scatter=10},{w=5,h=3,tiles=split"255,255,255,255,58,255,255,255,255,58,58,58,255,255,255",items={},scatter=10},{w=4,h=3,tiles=split"58,255,255,255,58,255,255,58,255,255,255,58",items={},scatter=10},{w=6,h=2,tiles=split"58,255,255,255,255,58,255,255,255,255,255,255",items={},scatter=10},{w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=10,h=8,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=11,h=9,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=8}}
+_rmpl_base={}
+
+
 
 
 function _roll_rooms()
  srand(world_seed+99)
  -- reset working list from base config
- _rmpl={} for p in all(_rmpl_base) do add(_rmpl,p) end
+ _rmpl={}
+ for p in all(_rmpl_base) do
+  local ri,tx,ty,ch=p[1],p[2],p[3],p[4]
+  local rm=_rooms[ri]
+  -- migrate legacy editor placements that were chunk-snapped at chunk origin
+  if rm and tx and ty and tx%16==0 and ty%16==0 then
+   local gx,gy=flr(tx/16),flr(ty/16)
+   tx=mid(0,gx*16+flr((16-rm.w)/2),WORLD_TILES_W-rm.w)
+   ty=mid(0,gy*16+flr((16-rm.h)/2),WORLD_TILES_H-rm.h)
+  end
+  add(_rmpl,{ri,tx,ty,ch})
+ end
  _rmpl_on={}
  for i=1,#_rmpl do
   add(_rmpl_on, rnd(100)<(_rmpl[i][4] or 100))
  end
- -- scatter: rooms with scatter>0 get one random placement
+ -- scatter: spawn only 1 or 2 rooms from room data, centered in chosen chunk
+ local elig={}
+ local sw=0
  for ri=1,#_rooms do
   local rm=_rooms[ri]
-  if rm.scatter and rm.scatter>0 and rnd(100)<rm.scatter then
-   for att=1,50 do
-    local tx=1+flr(rnd(WORLD_TILES_W-rm.w-2))
-    local ty=1+flr(rnd(WORLD_TILES_H-rm.h-2))
+  if rm.scatter and rm.scatter>0 then
+   add(elig,ri)
+   sw+=rm.scatter
+  end
+ end
+ if #elig==0 then return end
+
+ local rmin=max(1,flr(_rm_spawn_min or 1))
+ local rmax=max(rmin,flr(_rm_spawn_max or rmin))
+ local want=rmin+flr(rnd(rmax-rmin+1))
+ local chunk_cap=max(1,flr(_rm_chunk_overlap or 1))
+ local spawned=0
+ local used_room={}
+ local chunk_n={}
+
+ local function _cgk(gx,gy)return gx..":"..gy end
+ local function _room_chunk(rm,tx,ty)
+  local gx=mid(0,flr((tx+flr(rm.w/2))/16),WORLD_CHUNKS_X-1)
+  local gy=mid(0,flr((ty+flr(rm.h/2))/16),WORLD_CHUNKS_Y-1)
+  return gx,gy,_cgk(gx,gy)
+ end
+
+ for j=1,#_rmpl do
+  if _rmpl_on[j] then
+   local p=_rmpl[j] local pr=_rooms[p[1]]
+   if pr then
+    local gx,gy,gk=_room_chunk(pr,p[2],p[3])
+    chunk_n[gk]=(chunk_n[gk] or 0)+1
+   end
+  end
+ end
+
+ local function _pick_room()
+  if sw<=0 then
+   return elig[1+flr(rnd(#elig))]
+  end
+  local r=rnd(sw)
+  for ri in all(elig) do
+   local rm=_rooms[ri]
+   if not used_room[ri] then
+    r-=(rm.scatter or 0)
+    if r<=0 then return ri end
+   end
+  end
+  for ri in all(elig) do
+   if not used_room[ri] then return ri end
+  end
+  return nil
+ end
+
+ for n=1,want do
+  local ri=_pick_room()
+  if not ri then break end
+  local rm=_rooms[ri]
+  used_room[ri]=true
+  sw-=rm.scatter or 0
+
+  for att=1,80 do
+   local gx=flr(rnd(WORLD_CHUNKS_X))
+   local gy=flr(rnd(WORLD_CHUNKS_Y))
+   local cx=flr((16-rm.w)/2)
+   local cy=flr((16-rm.h)/2)
+   local jx=min(2,max(0,cx))
+   local jy=min(2,max(0,cy))
+   local ox=(jx>0) and (flr(rnd(jx*2+1))-jx) or 0
+   local oy=(jy>0) and (flr(rnd(jy*2+1))-jy) or 0
+    local tx=mid(0, gx*16+cx+ox, WORLD_TILES_W-rm.w)
+    local ty=mid(0, gy*16+cy+oy, WORLD_TILES_H-rm.h)
+    local cgx,cgy,gk=_room_chunk(rm,tx,ty)
+    if (chunk_n[gk] or 0)<chunk_cap and tx+rm.w<=WORLD_TILES_W and ty+rm.h<=WORLD_TILES_H then
     local ok=true
     for j=1,#_rmpl do
      if _rmpl_on[j] then
       local p=_rmpl[j] local pr=_rooms[p[1]]
       if pr then
-       if tx<p[2]+pr.w+2 and tx+rm.w>p[2]-2 and
+       local pgx,pgy,pgk=_room_chunk(pr,p[2],p[3])
+       if pgk!=gk then
+        if tx<p[2]+pr.w+2 and tx+rm.w>p[2]-2 and
           ty<p[3]+pr.h+2 and ty+rm.h>p[3]-2 then
         ok=false break
+        end
        end
       end
      end
@@ -166,10 +231,13 @@ function _roll_rooms()
     if ok then
      add(_rmpl,{ri,tx,ty,100})
      add(_rmpl_on,true)
+      chunk_n[gk]=(chunk_n[gk] or 0)+1
+     spawned+=1
      break
     end
    end
   end
+  if spawned>=want then break end
  end
 end
 
@@ -188,19 +256,37 @@ function scatter_pickups()
  srand(world_seed+1)
  local a,p,c=0x3200,0x3202,0
  local occ={}
+ local _blk,_blk_l={},{}
+ local function _k(tx,ty)return ty*WORLD_TILES_W+tx end
+ local function _inside(tx,ty)
+  return tx>=1 and tx<=WORLD_TILES_W-2 and ty>=1 and ty<=WORLD_TILES_H-2
+ end
+ local function _mark_blk(tx,ty)
+  if tx<0 or tx>=WORLD_TILES_W or ty<0 or ty>=WORLD_TILES_H then return end
+  local k=_k(tx,ty)
+  if not _blk[k] then _blk[k]=true add(_blk_l,k) end
+ end
  for i=1,#_rmpl do if _rmpl_on[i] then local pl=_rmpl[i] local rm=_rooms[pl[1]]
   if rm then
+   -- reserve 1-tile outer ring around each room
+   for by=-1,rm.h do
+    for bx=-1,rm.w do
+     if bx==-1 or bx==rm.w or by==-1 or by==rm.h then
+      _mark_blk(pl[2]+bx,pl[3]+by)
+     end
+    end
+   end
    for ry=0,rm.h-1 do for rx=0,rm.w-1 do
     local t=rm.tiles[ry*rm.w+rx+1]
     if t and t!=255 then
      local tx,ty=pl[2]+rx,pl[3]+ry
-     if tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H then occ[ty*64+tx]=true end
+     if tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H then occ[_k(tx,ty)]=true end
     end
    end end
    if rm.items then
     for it in all(rm.items) do
      local tx,ty=pl[2]+it[1],pl[3]+it[2]
-     if tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H then occ[ty*64+tx]=true end
+     if tx>=0 and tx<WORLD_TILES_W and ty>=0 and ty<WORLD_TILES_H then occ[_k(tx,ty)]=true end
     end
    end
   end
@@ -209,22 +295,40 @@ function scatter_pickups()
  local function _wr(nm,px,py,force)
   local tx,ty=flr(px/8),flr(py/8)
   if tx<0 or tx>=WORLD_TILES_W or ty<0 or ty>=WORLD_TILES_H then return end
-  local k=ty*64+tx
+  if not _inside(tx,ty) then return end
+  local k=_k(tx,ty)
   if used[k] then return end
-  if not force and occ[k] then return end
+  if not force and (occ[k] or _blk[k]) then return end
   local ni=_cidx(nm) if(ni==0)return
   local is_crop=(nm=="kelp")
+  if p+6>0x4300 then return end
   poke(p,is_crop and 2 or 1) poke(p+1,ni)
-  poke2(p+2,px) poke2(p+4,py)
+  poke(p+2,tx) poke(p+3,ty)
   if is_crop then
-   poke2(p+6,0)
+   poke2(p+4,0)
   else
-   poke(p+6,1) poke(p+7,0)
+   poke2(p+4,1)
   end
   used[k]=true
-  p+=8 c+=1
+  p+=6 c+=1
  end
- local function wk(tx,ty)return not occ[ty*64+tx] and not fget(mget(tx,ty),0)end
+ local function wk(tx,ty)
+  local k=_k(tx,ty)
+  return _inside(tx,ty) and not occ[k] and not _blk[k] and not fget(mget(tx,ty),0)
+ end
+ local function _wr_fish(px,py)
+  local tx,ty=flr(px/8),flr(py/8)
+  if tx<_fish_edge or tx>=WORLD_TILES_W-_fish_edge or ty<_fish_edge or ty>=WORLD_TILES_H-_fish_edge then return false end
+  local k=_k(tx,ty)
+  if used[k] or occ[k] or _blk[k] or fget(mget(tx,ty),0) then return false end
+  if p+6>0x4300 then return false end
+  poke(p,4) poke(p+1,0)
+  poke(p+2,tx) poke(p+3,ty)
+  poke2(p+4,0)
+  used[k]=true
+  p+=6 c+=1
+  return true
+ end
  if _sc_mode==0 then
   for ty=0,WORLD_TILES_H-1 do for tx=0,WORLD_TILES_W-1 do
    if wk(tx,ty) and rnd(100)<_sc_dens then _wr(_spick(),tx*8+4,ty*8+4) end
@@ -255,6 +359,26 @@ function scatter_pickups()
    _wr(it[3],(pl[2]+it[1])*8+4,(pl[3]+it[2])*8+4,true)
   end end
  end end
+ -- spawn fish entities
+ if WORLD_TILES_W-_fish_edge*2>0 and WORLD_TILES_H-_fish_edge*2>0 then
+  local fcnt=_fish_min+flr(rnd(_fish_max-_fish_min+1))
+  local fs=0
+  for att=1,fcnt*20 do
+   if fs>=fcnt then break end
+   local tx=_fish_edge+flr(rnd(WORLD_TILES_W-_fish_edge*2))
+   local ty=_fish_edge+flr(rnd(WORLD_TILES_H-_fish_edge*2))
+   if _wr_fish(tx*8+4,ty*8+4) then fs+=1 end
+  end
+ end
+   -- write reserved room-border blockers for runtime placement checks
+   for k in all(_blk_l) do
+    if p+6>0x4300 then break end
+    local tx,ty=k%WORLD_TILES_W,flr(k/WORLD_TILES_W)
+    poke(p,3) poke(p+1,0)
+    poke(p+2,tx) poke(p+3,ty)
+    poke2(p+4,0)
+    p+=6 c+=1
+   end
  poke2(a,c)
  cstore(0x3200,0x3200,p-a,"objdata.p8")
  reload(0x3200,0x3200,0x1100)
@@ -270,6 +394,54 @@ function apply_rooms()
    end
   end end end
  end end
+end
+
+function append_room_border_blocks()
+ reload(0x3200,0x3200,0x1100,"objdata.p8")
+ local a=0x3200
+ local n=peek2(a)
+ local ptr=a+2
+ local ex={}
+ local add_l={}
+ local function _k(tx,ty)return ty*WORLD_TILES_W+tx end
+ local function _need(tx,ty)
+  if tx<0 or tx>=WORLD_TILES_W or ty<0 or ty>=WORLD_TILES_H then return end
+  local k=_k(tx,ty)
+  if ex[k] then return end
+  ex[k]=true
+  add(add_l,k)
+ end
+ for i=1,n do
+  if peek(ptr)==3 then
+  local tx,ty=peek(ptr+2),peek(ptr+3)
+   ex[_k(tx,ty)]=true
+  end
+  ptr+=6
+ end
+ local added=0
+ for i=1,#_rmpl do if _rmpl_on[i] then local pl=_rmpl[i] local rm=_rooms[pl[1]]
+  if rm then
+   for by=-1,rm.h do for bx=-1,rm.w do
+    if bx==-1 or bx==rm.w or by==-1 or by==rm.h then
+     _need(pl[2]+bx,pl[3]+by)
+    end
+   end end
+  end
+ end end
+ for k in all(add_l) do
+  if ptr+6>0x4300 then break end
+  local tx,ty=k%WORLD_TILES_W,flr(k/WORLD_TILES_W)
+  poke(ptr,3) poke(ptr+1,0)
+  poke(ptr+2,tx) poke(ptr+3,ty)
+  poke2(ptr+4,0)
+  ptr+=6
+  added+=1
+ end
+ if added>0 then
+  poke2(a,n+added)
+  cstore(0x3200,0x3200,ptr-a,"objdata.p8")
+ end
+ reload(0x3200,0x3200,0x1100)
 end
 
 ----------------------------
@@ -314,6 +486,7 @@ function start_game(is_load)
   gen_world(seed)
   apply_rooms()
   save_map_to_file()
+  append_room_border_blocks()
   dset(6,1)
  else
   -- new game: clear save, generate fresh world

@@ -16,3 +16,14 @@
 bugs 
 - do not allow fish near the edges
 - tilemap collission
+
+
+
+This video by Adam Millard - The Architect of Games argues that many video game crafting systems are poorly implemented, despite their widespread use. The core issue, according to the video, is that even though good and bad crafting systems share a similar three-step loop (collecting resources, crafting, and using the item), bad systems fail to integrate meaningfully with the rest of the game.
+
+The video elaborates on these three steps:
+
+Collection: Bad collection systems, like in Valheim, make gathering resources tedious and repetitive, forcing players to grind in already explored areas. In contrast, good systems, seen in games like Terraria, Subnautica, and Prey, encourage exploration, introduce new dangers, and offer meaningful choices about what to collect and how it impacts gameplay.
+Crafting/Synthesis: The actual crafting process can become isolated and pointless if it doesn't involve player thought or connect to the game's core loop. Horizon Zero Dawn and Animal Crossing: New Horizons are cited as examples where crafting becomes a chore or feels out of place. The video champions systems that are more tactile and experimental, such as Breath of the Wild's cooking, the Atelier games' item tagging, or Potion Craft's map-based crafting. It also highlights skill-based crafting, like in Final Fantasy XIV, where players gain a sense of mastery through a dedicated crafting minigame.
+Outputs/Utility: The final products of crafting must be useful and impactful. Logistics games like Factorio and Minecraft mods excel by having crafted items automate or facilitate future crafting. In other games, crafted items need to directly meet player needs or alter gameplay in a meaningful way, as demonstrated by Fallout 4's weapon mods or The Last of Us's crucial, limited crafting choices. Monster Hunter is praised for providing intrinsic rewards, allowing players to visually display their achievements through crafted gear.
+Finally, the video emphasizes that not every game needs a crafting system. It can undermine a game's core design, as seen in Resident Evil where crafting detracts from tension, or in Dragon Age: Inquisition and Ghost of Tsushima where it can disrupt pacing or offer a false sense of player agency without true decision-making. Ultimately, well-designed crafting systems enhance player interaction and creativity, but only when they are integrated thoughtfully into the overall game experience.

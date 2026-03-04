@@ -38,7 +38,7 @@ select{width:100%;min-width:60px;}
 .ingr-row-old{display:none;}
 .badge{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.5px;}
 .badge-T{background:#5f574f;color:#ffa300;}.badge-B{background:#1d2b53;color:#29adff;}
-.badge-P{background:#002200;color:#00e436;}.badge-C{background:#2b1d53;color:#c2c3c7;}
+.badge-I{background:#002200;color:#00e436;}.badge-U{background:#2b1d53;color:#ff77a8;}
 .spr-preview{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:4px;display:inline-block;background:var(--dark);border:1px solid var(--border);border-radius:2px;}
 .help{color:#7e7e8e;font-size:11px;margin:4px 0;}
 .name-list{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;}
@@ -59,6 +59,13 @@ select{width:100%;min-width:60px;}
 .ingr-row{display:flex;gap:4px;align-items:center;margin:2px 0;}
 .copied{color:var(--green) !important;border-color:var(--green) !important;}
 .warn{color:var(--yellow);font-size:12px;margin:4px 0;}
+.warnings-box{margin:10px 0;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;}
+.warnings-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+.warnings-title{color:var(--accent2);font-size:12px;font-weight:600;}
+.warnings-opts{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#c2c3c7;}
+.warnings-list{margin:0;padding-left:16px;font-size:11px;color:var(--yellow);}
+.warnings-list.ok{color:var(--green);list-style:none;padding-left:0;}
+.craft-opt{margin:3px 0;font-size:11px;color:#c2c3c7;display:flex;align-items:center;gap:6px;}
 #status{position:fixed;bottom:16px;right:16px;padding:8px 16px;border-radius:6px;font-size:12px;opacity:0;transition:.3s;pointer-events:none;z-index:100;}
 #status.show{opacity:1;}
 #status.ok{background:var(--green);color:var(--dark);}
@@ -81,10 +88,17 @@ canvas.spr-thumb:hover{border-color:var(--accent);}
 .type-tab[data-type="all"].active{background:var(--fg);border-color:var(--fg);}
 .type-tab[data-type="T"].active{background:#ffa300;border-color:#ffa300;}
 .type-tab[data-type="B"].active{background:#29adff;border-color:#29adff;}
-.type-tab[data-type="P"].active{background:#00e436;border-color:#00e436;}
-.type-tab[data-type="C"].active{background:#c2c3c7;border-color:#c2c3c7;}
 .type-tab[data-type="U"].active{background:#ff77a8;border-color:#ff77a8;}
+.type-tab[data-type=""].active{background:#00e436;border-color:#00e436;}
 .type-count{opacity:.7;font-size:10px;margin-left:3px;}
+.type-pill-list{display:flex;gap:4px;flex-wrap:wrap;min-width:150px;}
+.type-pill{padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:var(--dark);color:#7e7e8e;font-size:10px;cursor:pointer;transition:.15s;}
+.type-pill:hover{border-color:var(--accent);color:var(--accent);}
+.type-pill.active{color:var(--dark);font-weight:700;}
+.type-pill[data-type="T"].active{background:#ffa300;border-color:#ffa300;}
+.type-pill[data-type="B"].active{background:#29adff;border-color:#29adff;}
+.type-pill[data-type="U"].active{background:#ff77a8;border-color:#ff77a8;}
+.type-pill[data-type=""].active{background:#00e436;border-color:#00e436;}
 #tree-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;align-items:flex-start;justify-content:center;padding:24px;overflow-y:auto;}
 #tree-modal-overlay.open{display:flex;}
 #tree-modal{background:var(--bg);border:1px solid var(--accent);border-radius:8px;padding:18px;min-width:460px;max-width:800px;width:100%;}
@@ -103,22 +117,27 @@ canvas.spr-thumb:hover{border-color:var(--accent);}
 .tree-no-recipe{color:#3a3f5c;font-size:10px;font-style:italic;padding:2px 6px;display:block;}
 .btn-tree{border-color:#83769c;color:#83769c;}
 .btn-tree:hover{background:#83769c;color:var(--dark);}
+#sheet-drop-zone.drop-active{border-color:var(--green);background:rgba(0,228,54,.1);}
+.drop-note{margin-left:auto;font-size:11px;color:#7e7e8e;white-space:nowrap;}
+#sheet-drop-zone.drop-active .drop-note{color:var(--green);}
 
 </style>
 </head>
 <body>
 
 <h1>🌊 Kelper: Catalog Editor</h1>
-<p class="subtitle">Edit items, tools, blocks, crops &amp; crafting recipes. Opens and saves catalog.lua directly.</p>
+<p class="subtitle">Edit items, tools, blocks, crop fruits, and crafting recipes. Opens and saves catalog.lua directly.</p>
 <div id="browser-warn" style="display:none;padding:8px 12px;margin-bottom:8px;background:#2b1000;border:1px solid var(--yellow);border-radius:6px;color:var(--yellow);font-size:12px;">
  ⚠ Your browser does not support the Clipboard API. Copy to Clipboard may not work.
 </div>
 
-<div class="btn-row" style="margin-bottom:12px;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;">
+<div class="btn-row" id="sheet-drop-zone" style="margin-bottom:12px;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;">
  <button class="btn btn-export" onclick="openCatalogFile()" id="btn-open">Open catalog.lua</button>
  <button class="btn btn-sheet" onclick="loadSpritesheetFile()" id="btn-sheet">Load Spritesheet (.p8)</button>
+ <button class="btn" onclick="loadCatalogFromClipboard()" id="btn-paste">Paste catalog.lua</button>
  <button class="btn btn-add" onclick="copyToClipboard()" id="btn-copy">Copy to Clipboard</button>
  <button class="btn btn-tree" onclick="openCraftTree()">🌿 Craft Tree</button>
+ <span class="drop-note">or drag &amp; drop spritesheet / catalog.lua here</span>
 </div>
 <div id="recent-bar" class="btn-row" style="display:none;margin-bottom:12px;padding:6px 8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;font-size:11px;color:#7e7e8e;">
  ↻ Recent:
@@ -128,51 +147,45 @@ canvas.spr-thumb:hover{border-color:var(--accent);}
 
 <div class="tabs">
  <div class="tab active" data-panel="items">Items &amp; Defs</div>
- <div class="tab" data-panel="crops">Crops</div>
  <div class="tab" data-panel="names">Name Registry</div>
 </div>
 
 <!-- ═══════ ITEMS TAB ═══════ -->
 <div class="panel active" id="p-items">
- <p class="help">Each row is one item definition. <b>Type</b>: T=tool, B=block, P=pickup, C=craftable, U=utility machine.
-  Tools have filter+action+craft recipe. Blocks have target+behavior. Pickups &amp; craftables have category + optional craft recipe. Utility machines have a crafting recipe + processing recipes (input → output).</p>
+ <p class="help">Each row is one item definition. <b>Types</b>: T=tool, B=block, U=utility machine.
+  Items without a type are generic pickups (collectible by net, stackable). Craftable items have recipe ingredients.
+  Tools have filter+action+craft recipe. Blocks have behavior. Utility machines have a crafting recipe + processing recipes (input → output) and are placed as map tiles. For crops, set item <b>Category = c</b> and choose a <b>Fruit</b>.</p>
  <div class="type-tabs" id="type-tabs">
   <span class="type-tab active" data-type="all" onclick="setItemTypeFilter('all')">All</span>
   <span class="type-tab" data-type="T" onclick="setItemTypeFilter('T')">T — Tools</span>
   <span class="type-tab" data-type="B" onclick="setItemTypeFilter('B')">B — Blocks</span>
-  <span class="type-tab" data-type="P" onclick="setItemTypeFilter('P')">P — Pickups</span>
-  <span class="type-tab" data-type="C" onclick="setItemTypeFilter('C')">C — Craftables</span>
   <span class="type-tab" data-type="U" onclick="setItemTypeFilter('U')">U — Utility</span>
+  <span class="type-tab" data-type="" onclick="setItemTypeFilter('')">Items</span>
  </div>
  <div class="btn-row" id="item-add-btns">
   <button class="btn btn-add" onclick="addItem('T')">+ Tool</button>
   <button class="btn btn-add" onclick="addItem('B')">+ Block</button>
-  <button class="btn btn-add" onclick="addItem('P')">+ Pickup</button>
-  <button class="btn btn-add" onclick="addItem('C')">+ Craftable</button>
   <button class="btn btn-add" onclick="addItem('U')">+ Utility</button>
+  <button class="btn btn-add" onclick="addItem('')">+ Item</button>
  </div>
  <p class="help">Drag items from the palette below into a craft recipe's drop zone, or use the dropdowns.</p>
  <div class="item-palette" id="item-palette"></div>
+ <div id="warnings-box" class="warnings-box">
+  <div class="warnings-head">
+   <span class="warnings-title">⚠ Craft Warnings</span>
+   <div class="warnings-opts">
+    <label><input type="checkbox" checked onchange="setWarningOption('duplicateItemNames',this.checked)"> duplicate item names</label>
+    <label><input type="checkbox" checked onchange="setWarningOption('reverseForIrreversible',this.checked)"> non-duplicable loop risk</label>
+   </div>
+  </div>
+  <ul id="warnings-list" class="warnings-list"></ul>
+ </div>
  <div class="scroll-table">
  <table>
   <thead><tr>
    <th>Name</th><th>Spr</th><th>Type</th><th>Details</th><th>Craft / Ingredients</th><th></th>
   </tr></thead>
   <tbody id="items-body"></tbody>
- </table>
- </div>
-</div>
-
-<!-- ═══════ CROPS TAB ═══════ -->
-<div class="panel" id="p-crops">
- <p class="help">Crops grow in 3 stages (small → medium → large). When fully grown they can be harvested with scissors. <b>grow</b> = ticks to fully mature. <b>fruit</b> = pickup item dropped on harvest.</p>
- <div class="btn-row">
-  <button class="btn btn-add" onclick="addCrop()">+ Crop</button>
- </div>
- <div class="scroll-table">
- <table>
-  <thead><tr><th>Name</th><th>Grow Time</th><th>Is Food</th><th>Fruit (drop)</th><th></th></tr></thead>
-  <tbody id="crops-body"></tbody>
  </table>
  </div>
 </div>
@@ -302,11 +315,15 @@ function _loadImageSheet(file) {
 }
 
 // ── Data Model ──
-let items = [];   // {name,spr,type,filter,action,target,stackable,behavior,arg1,arg2,category,craft:[{name,count}]}
-let crops = [];   // {name,grow,food,fruit}
+let items = [];   // {name,spr,type,filter,action,stackable,behavior,arg1,arg2,category,cropFruit,craft:[{name,count}]}
 let names = [];   // string[]
 let _fileHandle = null;
 let _loadedFileName = 'catalog.lua';
+let cropGrowTicks = 200;
+const warningOptions = {
+ duplicateItemNames:true,
+ reverseForIrreversible:true
+};
 
 // ── Spritesheet ──────────────────────────────────────
 const PICO8_PAL = [
@@ -380,39 +397,21 @@ async function loadSpritesheetFile(){
     types:[{description:'PICO-8 / Image',accept:{'application/octet-stream':['.p8'],'image/*':['.png','.gif']}}]
    });
    const file=await handle.getFile();
-   if(file.name.toLowerCase().endsWith('.p8')){
-    parseGfxSection(await file.text());
-   }else{
-    await _loadImageSheet(file);
-   }
-   refreshAllThumbs();
+   await loadSpritesheetFromFile(file);
    await storeHandle('sheet',handle);
    initRecentBar();
   }else{
    await new Promise((resolve,reject)=>{
     const inp = document.createElement('input');
     inp.type='file'; inp.accept='.p8,.png,.gif';
-    inp.onchange=()=>{
+    inp.onchange=async()=>{
      const file=inp.files[0];
      if(!file){reject(new DOMException('','AbortError'));return;}
-     if(file.name.toLowerCase().endsWith('.p8')){
-      const reader=new FileReader();
-      reader.onload=()=>{parseGfxSection(reader.result);refreshAllThumbs();resolve();};
-      reader.onerror=()=>reject(reader.error);
-      reader.readAsText(file);
-     }else{
-      const url=URL.createObjectURL(file);
-      const img=new Image();
-      img.onload=()=>{
-       _ensureSheetCanvas();
-       _sheetCtx.drawImage(img,0,0,128,128);
-       _gfxPixels=new Uint8Array(128*128);
-       URL.revokeObjectURL(url);
-       refreshAllThumbs();
-       resolve();
-      };
-      img.onerror=()=>reject(new Error('Image load failed'));
-      img.src=url;
+     try{
+  await loadSpritesheetFromFile(file);
+  resolve();
+     }catch(err){
+  reject(err);
      }
     };
     inp.click();
@@ -422,6 +421,90 @@ async function loadSpritesheetFile(){
  }catch(e){
   if(e.name!=='AbortError') toast('Failed: '+e.message,'err');
  }
+}
+
+async function loadSpritesheetFromFile(file){
+ const fileName=(file && file.name ? file.name : '').toLowerCase();
+ if(fileName.endsWith('.p8')){
+  parseGfxSection(await file.text());
+  refreshAllThumbs();
+  return;
+ }
+ try{
+  await _loadImageSheet(file);
+  refreshAllThumbs();
+  return;
+ }catch(_imgErr){
+  const text=await file.text();
+  if(text && text.includes('__gfx__')){
+   parseGfxSection(text);
+   refreshAllThumbs();
+   return;
+  }
+ }
+ throw new Error('Unsupported spritesheet format. Use .p8, .png, or .gif');
+}
+
+async function loadCatalogFromFile(file){
+ const text=await file.text();
+ if(!text || !text.trim()) throw new Error('Catalog file is empty');
+ if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text))){
+  throw new Error('Dropped file does not look like catalog.lua');
+ }
+ parseCatalogLua(text);
+ _fileHandle=null;
+ _loadedFileName=file.name||'catalog.lua';
+ renderAll();
+}
+
+function initSheetDropZone(){
+ const zone=document.getElementById('sheet-drop-zone');
+ if(!zone)return;
+
+ const setActive=(on)=>zone.classList.toggle('drop-active',on);
+
+ zone.addEventListener('dragover',e=>{
+  if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')){
+   e.preventDefault();
+   setActive(true);
+  }
+ });
+
+ zone.addEventListener('dragleave',e=>{
+  if(!zone.contains(e.relatedTarget)) setActive(false);
+ });
+
+ zone.addEventListener('drop',async e=>{
+  e.preventDefault();
+  setActive(false);
+  const file=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(!file){
+   toast('No file dropped','err');
+   return;
+  }
+  try{
+    const nm=((file.name||'').toLowerCase());
+    if(nm.endsWith('.lua')){
+     await loadCatalogFromFile(file);
+     toast('Catalog loaded: '+file.name,'ok');
+    }else{
+     await loadSpritesheetFromFile(file);
+     toast('Spritesheet loaded: '+file.name,'ok');
+    }
+  }catch(err){
+   toast('Failed: '+err.message,'err');
+  }
+ });
+
+ document.addEventListener('dragover',e=>{
+  if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
+ });
+
+ document.addEventListener('drop',e=>{
+  if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length && !zone.contains(e.target)){
+   e.preventDefault();
+  }
+ });
 }
 
 function openSprPicker(itemIdx){
@@ -530,51 +613,85 @@ function initPickerEvents(){
 }
 // ─────────────────────────────────────────────────────
 
-const TYPE_LABELS = {T:'Tool',B:'Block',P:'Pickup',C:'Craftable',U:'Utility Machine'};
-const FILTER_LABELS = {1:'Crop harvest',2:'Block (rock)',3:'Net pickup'};
+const TYPE_LABELS = {T:'Tool',B:'Block',U:'Utility Machine','':'Item'};
+const FILTER_LABELS = {1:'Crop harvest',2:'Block',3:'Net pickup'};
 const ACTION_LABELS = {1:'Collect',2:'Scissors (cut)',3:'Break'};
 const BEHAVIOR_LABELS = {c:'Craft from',d:'Drops items',l:'Loot container'};
-const CAT_LABELS = {f:'Food',m:'Material',t:'Trash',s:'Stone',w:'Wall craft'};
+const CAT_LABELS = {f:'Food',m:'Material',t:'Trash',c:'Crop'};
+
+function itemType(it){ return it.type||''; }
+
+function typePickerHTML(it,i){
+ const cur=itemType(it);
+ const types=[['T','Tool'],['B','Block'],['U','Machine'],['','Item']];
+ return `<div class="type-pill-list">${types.map(([k,v])=>`<button type="button" class="type-pill ${cur===k?'active':''}" data-type="${k}" onclick="changeType(${i},'${k}')">${v}</button>`).join('')}</div>`;
+}
+
+function ensureItemTypeDefaults(it,type){
+ it.craft=it.craft||[];
+ if(it.irreversible===undefined) it.irreversible=true;
+ if(type==='T'){it.filter=it.filter||1;it.action=it.action||1;}
+ if(type==='B'){it.stackable=it.stackable||false;it.behavior=it.behavior||'c';it.arg1=it.arg1||'';it.arg2=it.arg2||'';}
+ if(type===''){it.category=it.category||'m';it.cropFruit=it.cropFruit||'';}
+ if(type==='U'){if(!it.recipes)it.recipes=[];if(!it.craft.length)it.craft.push({name:'',count:1});}
+}
 
 // ── Parse defaults ──
 function initDefaults(){
  const namesRaw="gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln";
- const defsRaw="scissors,121,T,1,2,can,3|hammer,124,T,2,3,stick,2,pebble,3|net,123,T,3,1,stick,1,seaweed_rope,1|kelp,105,B,crop,s,c,kelp_leaf,2|coral,85,P,m|stone,13,P,m|chest,96,B,rock,-,l,t|kelp_leaf,24,P,f|celery,25,P,f|cabbage,26,P,f|peas,27,P,f|coral_polyp,12,P,f|pebble,20,P,m|plastic,8,P,t|paper,9,P,t|stick,10,P,t|can,11,P,t|shell,14,P,m|wooden_wall,15,C,w,stick,3|stone_wall,63,C,w,stone,3|coral_wall,17,C,w,coral_polyp,3|shell_wall,18,C,w,shell,3|seaweed_rope,19,C,m,kelp_leaf,3|grinder,125,C,m,stone,3|kiln,126,C,m,pebble,3";
+ const defsRaw="scissors,121,T,1,2,can,3|hammer,124,T,2,3,stick,2,pebble,3|net,123,T,3,1,stick,1,seaweed_rope,1|kelp,105,c,kelp_leaf,2|coral,85,m|stone,13,m|chest,96,B,-,l,t|kelp_leaf,24,f|celery,25,f|cabbage,26,f|peas,27,f|coral_polyp,12,f|pebble,20,m|plastic,8,t|paper,9,t|stick,10,t|can,11,t|shell,14,m|wooden_wall,15,w,stick,3|stone_wall,63,w,stone,3|coral_wall,17,w,coral_polyp,3|shell_wall,18,w,shell,3|seaweed_rope,19,m,kelp_leaf,3|grinder,125,U,3,stone_wall,1,can,1,stone_wall,1,stone,pebble,1,coral_wall,coral_polyp,1,stone_wall,stone,2|kiln,126,U,1,pebble,3";
  names = namesRaw.split(',');
  items = parseDefsRaw(defsRaw);
- crops = [{name:'kelp',grow:200,food:true,fruit:'kelp_leaf'}];
+ const kelp = items.find(it => itemType(it)==='' && it.name==='kelp');
+ if (kelp) { kelp.category='c'; kelp.cropFruit='kelp_leaf'; }
 }
 
 function parseDefsRaw(raw){
  const out=[];
  for(const entry of raw.split('|')){
   const d=entry.split(',');
-  const it={name:d[0],spr:+d[1],type:d[2],craft:[]};
-  if(d[2]==='T'){
+  const tp=d[2]||'';
+  const isWall=(tp==='w');
+  const isTyped=['T','B','U'].includes(tp);
+  const type=isWall?'B':(isTyped?tp:'');
+  const it={name:d[0],spr:+d[1],type,craft:[]};
+  if(type==='T'){
    it.filter=+d[3]; it.action=+d[4];
    for(let i=5;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
-  }else if(d[2]==='B'){
-   it.target=d[3]; it.stackable=d[4]==='s'; it.behavior=d[5]; it.arg1=d[6]||''; it.arg2=d[7]||'';
-   if(it.behavior==='c') it.craft=[{name:it.arg1,count:+it.arg2}];
-   else if(it.behavior==='d') it.craft=[{name:it.arg1,count:+it.arg2}];
-  }else if(d[2]==='P'){
-   it.category=d[3];
-  }else if(d[2]==='C'){
-   it.category=d[3]; it.craft=[{name:d[4],count:+d[5]}];
-  }else if(d[2]==='U'){
+  }else if(type==='B'){
+   if(isWall){
+    // wall items: name,spr,w,ingredient,count → Block with behavior=c
+    it.stackable=false; it.behavior='c';
+    it.arg1=d[3]||''; it.arg2=d[4]||'';
+    if(it.arg1) it.craft=[{name:it.arg1,count:+it.arg2}];
+   }else{
+    if(d[3]==='crop'||d[3]==='wall'||d[3]==='rock'){
+     it.stackable=d[4]==='s'; it.behavior=d[5]; it.arg1=d[6]||''; it.arg2=d[7]||'';
+    }else{
+     it.stackable=d[3]==='s'; it.behavior=d[4]; it.arg1=d[5]||''; it.arg2=d[6]||'';
+    }
+    if(it.behavior==='c'||it.behavior==='d') it.craft=[{name:it.arg1,count:+it.arg2}];
+   }
+  }else if(type==='U'){
    const nc=+d[3]||0;
    it.craft=[];
    for(let i=4;i<4+nc*2;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
    it.recipes=[];
    const rs=4+nc*2;
    for(let i=rs;i<d.length;i+=3) it.recipes.push({inp:d[i],out:d[i+1],count:+d[i+2]});
+  }else{
+   // generic item: d[2]=category, optional craft pairs d[3+]
+   it.category=d[2]||'m';
+    it.cropFruit='';
+   for(let i=3;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
   }
+  it.irreversible=true;
   out.push(it);
  }
  return out;
 }
 
-const _TYPE_ORDER=['T','B','P','C','U'];
+const _TYPE_ORDER=['T','B','U',''];
 let _itemTypeFilter='all';
 
 function setItemTypeFilter(type){
@@ -584,22 +701,17 @@ function setItemTypeFilter(type){
 
 // ── Render ──
 function renderItems(){
- items.sort((a,b)=>{
-  const ta=_TYPE_ORDER.indexOf(a.type),tb_=_TYPE_ORDER.indexOf(b.type);
-  return ta!==tb_?ta-tb_:a.name.localeCompare(b.name);
- });
  // update type-tab counts
- const counts={};
- _TYPE_ORDER.forEach(t=>counts[t]=0);
- items.forEach(it=>{if(counts[it.type]!==undefined)counts[it.type]++;});
- const typeLabels={T:'Tools',B:'Blocks',P:'Pickups',C:'Craftables',U:'Utility'};
+ const counts={'T':0,'B':0,'U':0,'':0};
+ items.forEach(it=>{const tp=itemType(it);if(counts[tp]!==undefined)counts[tp]++;});
+ const typeLabels={T:'Tools',B:'Blocks',U:'Utility','':'Items'};
  document.querySelectorAll('.type-tab[data-type]').forEach(tab=>{
   const t=tab.dataset.type;
   if(t==='all') tab.innerHTML='All <span class="type-count">('+items.length+')</span>';
-  else tab.innerHTML=t+' &mdash; '+typeLabels[t]+' <span class="type-count">('+counts[t]+')</span>';
+  else tab.innerHTML=(t||'⬡')+' &mdash; '+typeLabels[t]+' <span class="type-count">('+counts[t]+')</span>';
   tab.classList.toggle('active',t===_itemTypeFilter);
  });
- const filtered=_itemTypeFilter==='all'?items:items.filter(it=>it.type===_itemTypeFilter);
+ const filtered=_itemTypeFilter==='all'?items:items.filter(it=>itemType(it)===_itemTypeFilter);
  const idxMap=filtered.map(it=>items.indexOf(it));
  const tb=document.getElementById('items-body'); tb.innerHTML='';
  filtered.forEach((it,fi)=>{
@@ -609,7 +721,7 @@ function renderItems(){
   tr.innerHTML=`
    <td><input value="${it.name}" onchange="items[${i}].name=this.value;ensureName(this.value);renderItems()"></td>
    <td><div class="spr-cell"><canvas class="spr-thumb" data-spr="${it.spr}" width="24" height="24" onclick="openSprPicker(${i})" title="Sprite ${it.spr} — click to pick"></canvas><input type="number" class="spr-num" value="${it.spr}" min="0" max="255" style="width:48px" onchange="items[${i}].spr=+this.value;var _c=this.closest('.spr-cell').querySelector('canvas');_c.dataset.spr=this.value;drawSpriteToCanvas(_c,+this.value)"></div></td>
-   <td><select onchange="changeType(${i},this.value)">${Object.entries(TYPE_LABELS).map(([k,v])=>`<option value="${k}"${k===it.type?' selected':''}>${k} — ${v}</option>`).join('')}</select></td>
+    <td>${typePickerHTML(it,i)}</td>
    <td>${detailsHTML(it,i)}</td>
    <td>${craftHTML(it,i)}</td>
    <td><button class="btn btn-del" onclick="items.splice(${i},1);renderItems()">✕</button></td>`;
@@ -617,7 +729,129 @@ function renderItems(){
  });
  refreshAllThumbs();
  renderPalette();
+   renderWarnings();
 }
+
+  function setWarningOption(key,val){
+   warningOptions[key]=!!val;
+   renderWarnings();
+  }
+
+  function renderWarnings(){
+   const out=[];
+   const byName={};
+   items.forEach(it=>{
+    const nm=(it.name||'').trim();
+    if(!nm)return;
+    if(!byName[nm])byName[nm]=[];
+    byName[nm].push(it);
+   });
+
+   if(warningOptions.duplicateItemNames){
+    Object.entries(byName).forEach(([nm,list])=>{
+     if(list.length>1) out.push(`Duplicate item name: ${nm} (${list.length} entries)`);
+    });
+   }
+
+   items.forEach(it=>{
+    if(!it || !it.name)return;
+    const craft=(it.craft||[]).filter(c=>c && c.name);
+    if(!craft.length)return;
+
+    if(warningOptions.reverseForIrreversible && it.irreversible!==false){
+     craft.forEach(c=>{
+      const neededPerCraft=Math.max(1,+c.count||1);
+      const ingredientName=c.name;
+      let maxReturnPerOneOutput=0;
+      let source='';
+
+      const ingredientItem=byName[ingredientName] && byName[ingredientName][0];
+      if(ingredientItem && ingredientItem.craft && ingredientItem.craft.length){
+       ingredientItem.craft.forEach(sc=>{
+      if(!sc || sc.name!==it.name)return;
+      const needOut=Math.max(1,+sc.count||1);
+      const ret=1/needOut;
+      if(ret>maxReturnPerOneOutput){
+       maxReturnPerOneOutput=ret;
+       source=`craft: ${ingredientName} from ${needOut} ${it.name}`;
+      }
+       });
+      }
+
+      items.forEach(u=>{
+       if(itemType(u)!=='U' || !u.recipes)return;
+       u.recipes.forEach(r=>{
+      if(!r || r.inp!==it.name || r.out!==ingredientName)return;
+      const ret=Math.max(0,+r.count||0);
+      if(ret>maxReturnPerOneOutput){
+       maxReturnPerOneOutput=ret;
+       source=`machine '${u.name}': ${it.name} → ${ingredientName}×${ret}`;
+      }
+       });
+      });
+
+      if(maxReturnPerOneOutput>=neededPerCraft){
+       out.push(`${it.name}: non-duplicable risk — needs ${neededPerCraft} ${ingredientName}, but can return ${maxReturnPerOneOutput} via ${source}`);
+      }
+     });
+    }
+   });
+
+    if(warningOptions.reverseForIrreversible){
+     const procEdges=[];
+     items.forEach(u=>{
+      if(itemType(u)!=='U' || !u.recipes)return;
+      u.recipes.forEach(r=>{
+       if(!r || !r.inp || !r.out)return;
+       const cnt=Math.max(1,+r.count||1);
+       procEdges.push({machine:u.name,inp:r.inp,out:r.out,count:cnt});
+      });
+     });
+
+     const byInp={};
+     procEdges.forEach(e=>{
+      if(!byInp[e.inp])byInp[e.inp]=[];
+      byInp[e.inp].push(e);
+     });
+
+     const cycleWarns=new Set();
+     const starts=[...new Set(procEdges.map(e=>e.inp))];
+     const MAX_DEPTH=6;
+
+     starts.forEach(start=>{
+      const stack=[{cur:start,prod:1,path:[start],depth:0}];
+      while(stack.length){
+       const st=stack.pop();
+       if(st.depth>=MAX_DEPTH)continue;
+       const edges=byInp[st.cur]||[];
+       edges.forEach(e=>{
+        const nextProd=st.prod*e.count;
+        const nextPath=[...st.path,`${e.machine}:${e.out}×${e.count}`];
+        if(e.out===start){
+         const loopType=nextProd>1?'resource gain':'resource neutral';
+         const key=`Process loop: ${start} -> ${nextPath.slice(1).join(' -> ')} -> ${start} (${loopType}, x${nextProd})`;
+         cycleWarns.add(key);
+         return;
+        }
+        if(st.path.includes(e.out))return;
+        stack.push({cur:e.out,prod:nextProd,path:[...st.path,e.out],depth:st.depth+1});
+       });
+      }
+     });
+
+     cycleWarns.forEach(w=>out.push(w));
+    }
+
+   const list=document.getElementById('warnings-list');
+   if(!list)return;
+   if(!out.length){
+    list.classList.add('ok');
+    list.innerHTML='<li>No craft warnings detected.</li>';
+    return;
+   }
+   list.classList.remove('ok');
+   list.innerHTML=out.map(w=>`<li>${w}</li>`).join('');
+  }
 
 // ── Craft Tree ──
 function openCraftTree(){
@@ -643,7 +877,7 @@ function buildCraftNodeHTML(name,depth,visited){
  const hasCraft=it&&_hasCraft(it);
  let h='';
  if(depth===0){
-  const badge=it?'<span class="tr-badge badge-'+it.type+'">'+it.type+'</span>':'';
+  const badge=it?'<span class="tr-badge badge-'+(itemType(it)||'I')+'">'+(itemType(it)||'Item')+'</span>':'';
   h+='<div class="tree-root" onclick="var c=this.nextElementSibling;if(c){c.style.display=c.style.display===\'none\'?\'block\':\'none\';}this.querySelector(\'.tree-toggle\').textContent=c&&c.style.display===\'none\'?\'▸\':\'▾\';">';
   h+='<span class="tree-toggle">▾</span><span class="tr-name">'+name+'</span>'+badge+'</div>';
   h+='<div class="tree-children">';
@@ -675,20 +909,20 @@ function renderCraftTree(){
  const body=document.getElementById('tree-modal-body');
  const craftable=items.filter(it=>_hasCraft(it));
  craftable.sort((a,b)=>{
-  const ta=_TYPE_ORDER.indexOf(a.type),tb_=_TYPE_ORDER.indexOf(b.type);
+  const ta=_TYPE_ORDER.indexOf(itemType(a)),tb_=_TYPE_ORDER.indexOf(itemType(b));
   return ta!==tb_?ta-tb_:a.name.localeCompare(b.name);
  });
  if(!craftable.length){
   body.innerHTML='<p style="color:#7e7e8e;font-size:12px;padding:8px 0">No items with craft recipes yet.</p>';
   return;
  }
- const groups={T:[],B:[],P:[],C:[],U:[]};
- craftable.forEach(it=>{if(groups[it.type])groups[it.type].push(it);});
- const groupLabels={T:'Tools',B:'Blocks',P:'Pickups',C:'Craftables',U:'Utility Machines'};
+ const groups={T:[],B:[],U:[],'':[]}; 
+ craftable.forEach(it=>{const tp=itemType(it);if(groups[tp])groups[tp].push(it);});
+ const groupLabels={T:'Tools',B:'Blocks',U:'Utility Machines','':'Items'};
  let h='';
  _TYPE_ORDER.forEach(type=>{
-  if(!groups[type].length)return;
-  h+='<h2>'+type+' &mdash; '+groupLabels[type]+'</h2>';
+  if(!groups[type]||!groups[type].length)return;
+  h+='<h2>'+(type||'⬡')+' &mdash; '+groupLabels[type]+'</h2>';
   groups[type].forEach(it=>{
    h+='<div class="tree-section">'+buildCraftNodeHTML(it.name,0,new Set())+'</div>';
   });
@@ -697,25 +931,17 @@ function renderCraftTree(){
 }
 
 function detailsHTML(it,i){
- if(it.type==='T'){
+ const type=itemType(it);
+ if(type==='T'){
   return `<label>Filter: <select onchange="items[${i}].filter=+this.value">${optList(FILTER_LABELS,it.filter)}</select></label>
    <label>Action: <select onchange="items[${i}].action=+this.value">${optList(ACTION_LABELS,it.action)}</select></label>`;
  }
- if(it.type==='B'){
-  return `<label>Target: <select onchange="items[${i}].target=this.value">
-    <option value="crop"${it.target==='crop'?' selected':''}>crop</option>
-    <option value="rock"${it.target==='rock'?' selected':''}>rock</option></select></label>
-   <label><input type="checkbox" ${it.stackable?'checked':''} onchange="items[${i}].stackable=this.checked"> Stackable</label>
+ if(type==='B'){
+  return `<label><input type="checkbox" ${it.stackable?'checked':''} onchange="items[${i}].stackable=this.checked"> Stackable</label>
    <label>Behavior: <select onchange="items[${i}].behavior=this.value;renderItems()">${optList(BEHAVIOR_LABELS,it.behavior)}</select></label>
    ${it.behavior==='l'?`<label>Loot: <input value="${it.arg1||''}" onchange="items[${i}].arg1=this.value" style="width:80px"></label>`:''}`;
  }
- if(it.type==='P'){
-  return `<label>Category: <select onchange="items[${i}].category=this.value">${optList(CAT_LABELS,it.category)}</select></label>`;
- }
- if(it.type==='C'){
-  return `<label>Category: <select onchange="items[${i}].category=this.value">${optList(CAT_LABELS,it.category)}</select></label>`;
- }
- if(it.type==='U'){
+ if(type==='U'){
   const recs=(it.recipes||[]).map((r,j)=>`<div style="display:flex;gap:4px;align-items:center;margin:2px 0">
    <span class="proc-drop-zone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropProcessItem(event,${i},${j},'inp')"><select onchange="items[${i}].recipes[${j}].inp=this.value">${nameSelectOpts(r.inp)}</select></span>
    <span>→</span>
@@ -725,7 +951,22 @@ function detailsHTML(it,i){
   return `<div style="font-size:11px;color:var(--accent2)">Processes (input → output×n) — <em>drag items here</em>:</div>${recs}
    <button class="btn" style="font-size:10px;padding:2px 6px;margin-top:2px" onclick="if(!items[${i}].recipes)items[${i}].recipes=[];items[${i}].recipes.push({inp:'',out:'',count:1});renderItems()">+ recipe</button>`;
  }
- return '';
+ // generic item
+ return `<label>Category: <select onchange="items[${i}].category=this.value;renderItems()">${optList(CAT_LABELS,it.category)}</select></label>
+ ${it.category==='c'?`<label>Fruit: <select onchange="items[${i}].cropFruit=this.value;ensureName(this.value)">${fruitSelectOpts(it.cropFruit)}</select></label>`:''}`;
+}
+
+function fruitSelectOpts(cur){
+ const itemNames = items
+  .filter(it => itemType(it)==='')
+  .map(it => it.name)
+  .filter(Boolean);
+ const opts = [...new Set(itemNames)];
+ if (cur && !opts.includes(cur)) opts.push(cur);
+ opts.sort((a,b)=>a.localeCompare(b));
+ let h='<option value="">(select fruit item)</option>';
+ opts.forEach(n=>{h+=`<option value="${n}"${n===cur?' selected':''}>${n}</option>`;});
+ return h;
 }
 
 function nameSelectOpts(cur){
@@ -735,15 +976,19 @@ function nameSelectOpts(cur){
 }
 
 function craftHTML(it,i){
- if(it.type==='T'||it.type==='C'||it.type==='U'||(it.type==='B'&&(it.behavior==='c'||it.behavior==='d'))){
-  let craftLabel=it.type==='U'?'Craft recipe (to make this machine):':'';
-  let h=`<div style="font-size:11px;color:var(--accent2)">${craftLabel}</div><div class="ingr-drop-zone" data-item-idx="${i}"
+ const type=itemType(it);
+ // show craft section for: tools, utility machines, blocks (c/d behavior), and all generic items
+ if(type==='T'||type==='U'||type===''||(type==='B'&&(it.behavior==='c'||it.behavior==='d'))){
+  let craftLabel=type==='U'?'Craft recipe (to make this machine):':'';
+  let h=`<div style="font-size:11px;color:var(--accent2)">${craftLabel}</div>
+  <label class="craft-opt"><input type="checkbox" ${it.irreversible!==false?'checked':''} onchange="items[${i}].irreversible=this.checked;renderWarnings()"> Non-duplicable (prevent infinite resource loop)</label>
+  <div class="ingr-drop-zone" data-item-idx="${i}"
    ondragover="event.preventDefault();this.classList.add('drag-over')"
    ondragleave="this.classList.remove('drag-over')"
    ondrop="dropIngredient(event,${i})">`;
   h+=it.craft.map((c,j)=>`<div class="ingr-row">
-   <select onchange="items[${i}].craft[${j}].name=this.value">${nameSelectOpts(c.name)}</select>
-   <input type="number" value="${c.count}" min="1" max="9" style="width:45px" onchange="items[${i}].craft[${j}].count=+this.value">
+   <select onchange="items[${i}].craft[${j}].name=this.value;renderWarnings()">${nameSelectOpts(c.name)}</select>
+   <input type="number" value="${c.count}" min="1" max="9" style="width:45px" onchange="items[${i}].craft[${j}].count=+this.value;renderWarnings()">
    <button class="btn btn-del" onclick="items[${i}].craft.splice(${j},1);renderItems()">✕</button></div>`).join('');
   h+=`</div>`;
   h+=`<button class="btn" style="font-size:10px;padding:2px 6px;margin-top:2px" onclick="items[${i}].craft.push({name:'',count:1});renderItems()">+ ingr</button>`;
@@ -803,21 +1048,6 @@ function dropProcessItem(e,itemIdx,recipeIdx,field){
  renderItems();
 }
 
-function renderCrops(){
- crops.sort((a,b)=>a.name.localeCompare(b.name));
- const tb=document.getElementById('crops-body'); tb.innerHTML='';
- crops.forEach((c,i)=>{
-  const tr=document.createElement('tr');
-  tr.innerHTML=`
-   <td><select onchange="crops[${i}].name=this.value;ensureName(this.value)">${nameSelectOpts(c.name)}</select></td>
-   <td><input type="number" value="${c.grow}" min="1" onchange="crops[${i}].grow=+this.value"></td>
-   <td><input type="checkbox" ${c.food?'checked':''} onchange="crops[${i}].food=this.checked"></td>
-   <td><select onchange="crops[${i}].fruit=this.value;ensureName(this.value)">${nameSelectOpts(c.fruit)}</select></td>
-   <td><button class="btn btn-del" onclick="crops.splice(${i},1);renderCrops()">✕</button></td>`;
-  tb.appendChild(tr);
- });
-}
-
 function renderWalls(){}
 
 function renderNames(){
@@ -835,26 +1065,16 @@ function renderNames(){
 function changeType(i,newType){
  const it=items[i];
  it.type=newType;
- it.craft=it.craft||[];
- if(newType==='T'){it.filter=it.filter||1;it.action=it.action||1;}
- if(newType==='B'){it.target=it.target||'crop';it.stackable=it.stackable||false;it.behavior=it.behavior||'c';it.arg1=it.arg1||'';it.arg2=it.arg2||'';}
- if(newType==='P'){it.category=it.category||'f';}
- if(newType==='C'){it.category=it.category||'m';}
- if(newType==='U'){if(!it.recipes)it.recipes=[];if(!it.craft.length)it.craft.push({name:'',count:1});}
+ ensureItemTypeDefaults(it,newType);
  renderItems();
 }
 function addItem(type){
  const it={name:'new_item',spr:0,type,craft:[]};
- if(type==='T'){it.filter=1;it.action=1;}
- if(type==='B'){it.target='crop';it.stackable=false;it.behavior='c';it.arg1='';it.arg2='';}
- if(type==='P'){it.category='f';}
- if(type==='C'){it.category='m';}
- if(type==='U'){it.recipes=[];it.craft.push({name:'',count:1});}
+ ensureItemTypeDefaults(it,type);
  items.push(it);
  ensureName('new_item');
  renderItems();
 }
-function addCrop(){crops.push({name:'new_crop',grow:200,food:true,fruit:'new_fruit'});renderCrops();}
 function addName(){
  const inp=document.getElementById('new-name-input');
  const v=inp.value.trim().toLowerCase().replace(/\s+/g,'_');
@@ -871,9 +1091,8 @@ function syncNamesFromItems(){
    if(r.inp&&!all.has(r.inp)){names.push(r.inp);all.add(r.inp);}
    if(r.out&&!all.has(r.out)){names.push(r.out);all.add(r.out);}
   });
+    if(it.category==='c' && it.cropFruit && !all.has(it.cropFruit)){names.push(it.cropFruit);all.add(it.cropFruit);}
  });
- crops.forEach(c=>{if(c.name&&!all.has(c.name)){names.push(c.name);all.add(c.name);}
-  if(c.fruit&&!all.has(c.fruit)){names.push(c.fruit);all.add(c.fruit);}});
  renderNames();renderPalette();
  toast('Synced — '+names.length+' names total','ok');
 }
@@ -882,7 +1101,7 @@ function validateNames(){
  const warn=document.getElementById('names-warn');
  const allItemNames=new Set(items.map(i=>i.name));
  items.forEach(i=>i.craft.forEach(c=>{if(c.name)allItemNames.add(c.name);}));
- crops.forEach(c=>{allItemNames.add(c.name);if(c.fruit)allItemNames.add(c.fruit);});
+ items.forEach(i=>{if(i.category==='c' && i.cropFruit)allItemNames.add(i.cropFruit);});
  const missing=[...allItemNames].filter(n=>!names.includes(n));
  warn.textContent=missing.length?'Missing from registry: '+missing.join(', '):'All names registered.';
  warn.style.color=missing.length?'var(--yellow)':'var(--green)';
@@ -891,92 +1110,255 @@ function validateNames(){
 // ── File I/O ──
 function buildNamesRaw(){ return names.join(','); }
 
-function buildDefsRaw(){
+function buildDefsRows(){
  return items.map(it=>{
-  let parts=[it.name,it.spr,it.type];
-  if(it.type==='T'){
-   parts.push(it.filter,it.action);
+  const type=itemType(it);
+  let parts=[it.name,it.spr];
+  if(type==='T'){
+   parts.push('T',it.filter,it.action);
    it.craft.forEach(c=>parts.push(c.name,c.count));
-  }else if(it.type==='B'){
-   parts.push(it.target, it.stackable?'s':'-', it.behavior);
+  }else if(type==='B'){
+   parts.push('B',it.stackable?'s':'-',it.behavior);
    if(it.behavior==='c'||it.behavior==='d') it.craft.forEach(c=>parts.push(c.name,c.count));
    else if(it.behavior==='l') parts.push(it.arg1||'t');
-  }else if(it.type==='P'){
-   parts.push(it.category);
-  }else if(it.type==='C'){
-   parts.push(it.category);
-   it.craft.forEach(c=>parts.push(c.name,c.count));
-  }else if(it.type==='U'){
-   parts.push(it.craft.length);
+  }else if(type==='U'){
+   parts.push('U',it.craft.length);
    it.craft.forEach(c=>parts.push(c.name,c.count));
    (it.recipes||[]).forEach(r=>parts.push(r.inp,r.out,r.count));
+  }else{
+   // generic item: category + optional craft pairs
+   parts.push(it.category||'m');
+   it.craft.forEach(c=>parts.push(c.name,c.count));
   }
-  return parts.join(',');
+  return parts;
+ });
+}
+
+function buildDefsRaw(){
+ return buildDefsRows().map(parts=>parts.join(',')).join('|');
+}
+
+function buildItemRowsRaw(){
+ return items.map(it=>{
+  const type=itemType(it);
+  let fl=0,cat='',tgt='',filt='',act='',loot='';
+  if(type==='T'){
+   fl|=2;
+   filt=it.filter||'';
+   act=it.action||'';
+  }else if(type==='B'){
+   fl|=4;
+   if(it.stackable)fl|=1;
+   if(it.behavior==='l')loot=it.arg1||'';
+  }else if(type==='U'){
+   fl|=8;
+   cat='u';
+  }else{
+   fl|=1;
+   cat=it.category||'m';
+  }
+  return [it.name,it.spr,fl,cat,tgt,filt,act,loot].join(',');
  }).join('|');
 }
 
+function buildCraftRowsRaw(){
+ const rows=[];
+ items.forEach(it=>{
+  const nm=it.name;
+  (it.craft||[]).forEach(c=>rows.push([nm,c.name||'',c.count||1].join(',')));
+ });
+ return rows.join('|');
+}
+
+function buildUtilRowsRaw(){
+ const rows=[];
+ items.forEach(it=>{
+  if(itemType(it)!=='U')return;
+  (it.recipes||[]).forEach(r=>rows.push([it.name,r.inp||'',r.out||'',r.count||1].join(',')));
+ });
+ return rows.join('|');
+}
+
+function buildEditorMetaRaw(){
+ return items.map((it,idx)=>`${idx}:${it.irreversible===false?0:1}`).join('|');
+}
+
+function parseEditorMetaRaw(raw){
+ if(!raw)return;
+ raw.split('|').forEach(part=>{
+  const d=part.split(':');
+  const idx=+d[0];
+  if(Number.isNaN(idx)||!items[idx])return;
+  items[idx].irreversible=d[1]!=='0';
+ });
+}
+
+function buildDefsTableLua(){
+ const rows=buildDefsRows().map(parts=>{
+  const vals=parts.map(v=>{
+   if(typeof v==='number' && Number.isFinite(v)) return String(v);
+   if(/^\-?\d+$/.test(String(v))) return String(v);
+   return '"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+  }).join(',');
+  return ` {${vals}}`;
+ });
+ return 'catalog_defs={\n'+rows.join(',\n')+'\n}';
+}
+
 function buildCropDefs(){
- return 'crop_defs={'+crops.map(c=>`${c.name}={grow=${c.grow},food=${c.food},fruit="${c.fruit}"}`).join(',')+'}';
+ const cropItems = items.filter(it => itemType(it)==='' && it.category==='c');
+ return 'crop_defs={'+cropItems.map(it=>`${it.name}={grow=${cropGrowTicks},food=false,fruit="${(it.cropFruit||'').replace(/\\/g,'\\\\').replace(/"/g,'\\"')}"}`).join(',')+'}';
+}
+
+function buildCropDefsRaw(){
+ const cropItems = items.filter(it => itemType(it)==='' && it.category==='c');
+ return cropItems.map(it=>`${it.name},${(it.cropFruit||'').replace(/\|/g,'').replace(/,/g,'')}`).join('|');
 }
 
 function buildCatalogLua(){
  const namesStr=buildNamesRaw();
  const defsStr=buildDefsRaw();
- let out=`catalog_names_raw="${namesStr}"\ncatalog_defs_raw="${defsStr}"`;
- out+='\n'+buildCropDefs()+'\n';
+ const itemRowsStr=buildItemRowsRaw();
+ const craftRowsStr=buildCraftRowsRaw();
+ const utilRowsStr=buildUtilRowsRaw();
+ const editorMetaRaw=buildEditorMetaRaw();
+ const cropDefsRaw=buildCropDefsRaw();
+ let out=`catalog_names_raw="${namesStr}"\n_catalog_defs_base="${defsStr}"\ncatalog_item_rows_raw="${itemRowsStr}"\ncatalog_craft_rows_raw="${craftRowsStr}"\ncatalog_util_rows_raw="${utilRowsStr}"\ncatalog_editor_meta_raw="${editorMetaRaw}"\ncrop_defs_raw="${cropDefsRaw}"\ncrop_grow_ticks=${cropGrowTicks}`;
+ out+='\n';
  out+=`crop_stage_names=split"small,medium,large"
-catalog_names,catalog_ids,catalog_defs,_wall_map={},{},{},{}
-_brk_map={[13]="stone"}
+catalog_names,catalog_ids,catalog_item_rows,_wall_map,_mach_map={},{},{},{},{}
+crop_defs={}
 _catalog_ready=false
 function crop_stage(t0,g)return end
 function crop_state(t0,d)local s=min(1+flr((t-t0)/d.grow),3)return crop_stage_names[s],s>=3 end
 function catalog_rebuild()
  catalog_names=split(catalog_names_raw)
- catalog_ids,catalog_defs,_wall_map={},split2d(catalog_defs_raw),{}
+ catalog_ids,_wall_map,_mach_map={},{},{}
+ catalog_item_rows=split2d(catalog_item_rows_raw)
+ crop_defs={}
  for i=1,#catalog_names do catalog_ids[catalog_names[i]]=i end
- for d in all(catalog_defs) do if(d[3]=="C" and d[4]=="w")_wall_map[tonum(d[2])]=d[1] end
+ for d in all(catalog_item_rows) do
+  local f,sp=tonum(d[3])or 0,tonum(d[2])or 0
+  local cat=d[4]or""
+  if(band(f,4)>0 or cat=="w")_wall_map[sp]=d[1]
+  if(cat=="u" or band(f,8)>0)_mach_map[sp]=d[1]
+ end
+ for r in all(split(crop_defs_raw,"|")) do
+  local d=split(r,",")
+  local nm=d[1]
+  if(nm and nm!="")crop_defs[nm]={grow=crop_grow_ticks,food=false,fruit=d[2]or""}
+ end
  _catalog_ready=true
 end
 function catalog_ensure()if(not _catalog_ready)catalog_rebuild()end
-function catalog_export()return{names_raw=catalog_names_raw,defs_raw=catalog_defs_raw}end
-function catalog_import(names_raw,defs_raw)
+function catalog_export()return{names_raw=catalog_names_raw,defs_raw=_catalog_defs_base,item_rows_raw=catalog_item_rows_raw,craft_rows_raw=catalog_craft_rows_raw,util_rows_raw=catalog_util_rows_raw,crop_defs_raw=crop_defs_raw,crop_grow_ticks=crop_grow_ticks}end
+function catalog_import(names_raw,defs_raw,item_rows_raw,craft_rows_raw,util_rows_raw,crop_defs_raw_in,crop_grow_ticks_in)
  if(names_raw)catalog_names_raw=names_raw
- if(defs_raw)catalog_defs_raw=defs_raw
+ if(defs_raw)_catalog_defs_base=defs_raw
+ if(item_rows_raw)catalog_item_rows_raw=item_rows_raw
+ if(craft_rows_raw)catalog_craft_rows_raw=craft_rows_raw
+ if(util_rows_raw)catalog_util_rows_raw=util_rows_raw
+ if(crop_defs_raw_in)crop_defs_raw=crop_defs_raw_in
+ if(crop_grow_ticks_in)crop_grow_ticks=crop_grow_ticks_in
  catalog_rebuild()
 end
 `;
  return out;
 }
 
+function parseCatalogDefsTable(text){
+ const tableMatch=text.match(/catalog_defs\s*=\s*\{([\s\S]*?)\}\s*\n\s*(?:crop_defs|crop_defs_raw|crop_stage_names)/);
+ if(!tableMatch) return null;
+ const body=tableMatch[1];
+ const rows=[];
+ const rowRe=/\{([^{}]*)\}/g;
+ let m;
+ while((m=rowRe.exec(body))){
+  const row=m[1];
+  const tokens=[];
+  let cur='',inQ=false,esc=false;
+  for(let i=0;i<row.length;i++){
+   const ch=row[i];
+   if(inQ){
+    if(esc){cur+=ch;esc=false;continue;}
+    if(ch==='\\'){esc=true;continue;}
+    if(ch==='"'){inQ=false;continue;}
+    cur+=ch;
+   }else{
+    if(ch==='"'){inQ=true;continue;}
+    if(ch===','){tokens.push(cur.trim());cur='';continue;}
+    cur+=ch;
+   }
+  }
+  if(cur.length||row.endsWith(',')) tokens.push(cur.trim());
+  if(tokens.length) rows.push(tokens.join(','));
+ }
+ if(!rows.length) return null;
+ return rows.join('|');
+}
+
 function parseCatalogLua(text){
- // Extract catalog_names_raw
  const nm=text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
  if(nm) names=nm[1].split(',');
- // Extract catalog_defs_raw (may span multiple .. lines)
+
  let dr='';
- const lines=text.split('\n');
- let inDefs=false;
- for(const line of lines){
-  if(line.match(/catalog_defs_raw\s*=/)){
-   inDefs=true;
-   const m=line.match(/"([^"]+)"/);
-   if(m) dr+=m[1];
-  }else if(inDefs && line.trim().startsWith('..')){
-   const m=line.match(/"([^"]+)"/);
-   if(m) dr+=m[1];
-  }else if(inDefs){
-   inDefs=false;
-  }
+ const rawMatch=text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
+ const baseRawMatch=text.match(/_catalog_defs_base\s*=\s*"([^"]+)"/);
+ if(rawMatch){
+  dr=rawMatch[1];
+ }else if(baseRawMatch){
+  dr=baseRawMatch[1];
+ }else{
+  const tbl=parseCatalogDefsTable(text);
+  if(tbl) dr=tbl;
  }
- if(dr) items=parseDefsRaw(dr);
- // Extract crop_defs
- const cropMatch=text.match(/crop_defs\s*=\s*\{(.+?)\}\s*$/m);
- if(cropMatch){
-  crops=[];
-  const re=/(\w+)\s*=\s*\{\s*grow\s*=\s*(\d+)\s*,\s*food\s*=\s*(true|false)\s*,\s*fruit\s*=\s*"(\w+)"\s*\}/g;
-  let m;
-  while(m=re.exec(cropMatch[1])){
-   crops.push({name:m[1],grow:+m[2],food:m[3]==='true',fruit:m[4]});
+ if(dr){
+  // migrate legacy P/C types in raw string before parsing
+  dr=dr.split('|').map(row=>{
+   const d=row.split(',');
+   if(d[2]==='P') return [d[0],d[1],d[3]||'m'].join(',');
+   if(d[2]==='C') return [d[0],d[1],d[3]||'m',...d.slice(4)].join(',');
+   return row;
+  }).join('|');
+  items=parseDefsRaw(dr);
+ }
+
+ const editorMetaMatch=text.match(/catalog_editor_meta_raw\s*=\s*"([^"]*)"/);
+ if(editorMetaMatch) parseEditorMetaRaw(editorMetaMatch[1]);
+
+ const growMatch=text.match(/crop_grow_ticks\s*=\s*(\d+)/);
+ if(growMatch) cropGrowTicks = +growMatch[1] || 200;
+
+ // clear crop markers before applying parsed crop defs
+ items.forEach(it=>{ if(itemType(it)===''){ it.cropFruit=''; if(it.category==='c') it.category='m'; }});
+
+ // preferred: crop_defs_raw="crop_name,fruit|..."
+ const cropRawMatch=text.match(/crop_defs_raw\s*=\s*"([^"]*)"/);
+ if(cropRawMatch){
+  const rows=(cropRawMatch[1]||'').split('|').filter(Boolean);
+  rows.forEach(r=>{
+   const d=r.split(',');
+   const nm=(d[0]||'').trim();
+   const fruit=(d[1]||'').trim();
+   if(!nm)return;
+   const it=items.find(x=>itemType(x)==='' && x.name===nm);
+   if(it){ it.category='c'; it.cropFruit=fruit; }
+  });
+ } else {
+  // fallback: legacy crop_defs table
+  const cropMatch=text.match(/crop_defs\s*=\s*\{([\s\S]*?)\}\s*\n\s*crop_stage_names/m);
+  if(cropMatch){
+   const re=/(\w+)\s*=\s*\{[\s\S]*?fruit\s*=\s*"([^"]*)"[\s\S]*?\}/g;
+   let m;
+   while((m=re.exec(cropMatch[1]))){
+    const nm = m[1];
+    const fruit = m[2] || '';
+    const it = items.find(x => itemType(x)==='' && x.name===nm);
+    if (it) {
+     it.category = 'c';
+     it.cropFruit = fruit;
+    }
+   }
   }
  }
 }
@@ -1033,6 +1415,31 @@ async function copyToClipboard(){
  }
 }
 
+async function loadCatalogFromClipboard(){
+ if(!navigator.clipboard || !navigator.clipboard.readText){
+  toast('Clipboard read is not supported in this browser','err');
+  return;
+ }
+ try{
+  const text=await navigator.clipboard.readText();
+  if(!text || !text.trim()){
+   toast('Clipboard is empty','err');
+   return;
+  }
+  if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text))){
+   toast('Clipboard does not look like catalog.lua','err');
+   return;
+  }
+  parseCatalogLua(text);
+  _fileHandle=null;
+  _loadedFileName='clipboard:catalog.lua';
+  renderAll();
+  toast('Loaded catalog.lua from clipboard','ok');
+ }catch(e){
+  toast('Paste failed: '+e.message,'err');
+ }
+}
+
 // ── Tabs ──
 document.querySelectorAll('.tab').forEach(tab=>{
  tab.onclick=()=>{
@@ -1050,14 +1457,36 @@ function toast(msg,type){
  setTimeout(()=>el.classList.remove('show'),2000);
 }
 
-function renderAll(){renderItems();renderCrops();renderWalls();renderNames();renderPalette();}
+function renderAll(){renderItems();renderWalls();renderNames();renderPalette();}
+
+let _autoCheckTimer=0;
+function scheduleAutoChecks(){
+ if(_autoCheckTimer) clearTimeout(_autoCheckTimer);
+ _autoCheckTimer=setTimeout(()=>{
+  _autoCheckTimer=0;
+  renderWarnings();
+  validateNames();
+ },0);
+}
+
+function initAutoChecks(){
+ const affectsChecks=(target)=>{
+  if(!target || !target.closest) return false;
+  return !!target.closest('#items-body');
+ };
+ document.addEventListener('change',(e)=>{
+  if(affectsChecks(e.target)) scheduleAutoChecks();
+ });
+}
 
 // ── Init ──
 initDefaults();
 renderAll();
 initPickerEvents();
+initSheetDropZone();
+initAutoChecks();
 initRecentBar();
-if(!navigator.clipboard) document.getElementById('browser-warn').style.display='block';
+if(!navigator.clipboard || !navigator.clipboard.readText) document.getElementById('browser-warn').style.display='block';
 </script>
 </body>
 </html>

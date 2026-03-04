@@ -30,17 +30,7 @@ end
 function draw_self(s)
  local sprx,z=s.x,s.z or 0
  if s.shake and s.shake>0 then s.shake-=1 sprx+=sin(t/7)end
- if s.flash and s.flash>0 then s.flash-=1 pal(red_pal)end
  draw_anim(sprx,s.y-4+z,s.name,s.state or"only",s.animt,s.faceleft)
-end
-
-anim_info={}
-for d in all(split2d(
-"pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|fish,wander,.05,80,81,82,83,84|fish,chase,.05,80,81,82,83,84|fish,eat,.05,80,81,82,83,84|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108"))do
-if(not anim_info[d[1]])anim_info[d[1]]={dt=d[3]}
-local f={} for i=4,#d do add(f,d[i])end
-anim_info[d[1]][d[2]]=f
-anim_info[d[1]].dt=d[3]
 end
 
 function draw_anim(x,y,char,state,t,xflip)

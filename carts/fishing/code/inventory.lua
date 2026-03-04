@@ -32,7 +32,7 @@ end
 
 function init_inv()
  inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},hb={},hc=1,mobj=nil,mslots={},mrunning=false,mtimer=0}
- inv_add("kelp",9) inv_add("stone",9) inv_add("plastic",5) inv_add"scissors" inv_add"net" inv_add"hammer" inv_add"grinder" inv_add"kiln"
+ inv_add("kelp",9) inv_add("stone",9) inv_add("kiln") inv_add"net" inv_add"hammer"
 end
 
 function _act_col(h)
@@ -43,11 +43,8 @@ function _act_col(h)
 end
 
 function _act_sci(h)
- local cd=crop_defs[h.name]
- if(not cd)return
- local fruit=cd.fruit
+ if(not crop_defs[h.name])return
  h.use(h)
- if(fruit)spawn_ingr(h.x,h.y,fruit)
  create_smoke(h.x,h.y,2)
 end
 
@@ -55,60 +52,46 @@ function _act_brk(h)
  create_smoke(h.x,h.y,3)
 end
 
-function _flt_blk(tgt)
- return function(i)local d=itms[i.name]return d and d.block and d.tgt==tgt end
+function _flt_blk()
+ return function(i)local d=itms[i.name]return d and d.block end
 end
 
 function _flt_net(i)
  local d=itms[i.name]
- return d and d.pickup and not crop_defs[i.name]
+ return d and not d.tool and not d.util and not crop_defs[i.name]
 end
-local _flt_util=function(i)local d=itms[i.name]return d and d.util end
--- T=tool:      name,spr,T,filt,act,[ing,n,...]
--- B=block:     name,spr,B,tgt,s/-,c/d/l,arg1,[arg2]
--- P=pickup:    name,spr,P,cat
--- C=craftable: name,spr,C,cat,ing,n
--- U=utility:   name,spr,U,nc,craft1,n1,...,inp1,out1,n1,[inp2,out2,n2,...]
 itms={}
+_util_recipes=nil
 local _a={_act_col,_act_sci,_act_brk}
-local _f={function(i)return crop_defs[i.name]and i.can_pick end,_flt_blk"rock",_flt_net}
-for d in all(catalog_defs)do
- local k,s,tp=d[1],d[2],d[3]
+local _f={function(i)return crop_defs[i.name]and i.can_pick end,_flt_blk(),_flt_net}
+for d in all(split2d(catalog_item_rows_raw or ""))do
+ local k,s,fl=d[1],tonum(d[2])or 0,tonum(d[3])or 0
  local t={spr=s}
- if tp=="T" then
-  local c={}
-  for i=6,#d-1,2 do add(c,{d[i],d[i+1]})end
-  t.tool,t.filter,t.act,t.craft=true,_f[d[4]],_a[d[5]],c
- elseif tp=="B" then
-  local v,w=d[7],d[8]
-  t.block,t.tgt=true,d[4]
-  if(d[5]=="s")t.stack=true
-  if d[6]=="c" then t.craft={{v,w}}
-  elseif d[6]=="d" then t.drops={{v,w}}
-  elseif d[6]=="l" then t.loot=v end
- elseif tp=="P" then
-  t.stack,t.cat,t.pickup=true,d[4],true
- elseif tp=="C" then
-  local c={}
-  for i=5,#d-1,2 do add(c,{d[i],d[i+1]})end
-  t.stack,t.cat,t.pickup,t.craft=true,d[4],true,c
- elseif tp=="U" then
-  local nc=tonum(d[4])or 0
-  local c={}
-  for i=5,4+nc*2,2 do add(c,{d[i],d[i+1]})end
-  local r={}
-  local rs=5+nc*2
-  for i=rs,#d-2,3 do r[d[i]]={d[i+1],tonum(d[i+2])}end
-  t.util,t.recipes,t.craft=true,r,c
- end
+ if(band(fl,1)>0)t.stack=true
+ if(band(fl,2)>0)t.tool,t.filter,t.act=true,_f[tonum(d[6])],_a[tonum(d[7])]
+ if(band(fl,4)>0)t.block=true
+ if(band(fl,8)>0)t.util,t.recipes,t.cat=true,{},"u"
+ if(d[4]and d[4]!="")t.cat=d[4]
+ if(d[8]and d[8]!="")t.loot=d[8]
+  if k=="hammer" then
+   t.filter=nil
+   t.act=nil
+  end
  itms[k]=t
 end
-_util_recipes,food,trash,crafts={},{},{},{}
-for nm,def in pairs(itms)do
- if(def.util)_util_recipes[nm]=def.recipes
- if def.cat=="f" then add(food,nm)
- elseif def.cat=="t" then add(trash,nm)end
- if(def.craft)add(crafts,{inp=def.craft,out={nm,1}})
+for d in all(split2d(catalog_craft_rows_raw or ""))do
+ local o=itms[d[1]]
+ if o then
+  if not o.craft then o.craft={}end
+  add(o.craft,{d[2],tonum(d[3])or 1})
+ end
+end
+for d in all(split2d(catalog_util_rows_raw or ""))do
+ local o=itms[d[1]]
+ if o then
+  if not o.recipes then o.recipes={}end
+  o.recipes[d[2]]={d[3],tonum(d[4])or 1}
+ end
 end
 
 -- inv_tool now returns the active hotbar slot
@@ -139,23 +122,27 @@ function match_craft()
   local s=inv.cslots[i]
   if s then have[s.name]=(have[s.name]or 0)+1 end
  end
- for r in all(crafts)do
-  local need,nt={},0
-  for q in all(r.inp)do
-   need[q[1]]=(need[q[1]]or 0)+q[2]
-   nt+=q[2]
-  end
-  local ok=true
-  for nm,cnt in pairs(need)do
-   if(have[nm]or 0)<cnt then ok=false break end
-  end
-  if ok then
-   for nm,_ in pairs(have)do
-    if not need[nm] then ok=false break end
+ for nm,def in pairs(itms)do
+  local inp=def and def.craft
+  if inp then
+   local r={inp=inp,out={nm,1}}
+   local need,nt={},0
+   for q in all(r.inp)do
+    need[q[1]]=(need[q[1]]or 0)+q[2]
+    nt+=q[2]
    end
-  end
-  if ok and nt>best_n then
-   best,best_n=r,nt
+   local ok=true
+   for nm,cnt in pairs(need)do
+    if(have[nm]or 0)<cnt then ok=false break end
+   end
+   if ok then
+    for nm,_ in pairs(have)do
+     if not need[nm] then ok=false break end
+    end
+   end
+   if ok and nt>best_n then
+    best,best_n=r,nt
+   end
   end
  end
  return best
@@ -179,7 +166,7 @@ function do_craft_from_slots()
    end
   end
  end
- if inv_add(r.out[1],r.out[2])then sfx(6)else sfx(10)end
+ if inv_add(r.out[1],r.out[2])then sfx(3)else sfx(10)end
 end
 
 function inv_add(name,n)
@@ -220,7 +207,10 @@ function inv_rem(i,n)
  if(s.n<=0)inv.slots[i]=nil
 end
 
-local function _mrcp(n)return(_util_recipes[inv.mobj.name]or{})[n]end
+local function _mrcp(n)
+ local d=inv.mobj and itms[inv.mobj.name]
+ return(d and d.recipes or {})[n]
+end
 
 local function _mach_try_start()
  if not inv.mobj or inv.mrunning or inv.mslots[2] then return end
@@ -253,7 +243,7 @@ function upd_inv()
      inv.mslots[2]=_mk_slot(r[1],itms[r[1]],r[2])
      ms.n-=1
      if(ms.n<=0)inv.mslots[1]=nil
-     sfx(6)
+     sfx(3)
     end
    end
   end
@@ -337,7 +327,7 @@ function upd_inv_menu()
    if inv.mslots[2]then
     if inv_add(inv.mslots[2].name,inv.mslots[2].n)then
      inv.mslots[2]=nil
-     sfx(6)
+     sfx(3)
      -- auto-restart now that output is cleared
      _mach_try_start()
     else sfx(10)end
@@ -361,15 +351,15 @@ function upd_inv_menu()
       if sb then sb.n+=1 set_uslot(ic,sb)
       else set_uslot(ic,_mk_slot(sa.name,sa,1))end
       sa.n-=1 set_uslot(a,sa.n>0 and sa or nil)
-      sfx(6) ks=sa.n>0
+      sfx(3) ks=sa.n>0
      else sfx(10)end
     elseif sa and sb and sa.name==sb.name and sa.stack then
       local tot=sa.n+sb.n sb.n=min(tot,mx)set_uslot(ic,sb)
       local ov=tot-sb.n
       if ov>0 then sa.n=ov set_uslot(a,sa)else set_uslot(a,nil)end
-      sfx(6)
+      sfx(3)
     else
-     set_uslot(a,sb)set_uslot(ic,sa)sfx(6)
+     set_uslot(a,sb)set_uslot(ic,sa)sfx(3)
     end
     inv.swap_from=(ks and get_uslot(a))and a or 0
    end
@@ -400,7 +390,7 @@ function upd_inv_place()
     if inv_place(s.name,gx+4,gy+4) then
      s.n-=1
      set_uslot(inv.pslot,s.n>0 and s or nil)
-     sfx(6)
+     sfx(3)
     else sfx(10)end
    else sfx(10)end
   end
@@ -418,18 +408,23 @@ end
 
 upd_inv_tool=function()
  if(not btnp'4'or btn'5')return
- local u=find_tool_target(_flt_util)
- if u then open_mach(u) return end
+ local tx,ty=_faced_txty()
+ local mname=_mach_map[mget(tx,ty)]
+ if mname then open_mach(tx,ty,mname) return end
  local t=inv_tool()
  if(not t)return
  local def=itms[t.name]
+ if t.name=="hammer" then
+  if break_wall_at_facing() then
+   sfx(7)
+  end
+  return
+ end
  if def and def.filter then
   local hit=find_tool_target(def.filter)
   if hit then
    def.act(hit)
    create_smoke(hit.x,hit.y,2)
-   sfx(7)
-  elseif t.name=="hammer" and break_wall_at_facing() then
    sfx(7)
   end
  elseif def and not def.tool then
@@ -445,10 +440,11 @@ end
 
 function break_wall_at_facing()
  local tx,ty=_faced_txty()
- local nm=_wall_map[mget(tx,ty)]or _brk_map[mget(tx,ty)]
+ local sp= mget(tx,ty)
+ local nm= _wall_map[sp] or _mach_map[sp]
  if(not nm)return false
- mset(tx,ty,0)
- spawn_ingr(tx*8+4,ty*8+4,nm)
+ mset(tx,ty,17)
+ spawn_o(tx*8+4,ty*8+4,nm)
  create_smoke(tx*8+4,ty*8+4,3)
  return true
 end
@@ -467,8 +463,8 @@ function find_tool_target(filter)
  return best
 end
 
-function open_mach(h)
- inv.mobj=h
+function open_mach(tx,ty,mname)
+ inv.mobj={name=mname,tx=tx,ty=ty}
  inv.mslots={nil,nil}
  inv.mrunning=false
  inv.mtimer=0
@@ -491,16 +487,16 @@ function collect_item(hit)
  if inv_add(nm)then
   del(pl.ingr,hit)
   delete_registered(hit)
-  sfx(6)
+  sfx(3)
   return true
  end
- if(cd and cd.fruit and hit.can_pick)spawn_ingr(hit.x,hit.y,cd.fruit)
+ if(cd and cd.fruit and hit.can_pick)spawn_o(hit.x,hit.y,cd.fruit)
  return false
 end
 
 function inv_place(name,x,y)
  local def=itms[name]
- if def and def.cat=="w" then
+ if def and (def.cat=="w" or def.util) then
   local tx,ty=flr(x/8),flr(y/8)
   if fget(mget(tx,ty),0) then return false end
   mset(tx,ty,def.spr)
@@ -509,15 +505,17 @@ function inv_place(name,x,y)
   create_crop(x,y,name)
   return true
  else
-  local o=spawn_ingr(x,y,name)
+  local o=spawn_o(x,y,name)
   if(o)o.can_pick=not(def and def.block)
   return o!=nil
  end
 end
 
 function draw_held_tool()
- local u=find_tool_target(_flt_util)
- if(u)rect(u.x-4,u.y-4,u.x+3,u.y+3,blink_col())
+ local tx,ty=_faced_txty()
+ if _mach_map[mget(tx,ty)] then
+  rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
+ end
  local ht=inv_tool()
  if(not ht)return
  local def=itms[ht.name]
@@ -527,8 +525,8 @@ function draw_held_tool()
   if(hit)rect(hit.x-4,hit.y-4,hit.x+3,hit.y+3,blink_col())
  end
  if ht.name=="hammer" then
-  local tx,ty=_faced_txty()
-  if _wall_map[mget(tx,ty)] or _brk_map[mget(tx,ty)] then
+  local sp=mget(tx,ty)
+  if _wall_map[sp] or _mach_map[sp] then
    rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
   end
  end
