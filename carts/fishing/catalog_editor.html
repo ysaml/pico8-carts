@@ -448,7 +448,7 @@ async function loadSpritesheetFromFile(file){
 async function loadCatalogFromFile(file){
  const text=await file.text();
  if(!text || !text.trim()) throw new Error('Catalog file is empty');
- if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text))){
+ if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text) && !/catalog_item_rows_raw\s*=/.test(text))){
   throw new Error('Dropped file does not look like catalog.lua');
  }
  parseCatalogLua(text);
@@ -686,6 +686,71 @@ function parseDefsRaw(raw){
    for(let i=3;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
   }
   it.irreversible=true;
+  out.push(it);
+ }
+ return out;
+}
+
+function parseItemRowsAndCraft(itemRowsRaw,craftRowsRaw,utilRowsRaw){
+ // Reconstruct editor items from the new flat format
+ const out=[];
+ const craftMap={};
+ if(craftRowsRaw){
+  for(const row of craftRowsRaw.split('|')){
+   const d=row.split(',');
+   const nm=(d[0]||'').trim();
+   if(!nm)continue;
+   if(!craftMap[nm])craftMap[nm]=[];
+   craftMap[nm].push({name:(d[1]||'').trim(),count:+(d[2])||1});
+  }
+ }
+ const utilMap={};
+ if(utilRowsRaw){
+  for(const row of utilRowsRaw.split('|')){
+   const d=row.split(',');
+   const nm=(d[0]||'').trim();
+   if(!nm)continue;
+   if(!utilMap[nm])utilMap[nm]=[];
+   utilMap[nm].push({inp:(d[1]||'').trim(),out:(d[2]||'').trim(),count:+(d[3])||1});
+  }
+ }
+ for(const entry of itemRowsRaw.split('|')){
+  const d=entry.split(',');
+  const nm=(d[0]||'').trim();
+  const spr=+(d[1])||0;
+  const fl=+(d[2])||0;
+  const cat=(d[3]||'').trim();
+  const filt=(d[5]||'').trim();
+  const act=(d[6]||'').trim();
+  const loot=(d[7]||'').trim();
+  const it={name:nm,spr:spr,craft:craftMap[nm]||[],irreversible:true};
+  if(fl&2){
+   // Tool
+   it.type='T';
+   it.filter=+filt||0;
+   it.action=+act||0;
+  }else if(fl&8){
+   // Utility
+   it.type='U';
+   it.recipes=utilMap[nm]||[];
+  }else if(fl&4){
+   // Block
+   it.type='B';
+   it.stackable=!!(fl&1);
+   if(loot){it.behavior='l';it.arg1=loot;it.arg2='';}
+   else{
+    // infer behavior from craft
+    const cr=it.craft;
+    if(cr.length>0){it.behavior='c';it.arg1=cr[0].name;it.arg2=String(cr[0].count);}
+    else{it.behavior='';it.arg1='';it.arg2='';}
+   }
+  }else{
+   // Generic item
+   it.type='';
+   it.category=cat||'m';
+   it.cropFruit='';
+   it.stackable=!!(fl&1);
+  }
   out.push(it);
  }
  return out;
@@ -1223,7 +1288,7 @@ function buildCatalogLua(){
  const utilRowsStr=buildUtilRowsRaw();
  const editorMetaRaw=buildEditorMetaRaw();
  const cropDefsRaw=buildCropDefsRaw();
- let out=`catalog_names_raw="${namesStr}"\n_catalog_defs_base="${defsStr}"\ncatalog_item_rows_raw="${itemRowsStr}"\ncatalog_craft_rows_raw="${craftRowsStr}"\ncatalog_util_rows_raw="${utilRowsStr}"\ncatalog_editor_meta_raw="${editorMetaRaw}"\ncrop_defs_raw="${cropDefsRaw}"\ncrop_grow_ticks=${cropGrowTicks}`;
+ let out=`catalog_names_raw="${namesStr}"\ncatalog_item_rows_raw="${itemRowsStr}"\ncatalog_craft_rows_raw="${craftRowsStr}"\ncatalog_util_rows_raw="${utilRowsStr}"\ncrop_defs_raw="${cropDefsRaw}"\ncrop_grow_ticks=${cropGrowTicks}`;
  out+='\n';
  out+=`crop_stage_names=split"small,medium,large"
 catalog_names,catalog_ids,catalog_item_rows,_wall_map,_mach_map,_loot_map={},{},{},{},{},{}
@@ -1305,6 +1370,9 @@ function parseCatalogLua(text){
  let dr='';
  const rawMatch=text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
  const baseRawMatch=text.match(/_catalog_defs_base\s*=\s*"([^"]+)"/);
+ const itemRowsMatch=text.match(/catalog_item_rows_raw\s*=\s*"([^"]+)"/);
+ const craftRowsMatch=text.match(/catalog_craft_rows_raw\s*=\s*"([^"]*)"/);
+ const utilRowsMatch=text.match(/catalog_util_rows_raw\s*=\s*"([^"]*)"/);
  if(rawMatch){
   dr=rawMatch[1];
  }else if(baseRawMatch){
@@ -1322,6 +1390,9 @@ function parseCatalogLua(text){
    return row;
   }).join('|');
   items=parseDefsRaw(dr);
+ }else if(itemRowsMatch){
+  // new format: reconstruct from item_rows + craft_rows + util_rows
+  items=parseItemRowsAndCraft(itemRowsMatch[1],craftRowsMatch?craftRowsMatch[1]:'',utilRowsMatch?utilRowsMatch[1]:'');
  }
 
  const editorMetaMatch=text.match(/catalog_editor_meta_raw\s*=\s*"([^"]*)"/);
@@ -1427,7 +1498,7 @@ async function loadCatalogFromClipboard(){
    toast('Clipboard is empty','err');
    return;
   }
-  if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text))){
+  if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text) && !/catalog_item_rows_raw\s*=/.test(text))){
    toast('Clipboard does not look like catalog.lua','err');
    return;
   }

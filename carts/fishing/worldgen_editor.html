@@ -100,14 +100,83 @@ canvas{image-rendering:pixelated;}
 </div>
 
 <div class="tabs">
- <div class="tab active" onclick="switchTab(0)">🎲 Scatter</div>
- <div class="tab" onclick="switchTab(1)">🏠 Room Editor</div>
- <div class="tab" onclick="switchTab(2)">🗺️ World Map</div>
- <div class="tab" onclick="switchTab(3)">📦 Export</div>
+ <div class="tab active" onclick="switchTab(0)">� Terrain</div>
+ <div class="tab" onclick="switchTab(1)">🎲 Scatter</div>
+ <div class="tab" onclick="switchTab(2)">🏠 Room Editor</div>
+ <div class="tab" onclick="switchTab(3)">🗺️ World Map</div>
+ <div class="tab" onclick="switchTab(4)">📦 Export</div>
+</div>
+
+<!-- ═══════ TERRAIN TAB ═══════ -->
+<div class="panel active" id="p-terrain">
+ <h2>Terrain Generation Parameters</h2>
+ <p class="help">Configure the procedural terrain generator. These values set CHUNK_PX, WORLD_CHUNKS_X/Y, land%, and smoothing passes in menu.p8 and generation_runtime.lua. Changes are live-previewed below.</p>
+
+ <div class="row-flex" style="margin-top:12px;">
+  <div style="min-width:260px;">
+   <h3>World Size</h3>
+   <div class="param-grid">
+    <label>Chunk Size (px):</label>
+    <input type="number" id="gen-chunk-px" min="64" max="256" step="8" value="128">
+    <label>Chunks X:</label>
+    <div><input type="range" id="gen-chunks-x" min="1" max="16" step="1" value="9" oninput="updateGenParam('x')"> <span class="val" id="gen-cx-val">9</span></div>
+    <label>Chunks Y:</label>
+    <div><input type="range" id="gen-chunks-y" min="1" max="16" step="1" value="9" oninput="updateGenParam('y')"> <span class="val" id="gen-cy-val">9</span></div>
+    <label>World Tiles:</label>
+    <span class="val" id="gen-tiles-info" style="color:var(--yellow)">144×144 = 20736</span>
+    <label>World Pixels:</label>
+    <span class="val" id="gen-px-info" style="color:var(--blue)">1152×1152</span>
+   </div>
+   <h3 style="margin-top:14px;">Terrain Shape</h3>
+   <div class="param-grid">
+    <label>Land %:</label>
+    <div><input type="range" id="gen-land-pct" min="5" max="95" step="1" value="55" oninput="updateGenParam('land')"> <span class="val" id="gen-land-val">55</span></div>
+    <label>Smooth Passes:</label>
+    <div><input type="range" id="gen-smooth" min="0" max="12" step="1" value="5" oninput="updateGenParam('smooth')"> <span class="val" id="gen-smooth-val">5</span></div>
+    <label>Seed:</label>
+    <div style="display:flex;gap:4px;align-items:center;"><input type="number" id="gen-seed" min="0" max="32767" value="0" style="width:90px;"> <button class="btn" onclick="randomizeSeed()" style="padding:3px 8px;font-size:11px;">🎲</button></div>
+   </div>
+   <div class="btn-row" style="margin-top:12px;">
+    <button class="btn btn-add" onclick="generateTerrainPreview()" id="btn-gen">⚡ Generate Preview</button>
+    <button class="btn" onclick="randomizeSeed();generateTerrainPreview()">🎲 Random + Generate</button>
+   </div>
+   <div id="gen-status" style="font-size:11px;color:var(--green);margin-top:6px;"></div>
+   <div style="margin-top:8px;">
+    <div style="display:flex;align-items:center;gap:6px;">
+     <span style="font-size:11px;color:#7e7e8e;">Progress:</span>
+     <div style="flex:1;height:8px;background:var(--dark);border:1px solid var(--border);border-radius:4px;overflow:hidden;">
+      <div id="gen-progress-bar" style="height:100%;width:0%;background:var(--green);transition:width 0.15s;"></div>
+     </div>
+     <span id="gen-progress-pct" style="font-size:11px;color:var(--green);min-width:36px;">0%</span>
+    </div>
+   </div>
+  </div>
+  <div style="flex:2;">
+   <h3>Terrain Preview <span id="gen-preview-size" style="color:#7e7e8e;font-size:11px;"></span></h3>
+   <div style="position:relative;display:inline-block;">
+    <canvas id="terrain-canvas" width="576" height="576" style="border:1px solid var(--accent);border-radius:4px;width:576px;height:576px;image-rendering:pixelated;cursor:crosshair;"></canvas>
+    <div id="terrain-hover" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,0.7);color:var(--fg);font-size:11px;padding:3px 8px;border-radius:4px;pointer-events:none;display:none;"></div>
+   </div>
+   <div style="margin-top:6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <div class="wm-legend">
+     <span style="background:#1d2b53"></span> Deep &nbsp;
+     <span style="background:#1d2b53"></span> Water &nbsp;
+     <span style="background:#7e2553"></span> Shallows &nbsp;
+     <span style="background:#008751"></span> Shore &nbsp;
+     <span style="background:#ab5236"></span> Sand &nbsp;
+     <span style="background:#5f574f"></span> Rock &nbsp;
+     <span style="background:#c2c3c7"></span> High &nbsp;
+     <span style="background:#fff1e8"></span> Peak &nbsp;
+    </div>
+   </div>
+   <h3 style="margin-top:10px;">Elevation Cross-Section <span style="color:#7e7e8e;font-size:11px;">(horizontal midline)</span></h3>
+   <canvas id="cross-section-canvas" width="576" height="80" style="border:1px solid var(--border);border-radius:4px;width:576px;"></canvas>
+  </div>
+ </div>
 </div>
 
 <!-- ═══════ SCATTER TAB ═══════ -->
-<div class="panel active" id="p-scatter">
+<div class="panel" id="p-scatter">
  <h2>Pickup Scatter Configuration</h2>
  <p class="help">Configure which items spawn when a new world is generated. Weights determine relative probability.</p>
 
@@ -338,6 +407,19 @@ let rmSpawnMin = 1;
 let rmSpawnMax = 2;
 let rmChunkOverlap = 1;
 
+// Generation runtime params
+let genChunkPx = 128;
+let genChunksX = 9;
+let genChunksY = 9;
+let genLandPct = 55;
+let genSmooth = 5;
+let genSeed = 0;
+let genTerrain = null; // 2D array [y][x] of elevation 0-15
+let genTerrainW = 0;
+let genTerrainH = 0;
+let genPad = 4;
+let genGenerating = false;
+
 let rooms = []; // {name, w, h, tiles:[], items:[{dx,dy,name}], scatter:0}
 let placements = []; // legacy imported fixed placements (not used by simulation preview)
 let wmSimRooms = []; // simulated room spawns for preview
@@ -559,6 +641,21 @@ function _parseCatalogText(text) {
   defsRowsRaw = rows.join('|');
   }
  }
+ if (!defsRowsRaw) {
+  // fallback: parse catalog_item_rows_raw (name,spr,flags,cat,target,filter,action,loot)
+  const irm = text.match(/catalog_item_rows_raw\s*=\s*"([^"]+)"/);
+  if (irm) {
+   for (const row of irm[1].split('|')) {
+    const p = row.split(',');
+    const name = (p[0] || '').trim();
+    const spr = parseInt(p[1], 10);
+    const flags = parseInt(p[2], 10) || 0;
+    if (name && Number.isFinite(spr) && spr >= 0 && spr <= 255) catalogSpriteMap[name] = spr;
+    // flags: 2=tool, 4=block, 8=utility — items without these are pickups
+    if (name && !(flags & (2|4|8))) pickupItems.push(name);
+   }
+  }
+ }
  if (defsRowsRaw) {
   for (const d of defsRowsRaw.split('|')) {
    const parts = d.split(',');
@@ -648,9 +745,312 @@ function showStatus(msg, type) {
 function switchTab(idx) {
  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===idx));
  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', i===idx));
- if (idx === 1) { renderRoomCanvas(); renderTilePalette(); }
- if (idx === 2) renderWorldMap();
- if (idx === 3) doExport();
+ if (idx === 0) renderTerrainCanvas();
+ if (idx === 2) { renderRoomCanvas(); renderTilePalette(); }
+ if (idx === 3) renderWorldMap();
+ if (idx === 4) doExport();
+}
+
+// ═══════════════════════════════════════
+// TERRAIN GENERATION (JS port of _tg_make)
+// ═══════════════════════════════════════
+
+// PICO-8 terrain height→color map (indices 0-15)
+const TERRAIN_COLORS = [
+ [29,43,83],[29,43,83],[126,37,83],[0,135,81],
+ [171,82,54],[95,87,79],[194,195,199],[255,241,232],
+ [255,0,77],[255,163,0],[255,236,39],[0,228,54],
+ [41,173,255],[131,118,156],[255,119,168],[255,204,170]
+];
+
+// Simple seeded PRNG matching PICO-8 srand/rnd behavior (approximation)
+class P8Rand {
+ constructor(seed) { this.s = seed & 0xffff; this.next(); this.next(); }
+ next() { this.s = (this.s * 0x8405 + 1) & 0xffff; return this.s / 0x10000; }
+ rnd(mx) { return this.next() * (mx || 1); }
+}
+
+function readGenParams() {
+ genChunkPx = parseInt(document.getElementById('gen-chunk-px').value) || 128;
+ genChunksX = parseInt(document.getElementById('gen-chunks-x').value) || 9;
+ genChunksY = parseInt(document.getElementById('gen-chunks-y').value) || 9;
+ genLandPct = parseInt(document.getElementById('gen-land-pct').value) || 55;
+ genSmooth = parseInt(document.getElementById('gen-smooth').value) || 5;
+ genSeed = parseInt(document.getElementById('gen-seed').value) || 0;
+}
+
+function updateGenParam(which) {
+ readGenParams();
+ document.getElementById('gen-cx-val').textContent = genChunksX;
+ document.getElementById('gen-cy-val').textContent = genChunksY;
+ document.getElementById('gen-land-val').textContent = genLandPct;
+ document.getElementById('gen-smooth-val').textContent = genSmooth;
+ const tw = genChunksX * 16, th = genChunksY * 16;
+ document.getElementById('gen-tiles-info').textContent = tw + '×' + th + ' = ' + (tw * th);
+ document.getElementById('gen-px-info').textContent = (genChunksX * genChunkPx) + '×' + (genChunksY * genChunkPx);
+}
+
+function randomizeSeed() {
+ genSeed = Math.floor(Math.random() * 32767);
+ document.getElementById('gen-seed').value = genSeed;
+}
+
+async function generateTerrainPreview() {
+ if (genGenerating) return;
+ genGenerating = true;
+ readGenParams();
+ const tw = genChunksX * 16;
+ const th = genChunksY * 16;
+ const pad = genPad;
+ const fw = tw + pad * 2;
+ const fh = th + pad * 2;
+ genTerrainW = fw;
+ genTerrainH = fh;
+ const landPct = genLandPct / 100;
+ const smoothN = genSmooth;
+
+ const prng = new P8Rand(genSeed);
+ const statusEl = document.getElementById('gen-status');
+ const progBar = document.getElementById('gen-progress-bar');
+ const progPct = document.getElementById('gen-progress-pct');
+ const totalSteps = fh + smoothN;
+ let step = 0;
+
+ // Phase 1: random noise
+ genTerrain = new Array(fh);
+ statusEl.textContent = '⏳ Generating noise...';
+
+ for (let y = 0; y < fh; y++) {
+  genTerrain[y] = new Uint8Array(fw);
+  for (let x = 0; x < fw; x++) {
+   if (prng.rnd(1) < landPct) genTerrain[y][x] = 15;
+   else genTerrain[y][x] = Math.floor(Math.pow(prng.rnd(1), 3) * 16);
+  }
+  step++;
+  if (y % 8 === 0) {
+   const pct = Math.floor(step / totalSteps * 100);
+   progBar.style.width = pct + '%';
+   progPct.textContent = pct + '%';
+   renderTerrainCanvas();
+   await new Promise(r => setTimeout(r, 0));
+  }
+ }
+ renderTerrainCanvas();
+ await new Promise(r => setTimeout(r, 0));
+
+ // Phase 2: smoothing
+ for (let pass = 0; pass < smoothN; pass++) {
+  statusEl.textContent = '⏳ Smoothing pass ' + (pass + 1) + '/' + smoothN + '...';
+  for (let y = 1; y < fh - 2; y++) {
+   for (let x = 1; x < fw - 2; x++) {
+    genTerrain[y][x] = Math.floor(
+     (genTerrain[y-1][x-1] + genTerrain[y-1][x] + genTerrain[y-1][x+1] +
+      genTerrain[y][x-1] + genTerrain[y][x+1] +
+      genTerrain[y+1][x-1] + genTerrain[y+1][x] + genTerrain[y+1][x+1]) / 8
+    );
+   }
+  }
+  step++;
+  const pct = Math.floor(step / totalSteps * 100);
+  progBar.style.width = pct + '%';
+  progPct.textContent = pct + '%';
+  renderTerrainCanvas();
+  await new Promise(r => setTimeout(r, 16));
+ }
+
+ progBar.style.width = '100%';
+ progPct.textContent = '100%';
+ statusEl.textContent = '✅ Generated ' + fw + '×' + fh + ' terrain (seed: ' + genSeed + ')';
+ genGenerating = false;
+ renderTerrainCanvas();
+ renderCrossSection();
+}
+
+function renderTerrainCanvas() {
+ const c = document.getElementById('terrain-canvas');
+ const ctx = c.getContext('2d');
+ const tw = genTerrainW || 1;
+ const th = genTerrainH || 1;
+
+ // Size canvas to fit nicely
+ const maxPx = 576;
+ const scale = Math.max(1, Math.floor(maxPx / Math.max(tw, th)));
+ const cw = tw * scale;
+ const ch = th * scale;
+ c.width = cw;
+ c.height = ch;
+ c.style.width = Math.min(maxPx, cw) + 'px';
+ c.style.height = Math.min(maxPx, ch) + 'px';
+
+ if (!genTerrain) {
+  ctx.fillStyle = '#1d2b53';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.fillStyle = '#7e7e8e';
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Click ⚡ Generate Preview', cw / 2, ch / 2 - 10);
+  ctx.fillText('to see terrain here', cw / 2, ch / 2 + 10);
+  ctx.textAlign = 'left';
+  document.getElementById('gen-preview-size').textContent = '';
+  return;
+ }
+
+ document.getElementById('gen-preview-size').textContent = tw + '×' + th + ' @ ' + scale + 'x';
+
+ const id = ctx.createImageData(cw, ch);
+ const data = id.data;
+ const pad = genPad;
+ const worldTW = genChunksX * 16;
+ const worldTH = genChunksY * 16;
+
+ for (let py = 0; py < ch; py++) {
+  const ty = Math.floor(py / scale);
+  const row = genTerrain[ty];
+  if (!row) continue;
+  for (let px = 0; px < cw; px++) {
+   const tx = Math.floor(px / scale);
+   const v = Math.min(15, Math.max(0, row[tx] || 0));
+   const col = TERRAIN_COLORS[v];
+   const i = (py * cw + px) * 4;
+   data[i] = col[0]; data[i+1] = col[1]; data[i+2] = col[2]; data[i+3] = 255;
+  }
+ }
+ ctx.putImageData(id, 0, 0);
+
+ // Draw chunk grid
+ ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+ ctx.lineWidth = 1;
+ ctx.setLineDash([2, 2]);
+ for (let cx = 0; cx <= genChunksX; cx++) {
+  const lx = (pad + cx * 16) * scale + 0.5;
+  ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, ch); ctx.stroke();
+ }
+ for (let cy = 0; cy <= genChunksY; cy++) {
+  const ly = (pad + cy * 16) * scale + 0.5;
+  ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cw, ly); ctx.stroke();
+ }
+ ctx.setLineDash([]);
+
+ // Draw pad boundary
+ ctx.strokeStyle = 'rgba(255,0,77,0.4)';
+ ctx.lineWidth = 1;
+ ctx.strokeRect(pad * scale, pad * scale, worldTW * scale, worldTH * scale);
+
+ // Chunk labels
+ ctx.fillStyle = 'rgba(255,255,255,0.3)';
+ ctx.font = (Math.max(8, scale - 1)) + 'px monospace';
+ for (let cy = 0; cy < genChunksY; cy++) {
+  for (let cx = 0; cx < genChunksX; cx++) {
+   ctx.fillText(cx + ',' + cy, (pad + cx * 16 + 1) * scale, (pad + cy * 16 + 8) * scale);
+  }
+ }
+}
+
+// Terrain hover tooltip
+(function() {
+ const c = document.getElementById('terrain-canvas');
+ const tip = document.getElementById('terrain-hover');
+ c.addEventListener('mousemove', (e) => {
+  if (!genTerrain) { tip.style.display = 'none'; return; }
+  const rect = c.getBoundingClientRect();
+  const sx = c.width / rect.width, sy = c.height / rect.height;
+  const px = Math.floor((e.clientX - rect.left) * sx);
+  const py = Math.floor((e.clientY - rect.top) * sy);
+  const tw = genTerrainW, th = genTerrainH;
+  const scale = Math.max(1, Math.floor(576 / Math.max(tw, th)));
+  const tx = Math.floor(px / scale), ty = Math.floor(py / scale);
+  if (tx >= 0 && tx < tw && ty >= 0 && ty < th && genTerrain[ty]) {
+   const v = genTerrain[ty][tx];
+   const inWorld = tx >= genPad && tx < tw - genPad && ty >= genPad && ty < th - genPad;
+   const cx = Math.floor((tx - genPad) / 16), cy = Math.floor((ty - genPad) / 16);
+   tip.style.display = '';
+   tip.innerHTML = `tile (${tx},${ty}) elev: <b>${v}</b>` + (inWorld ? ` chunk ${cx},${cy}` : ' <i>pad</i>');
+  } else {
+   tip.style.display = 'none';
+  }
+ });
+ c.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+})();
+
+function renderCrossSection() {
+ const c = document.getElementById('cross-section-canvas');
+ const ctx = c.getContext('2d');
+ const W = 576, H = 80;
+ c.width = W; c.height = H;
+
+ if (!genTerrain || genTerrainH < 2) {
+  ctx.fillStyle = '#0d0d1a';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#7e7e8e';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Generate terrain to see cross-section', W / 2, H / 2);
+  ctx.textAlign = 'left';
+  return;
+ }
+
+ const midY = Math.floor(genTerrainH / 2);
+ const tw = genTerrainW;
+
+ // Gradient background (sky→deep water)
+ const grad = ctx.createLinearGradient(0, 0, 0, H);
+ grad.addColorStop(0, '#1d2b53');
+ grad.addColorStop(0.5, '#7e2553');
+ grad.addColorStop(1, '#29adff');
+ ctx.fillStyle = grad;
+ ctx.fillRect(0, 0, W, H);
+
+ // Elevation profile
+ const row = genTerrain[midY];
+ if (!row) return;
+
+ ctx.beginPath();
+ ctx.moveTo(0, H);
+ for (let px = 0; px < W; px++) {
+  const tx = Math.floor(px * tw / W);
+  const v = Math.min(15, Math.max(0, row[tx] || 0));
+  const ey = H - 4 - Math.floor(v * (H - 8) / 16);
+  ctx.lineTo(px, ey);
+ }
+ ctx.lineTo(W, H);
+ ctx.closePath();
+
+ // Fill with gradient
+ const fillGrad = ctx.createLinearGradient(0, 0, 0, H);
+ fillGrad.addColorStop(0, '#00e436');
+ fillGrad.addColorStop(0.4, '#008751');
+ fillGrad.addColorStop(0.7, '#ab5236');
+ fillGrad.addColorStop(1, '#1d2b53');
+ ctx.fillStyle = fillGrad;
+ ctx.fill();
+
+ // Surface line
+ ctx.beginPath();
+ for (let px = 0; px < W; px++) {
+  const tx = Math.floor(px * tw / W);
+  const v = Math.min(15, Math.max(0, row[tx] || 0));
+  const ey = H - 4 - Math.floor(v * (H - 8) / 16);
+  if (px === 0) ctx.moveTo(px, ey); else ctx.lineTo(px, ey);
+ }
+ ctx.strokeStyle = '#fff1e8';
+ ctx.lineWidth = 1.5;
+ ctx.stroke();
+
+ // Chunk markers
+ ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+ ctx.lineWidth = 1;
+ ctx.setLineDash([3, 3]);
+ for (let cx = 0; cx <= genChunksX; cx++) {
+  const lx = Math.floor((genPad + cx * 16) * W / tw);
+  ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, H); ctx.stroke();
+ }
+ ctx.setLineDash([]);
+
+ ctx.fillStyle = 'rgba(0,0,0,0.6)';
+ ctx.fillRect(0, 0, 140, 16);
+ ctx.fillStyle = '#fff1e8';
+ ctx.font = '10px monospace';
+ ctx.fillText('y=' + midY + '  elev range: 0-15', 4, 11);
 }
 
 // ═══════════════════════════════════════
@@ -750,16 +1150,20 @@ function renderScatterPreview() {
  const dens = parseFloat(document.getElementById('sc-dens').value);
  const clumps = parseInt(document.getElementById('sc-clumps').value) || 6;
  const clumpR = parseInt(document.getElementById('sc-clump-r').value) || 4;
- const gridW = 48, gridH = 48;
+ const gridW = genChunksX * 16, gridH = genChunksY * 16;
  const cellW = W / gridW, cellH = H / gridH;
 
  // Draw chunk grid
  ctx.strokeStyle = 'rgba(0,228,54,0.2)';
  ctx.lineWidth = 1;
- for (let i = 0; i <= 3; i++) {
+ for (let cx = 0; cx <= genChunksX; cx++) {
   ctx.beginPath();
-  ctx.moveTo(i * W / 3, 0); ctx.lineTo(i * W / 3, H);
-  ctx.moveTo(0, i * H / 3); ctx.lineTo(W, i * H / 3);
+  ctx.moveTo(cx * 16 * cellW, 0); ctx.lineTo(cx * 16 * cellW, H);
+  ctx.stroke();
+ }
+ for (let cy = 0; cy <= genChunksY; cy++) {
+  ctx.beginPath();
+  ctx.moveTo(0, cy * 16 * cellH); ctx.lineTo(W, cy * 16 * cellH);
   ctx.stroke();
  }
 
@@ -1344,7 +1748,8 @@ function renderItemPlaceSelect() {
 // ═══════════════════════════════════════
 
 const WM_CELL = 14; // px per tile in world map view
-const WM_W = 48, WM_H = 48;
+function getWM_W() { return genChunksX * 16; }
+function getWM_H() { return genChunksY * 16; }
 
 function _simRand(seedObj) {
  seedObj.v = (seedObj.v * 16807 + 0) % 2147483647;
@@ -1353,6 +1758,8 @@ function _simRand(seedObj) {
 
 function _simulateRoomSpawns(seedVal) {
  const CHUNK_TILES = 16;
+ const CX = genChunksX, CY = genChunksY;
+ const WTW = CX * 16, WTH = CY * 16;
  const out = [];
  const elig = [];
  let sw = 0;
@@ -1392,16 +1799,16 @@ function _simulateRoomSpawns(seedVal) {
   sw -= (+rm.scatter || 0);
 
   for (let att = 0; att < 80; att++) {
-   const gx = Math.floor(_simRand(seedObj) * 3);
-   const gy = Math.floor(_simRand(seedObj) * 3);
+   const gx = Math.floor(_simRand(seedObj) * CX);
+   const gy = Math.floor(_simRand(seedObj) * CY);
    const cx = Math.floor((CHUNK_TILES - rm.w) / 2);
    const cy = Math.floor((CHUNK_TILES - rm.h) / 2);
    const jx = Math.min(2, Math.max(0, cx));
    const jy = Math.min(2, Math.max(0, cy));
    const ox = jx > 0 ? (Math.floor(_simRand(seedObj) * (jx * 2 + 1)) - jx) : 0;
    const oy = jy > 0 ? (Math.floor(_simRand(seedObj) * (jy * 2 + 1)) - jy) : 0;
-   const tx = Math.max(0, Math.min(WM_W - rm.w, gx * CHUNK_TILES + cx + ox));
-   const ty = Math.max(0, Math.min(WM_H - rm.h, gy * CHUNK_TILES + cy + oy));
+   const tx = Math.max(0, Math.min(WTW - rm.w, gx * CHUNK_TILES + cx + ox));
+   const ty = Math.max(0, Math.min(WTH - rm.h, gy * CHUNK_TILES + cy + oy));
    const gk = gx + ':' + gy;
    if ((chunkN[gk] || 0) >= chunkCap) continue;
 
@@ -1451,9 +1858,14 @@ function rerollWorldMapSimulation() {
 function renderWorldMap() {
  const c = document.getElementById('worldmap-canvas');
  const ctx = c.getContext('2d');
+ const WM_W = getWM_W(), WM_H = getWM_H();
  const S = WM_CELL;
- c.width = WM_W * S;
- c.height = WM_H * S;
+ const maxCanvasPx = 800;
+ const dynS = Math.max(2, Math.min(S, Math.floor(maxCanvasPx / Math.max(WM_W, WM_H))));
+ c.width = WM_W * dynS;
+ c.height = WM_H * dynS;
+ c.style.width = c.width + 'px';
+ c.style.height = c.height + 'px';
 
  // Background — dark ocean
  ctx.fillStyle = '#1d2b53';
@@ -1463,19 +1875,23 @@ function renderWorldMap() {
  ctx.fillStyle = 'rgba(255,255,255,0.05)';
  for (let y = 0; y < WM_H; y++) {
   for (let x = 0; x < WM_W; x++) {
-   ctx.fillRect(x * S, y * S, S - 1, S - 1);
+   ctx.fillRect(x * dynS, y * dynS, dynS - 1, dynS - 1);
   }
  }
 
  // Chunk boundaries
  ctx.strokeStyle = 'rgba(0,228,54,0.3)';
  ctx.lineWidth = 1;
- for (let i = 0; i <= 3; i++) {
+ for (let i = 0; i <= genChunksX; i++) {
   ctx.beginPath();
-  ctx.moveTo(i * 16 * S + 0.5, 0);
-  ctx.lineTo(i * 16 * S + 0.5, c.height);
-  ctx.moveTo(0, i * 16 * S + 0.5);
-  ctx.lineTo(c.width, i * 16 * S + 0.5);
+  ctx.moveTo(i * 16 * dynS + 0.5, 0);
+  ctx.lineTo(i * 16 * dynS + 0.5, c.height);
+  ctx.stroke();
+ }
+ for (let i = 0; i <= genChunksY; i++) {
+  ctx.beginPath();
+  ctx.moveTo(0, i * 16 * dynS + 0.5);
+  ctx.lineTo(c.width, i * 16 * dynS + 0.5);
   ctx.stroke();
  }
 
@@ -1487,23 +1903,23 @@ function renderWorldMap() {
 
   // Fill
   ctx.fillStyle = 'rgba(255,119,168,0.3)';
-  ctx.fillRect(p.tx * S, p.ty * S, rm.w * S, rm.h * S);
+  ctx.fillRect(p.tx * dynS, p.ty * dynS, rm.w * dynS, rm.h * dynS);
 
   // Border
   ctx.strokeStyle = '#ff77a8';
   ctx.lineWidth = 2;
-  ctx.strokeRect(p.tx * S, p.ty * S, rm.w * S, rm.h * S);
+  ctx.strokeRect(p.tx * dynS, p.ty * dynS, rm.w * dynS, rm.h * dynS);
 
   // Label
   ctx.fillStyle = '#fff';
   ctx.font = '9px monospace';
-  ctx.fillText(rm.name.substring(0, 6), p.tx * S + 2, p.ty * S + 10);
+  ctx.fillText(rm.name.substring(0, 6), p.tx * dynS + 2, p.ty * dynS + 10);
 
   // Item markers
   ctx.fillStyle = 'rgba(255,163,0,0.7)';
   for (const it of rm.items) {
    ctx.beginPath();
-   ctx.arc((p.tx + it.dx) * S + S/2, (p.ty + it.dy) * S + S/2, 2, 0, Math.PI * 2);
+   ctx.arc((p.tx + it.dx) * dynS + dynS/2, (p.ty + it.dy) * dynS + dynS/2, 2, 0, Math.PI * 2);
    ctx.fill();
   }
  }
@@ -1511,9 +1927,9 @@ function renderWorldMap() {
  // Chunk labels
  ctx.fillStyle = 'rgba(255,255,255,0.3)';
  ctx.font = '10px sans-serif';
- for (let cy = 0; cy < 3; cy++) {
-  for (let cx = 0; cx < 3; cx++) {
-   ctx.fillText(`Chunk ${cx},${cy}`, cx * 16 * S + 4, cy * 16 * S + 14);
+ for (let cy = 0; cy < genChunksY; cy++) {
+  for (let cx = 0; cx < genChunksX; cx++) {
+   ctx.fillText(`Chunk ${cx},${cy}`, cx * 16 * dynS + 4, cy * 16 * dynS + 14);
   }
  }
 
@@ -1543,6 +1959,7 @@ function renderPlacementsList() {
 
 function doExport() {
  // Gather current UI values
+ readGenParams();
  scatterMode = parseInt(document.getElementById('sc-mode').value);
  scatterDens = parseFloat(document.getElementById('sc-dens').value);
  scatterClumps = parseInt(document.getElementById('sc-clumps').value) || 6;
@@ -1561,6 +1978,19 @@ function doExport() {
  document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
 
  let lua = '';
+
+ // generation runtime params
+ lua += `CHUNK_PX=${genChunkPx}\n`;
+ lua += `WORLD_CHUNKS_X=${genChunksX}\n`;
+ lua += `WORLD_CHUNKS_Y=${genChunksY}\n`;
+ lua += `WORLD_TILES_W=WORLD_CHUNKS_X*16\n`;
+ lua += `WORLD_TILES_H=WORLD_CHUNKS_Y*16\n`;
+ lua += `world_seed=0\n`;
+ lua += `tg_pad=4\n`;
+ lua += `tg_w,tg_h=WORLD_TILES_W+tg_pad*2,WORLD_TILES_H+tg_pad*2\n`;
+ lua += `tg={}\n`;
+ lua += `tg_land_pct=${genLandPct/100}\n`;
+ lua += `tg_smooth_n=${genSmooth}\n`;
 
  // catalog names for index lookup
  if (catalogNames.length > 0) {
@@ -1623,6 +2053,7 @@ function copyExport() {
 // ═══════════════════════════════════════
 
 function saveConfig() {
+ readGenParams();
  scatterMode = parseInt(document.getElementById('sc-mode').value);
  scatterDens = parseFloat(document.getElementById('sc-dens').value);
  scatterClumps = parseInt(document.getElementById('sc-clumps').value) || 6;
@@ -1638,6 +2069,7 @@ function saveConfig() {
  rmChunkOverlap = Math.max(1, rmChunkOverlap);
 
  const data = {
+  generation: { chunkPx: genChunkPx, chunksX: genChunksX, chunksY: genChunksY, landPct: genLandPct, smooth: genSmooth, seed: genSeed },
   scatter: { items: scatterItems, mode: scatterMode, dens: scatterDens, clumps: scatterClumps, clumpR: scatterClumpR, fishMin, fishMax, fishEdge, rmSpawnMin, rmSpawnMax, rmChunkOverlap },
   rooms,
   placements: [],
@@ -1658,6 +2090,21 @@ function saveConfig() {
 }
 
 function _applyConfigData(data) {
+ if (data.generation) {
+  genChunkPx = data.generation.chunkPx ?? 128;
+  genChunksX = data.generation.chunksX ?? 9;
+  genChunksY = data.generation.chunksY ?? 9;
+  genLandPct = data.generation.landPct ?? 55;
+  genSmooth = data.generation.smooth ?? 5;
+  genSeed = data.generation.seed ?? 0;
+  document.getElementById('gen-chunk-px').value = genChunkPx;
+  document.getElementById('gen-chunks-x').value = genChunksX;
+  document.getElementById('gen-chunks-y').value = genChunksY;
+  document.getElementById('gen-land-pct').value = genLandPct;
+  document.getElementById('gen-smooth').value = genSmooth;
+  document.getElementById('gen-seed').value = genSeed;
+  updateGenParam();
+ }
  if (data.scatter) {
   scatterItems = data.scatter.items || scatterItems;
   scatterMode = data.scatter.mode ?? 0;
@@ -1724,7 +2171,7 @@ async function loadConfig() {
 }
 
 function _parseLuaExport(text) {
- const data = { scatter: {}, rooms: [], placements: [], catalogNames: [] };
+ const data = { generation: {}, scatter: {}, rooms: [], placements: [], catalogNames: [] };
 
  function extractLuaTableBody(src, key) {
   const k = src.indexOf(key);
@@ -1780,6 +2227,18 @@ function _parseLuaExport(text) {
 
  const catM = text.match(/_cat_n=split"([^"]+)"/);
  if (catM) data.catalogNames = catM[1].split(',');
+
+ // Parse generation runtime params
+ const chunkPxM = text.match(/CHUNK_PX=(\d+)/);
+ const chunksXM = text.match(/WORLD_CHUNKS_X=(\d+)/);
+ const chunksYM = text.match(/WORLD_CHUNKS_Y=(\d+)/);
+ const landM = text.match(/tg_land_pct=([\d.]+)/);
+ const smoothM = text.match(/tg_smooth_n=(\d+)/);
+ if (chunkPxM) data.generation.chunkPx = parseInt(chunkPxM[1]);
+ if (chunksXM) data.generation.chunksX = parseInt(chunksXM[1]);
+ if (chunksYM) data.generation.chunksY = parseInt(chunksYM[1]);
+ if (landM) data.generation.landPct = Math.round(parseFloat(landM[1]) * 100);
+ if (smoothM) data.generation.smooth = parseInt(smoothM[1]);
 
  const snM = text.match(/_sc_n=split"([^"]+)"/);
  const swM = text.match(/_sc_w=split"([^"]+)"/);
@@ -1853,12 +2312,15 @@ async function importFromClipboard() {
 // ═══════════════════════════════════════
 
 function init() {
+ updateGenParam();
  updateScatterMode();
  updateDensVal();
  document.getElementById('rm-spawn-min').value = rmSpawnMin;
  document.getElementById('rm-spawn-max').value = rmSpawnMax;
  document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
  updateSelectedTileDisplay();
+ renderTerrainCanvas();
+ renderCrossSection();
  renderScatterTable();
  renderRoomList();
  renderRoomProps();

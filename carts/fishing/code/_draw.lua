@@ -1,4 +1,41 @@
-red_pal=split"8,8,8,8,8,14,7,14,15,7,7,8,8,14,7"
+
+function draw_playing()
+ cls(0)
+ xmod,ymod=camx+shkx,camy+shky
+ camera(xmod,ymod)
+ pal(15,0)
+ map(0,0,0,0,WORLD_TILES_W,WORLD_TILES_H)
+ local bx,by=flr(xmod/16)*16,flr(ymod/16)*16
+ for y=0,18,2 do
+  for x=0,18,1.2 do
+   local wx,wy=bx+x*8,by+y*8
+   p=sin((time()-wx*.01-wy*.02)*.2)
+   if(p<.8)fillp(ˇ)if(p>.5)rectfill(wx,wy,wx+15,wy+15,13)
+  end
+ end
+ fillp()
+ draw_objects()
+ if inv.placing then
+  draw_place_cursor() po("❎:place 🅾️:cancel")
+ else
+  draw_held_tool()
+ end
+ camera()
+ if(inv.open)draw_inv_menu()
+ if(inv.placing)po("❎:place 🅾️:cancel")
+ if(inv_tool() and not inv.open)po(inv_tool().name)
+ pal()
+end
+
+local _drw={
+ playing=draw_playing,transition=draw_playing
+}
+
+function _draw()
+ local f=_drw[game_state]
+ if(f)f()
+ draw_fade()
+end
 
 function draw_objects()
  local sx0,sy0,sx1,sy1=xmod-8,ymod-8,xmod+129,ymod+129
@@ -45,10 +82,3 @@ end
 function spr_outline(s,x,y,f)
    spr(s,x,y,1,1,f)
 end
-
--- function draw_outline(draw,c,arg)
---  all_colors_to(c)
---  for ox=-1,1,2 do camera(xmod+ox,ymod)draw(arg)camera(xmod,ymod+ox)draw(arg)end
---  camera(xmod,ymod)
---  all_colors_to()
--- end

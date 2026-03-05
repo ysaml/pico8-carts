@@ -4,10 +4,10 @@ __lua__
 -- menu cart for kelper
 -- communicates with fishing.p8 via cartdata
 -- handles world generation and saves map to mapdata.p8
-
-function po(t,x,y,c,bg)
- ?"\#"..(c or 0)..(t),x or 2,y or 121,bg or 7
-end
+#include code/tools.lua
+#include code/shared_fx.lua
+#include code/shared_save.lua
+#include code/catalog.lua
 
 -- timer system
 _tmrs={}
@@ -22,29 +22,10 @@ function _tmr_upd()
 end
 function _tmr_add(t,f) add(_tmrs,{t=t,f=f}) end
 
--- fade palette system
-_shex={}
-for i=0,15 do
- _shex[sub("0123456789abcdef",i+1,i+1)]=i
-end
-_pl=split"00000015d67,0000015d677,00249a77777,0000249a777,0000249a777,000015d6777,0015d677777,015d6777777,000028ef777,000249a7777,00249a77777,00013b77777,00013c77777,00015d67777,00024ef7777,0024ef77777"
-for i=1,#_pl do _pl[i-1]=_pl[i] end
-_pl[16]=nil
-_pi,_pe,_pf=0,0,0
-
-function fade(from,to,f)
- _pi,_pe,_pf=from or -100,to or 0,f or 30
-end
-
 ----------------------------
 -- world generation
 ----------------------------
 CHUNK_PX=128
-WORLD_CHUNKS_X=3
-WORLD_CHUNKS_Y=3
-WORLD_TILES_W=WORLD_CHUNKS_X*16
-WORLD_TILES_H=WORLD_CHUNKS_Y*16
-world_seed=0
 tg_pad=4
 tg_w,tg_h=WORLD_TILES_W+tg_pad*2,WORLD_TILES_H+tg_pad*2
 tg={}
@@ -54,19 +35,21 @@ function _tg_idx(v)
  return mid(0,v,15)
 end
 
-function _tg_make(seed)
+function _tg_make(seed,land_pct,smooth_n)
+ land_pct=land_pct or 0.55
+ smooth_n=smooth_n or 5
  srand(seed)
  for y=0,tg_h-1 do
   tg[y]={}
   for x=0,tg_w-1 do
    local v=0
-   if rnd(1)<0.55 then v=15
+   if rnd(1)<land_pct then v=15
    else v=flr(rnd(1)^3*16)
    end
    tg[y][x]=v
   end
  end
- for i=1,5 do
+ for i=1,smooth_n do
   for y=1,tg_h-3 do
    for x=1,tg_w-3 do
     tg[y][x]=flr((tg[y-1][x-1]+tg[y-1][x]+tg[y-1][x+1]+tg[y][x-1]+tg[y][x+1]+tg[y+1][x-1]+tg[y+1][x]+tg[y+1][x+1])/8)
@@ -86,20 +69,32 @@ function _tg_write_world()
 end
 
 function gen_world(seed)
+ tg_w=WORLD_TILES_W+tg_pad*2
+ tg_h=WORLD_TILES_H+tg_pad*2
  world_seed=seed or flr(rnd(32767))
- _tg_make(world_seed)
+ local lp=tg_land_pct or 0.55
+ local sn=tg_smooth_n or 5
+ _tg_make(world_seed,lp,sn)
  _roll_rooms()
  _tg_write_world()
 end
 
--- pack 48x48 map tiles into sfx area and cstore to file
+-- save map tiles to cart files (uses full ROM, splits if needed)
 function save_map_to_file()
- for y=0,WORLD_TILES_H-1 do
-  for x=0,WORLD_TILES_W-1 do
-   poke(0x3200+y*WORLD_TILES_W+x, mget(x,y))
+ local tw=WORLD_TILES_W
+ local total=tw*WORLD_TILES_H
+ local cap=0x4300
+ local n1=min(total,cap)
+ for i=0,n1-1 do poke(i,mget(i%tw,i\tw)) end
+ cstore(0,0,n1,"mapdata.p8")
+ if total>cap then
+  local n2=total-cap
+  for i=0,n2-1 do
+   local gi=cap+i
+   poke(i,mget(gi%tw,gi\tw))
   end
+  cstore(0,0,n2,"mapdata2.p8")
  end
- cstore(0x3200, 0x3200, WORLD_TILES_W*WORLD_TILES_H, "mapdata.p8")
 end
 
 -- write empty object list to objdata.p8
@@ -107,7 +102,8 @@ function clear_obj_file()
  poke2(0x3200, 0)
  cstore(0x3200, 0x3200, 2, "objdata.p8")
 end
-_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer"
+catalog_ensure()
+_cat_n=catalog_names
 _sc_n=split"stone,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
 _sc_w=split"5,34,10,5,100,3,33,31,30,1"
 _sc_mode=0 _sc_dens=6 _sc_clumps=7 _sc_clump_r=10
@@ -463,8 +459,9 @@ function _init()
  poke(0x5f5f,0x10)
  memset(0x5f70,0xff,16)
  cartdata"fishing_save"
- local has_world_save=dget(2)==1
- has_save=dget(0)==1 and has_world_save
+ _load_wg_config()
+ local has_world_save=dget(SAVE_WORLD)==1
+ has_save=dget(SAVE_HAS)==1 and has_world_save
  menu_idx=1
  fade()
 end
@@ -482,23 +479,23 @@ function start_game(is_load)
 
  if is_load then
   -- load game: regenerate map from saved seed
-  local seed=flr(dget(1))
+    local seed=flr(dget(SAVE_SEED))
   gen_world(seed)
   apply_rooms()
   save_map_to_file()
   append_room_border_blocks()
-  dset(6,1)
+    dset(SAVE_ACTION,1)
  else
   -- new game: clear save, generate fresh world
-  dset(0,0) dset(1,0) dset(2,0) dset(3,0)
-  dset(4,0) dset(5,0) dset(7,0) dset(8,0)
-  for i=16,34 do dset(i,0) end
+    clear_save_slots(true)
   gen_world()
   apply_rooms()
   save_map_to_file()
   scatter_pickups()
-  dset(1, world_seed)
-  dset(6,2)
+    dset(SAVE_SEED,world_seed)
+    dset(SAVE_WCX,WORLD_CHUNKS_X)
+    dset(SAVE_WCY,WORLD_CHUNKS_Y)
+    dset(SAVE_ACTION,2)
  end
 
  fade(0,-100,30)
@@ -534,21 +531,5 @@ function _draw()
   print(menu_opts[i],32,y,col)
  end
  print("❎ select",8,116,6)
- -- fade effect
- if _pf>0 then
-  if _pf==1 then
-   _pi=_pe
-  else
-   _pi+=(_pe-_pi)/_pf
-  end
-  _pf-=1
- end
- local pix=6+flr(_pi/20+.5)
- if pix!=6 then
-  for x=0,15 do
-   pal(x,_shex[sub(_pl[x],pix,pix)],2)
-  end
- else
-  pal()
- end
+ draw_fade()
 end

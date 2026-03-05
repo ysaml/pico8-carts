@@ -6,7 +6,7 @@ pl_x,pl_y=0,0
 function create_pl(x,y)
  local pl=create_obj(x,y)
  local gx,gy=flr(x/8)*8+4,flr(y/8)*8+4
- pl.cm,pl.ingr,pl.name=true,{},"pl"
+ pl.cm,pl.name=true,"pl"
  pl.state,pl.faceleft,pl.facedx,pl.facedy="idle",true,1,0
  pl_x,pl_y,pl.x,pl.y=gx,gy,gx,gy
  pl.move_from_x,pl.move_from_y=gx,gy
@@ -21,7 +21,8 @@ end
 function update_pl(pl)
  pl.animt+=0.01
  pl.x,pl.y=pl_x,pl_y
- local dx,dy=dirx[butarr[1+(btn()&15)]],diry[butarr[1+(btn()&15)]]
+ local bi=butarr[1+(btn()&15)]
+ local dx,dy=dirx[bi],diry[bi]
  if game_state=="transition" or inv.open then return end
  if pl.moving then
   pl.move_t+=0.75

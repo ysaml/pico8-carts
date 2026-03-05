@@ -1,26 +1,30 @@
-CHUNK_PX=128
-WORLD_CHUNKS_X=3
-WORLD_CHUNKS_Y=3
-WORLD_PX_W=WORLD_CHUNKS_X*CHUNK_PX
-WORLD_PX_H=WORLD_CHUNKS_Y*CHUNK_PX
-WORLD_TILES_W=WORLD_CHUNKS_X*16
-WORLD_TILES_H=WORLD_CHUNKS_Y*16
-map_draw_x,map_draw_y=0,0
-world_seed=0
 WORLD_STATE_MAGIC=0x4b57
 _base_map=nil
 
 function load_map_from_file()
- reload(0x3200,0x3200,WORLD_TILES_W*WORLD_TILES_H,"mapdata.p8")
+ local tw=WORLD_TILES_W
+ local total=tw*WORLD_TILES_H
+ local cap=0x4300
  _base_map={}
- for y=0,WORLD_TILES_H-1 do
-  for x=0,WORLD_TILES_W-1 do
-   local v=peek(0x3200+y*WORLD_TILES_W+x)
-   mset(x,y,v)
-   _base_map[y*WORLD_TILES_W+x+1]=v
+ local n1=min(total,cap)
+ reload(0,0,n1,"mapdata.p8")
+ for i=0,n1-1 do
+  local v=peek(i)
+  mset(i%tw,i\tw,v)
+  _base_map[i+1]=v
+ end
+ if total>cap then
+  local n2=total-cap
+  reload(0,0,n2,"mapdata2.p8")
+  for i=0,n2-1 do
+   local gi=cap+i
+   local v=peek(i)
+   mset(gi%tw,gi\tw,v)
+   _base_map[gi+1]=v
   end
  end
- reload(0x3200,0x3200,0x1100)
+ reload(0,0,0x1000)
+ reload(0x3000,0x3000,0x1300)
 end
 
 catalog_ensure()

@@ -1,18 +1,7 @@
 -- shared regs (define after objs is initialized)
 
 function create_obj(x,y)
- return{
-  x=x or 0,y=y or 0,
-  vx=0,vy=0,
-  w=4,h=4,
-  z=0,c=0,
-  animt=rnd(1),
-  faceleft=false,
-  draw=draw_self,
-  health=0,
-  outline=true,
-  can_pick=false,
- }
+ return{x=x or 0,y=y or 0,animt=rnd(1),draw=draw_self}
 end
 
 function create_smoke(x,y,spd,c)
@@ -70,6 +59,7 @@ end
 
 function create_fish(x,y)
  local f=create_obj(x,y)
+ f.vx,f.vy=0,0
  f.name,f.state,f.target_x,f.target_y,f.hunger,f.eaten=
   "fish","wander",x,y,0,function(s)s.hunger+=10 sfx(7)end
  f.regs,f.update={objs.to_update,objs.to_draw[2],objs.en},function(f)
