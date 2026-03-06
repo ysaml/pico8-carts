@@ -70,25 +70,57 @@ end
 
 function create_fish(x,y,fish_name)
  local f=create_obj(x,y)
- f.name,f.target_x,f.target_y,f.hunger,f.eaten=
-  fish_name,x,y,0,function(s)s.hunger+=10 sfx(7)end
+ f.name,f.hunger,f.repro,f.die_t,f.happy=
+  fish_name or"fish_1",60,0,0,60
  f.is_fish=true
+ f.eaten=function(s,food)
+  local v=food=="kelp_wafer"and 45 or 20
+  s.hunger=min(100,s.hunger+v)
+  s.happy=min(100,s.happy+(food=="kelp_wafer"and 15 or 5))
+  sfx(7)
+ end
  f.regs={objs.to_update,objs.to_draw[2],objs.en}
  f.update=function(f)
   f.animt+=.01
-  f.hunger=mid(f.hunger-.1,0,100)
-  if(f.hunger<0)f.hungry=true
-  if(f.hunger>50)f.hungry=false
-
-  -- update target
-  if f.hungry then
+  local fn=#objs.en
+  -- hunger drains faster with more fish (competition)
+  f.hunger=max(0,f.hunger-.04-fn*.003)
+  -- happiness tracks feeding quality
+  if f.hunger>60 then f.happy=min(100,f.happy+.05)
+  elseif f.hunger<30 then f.happy=max(0,f.happy-.1)
+  end
+  -- starving → death timer
+  if f.hunger<=0 then
+   f.die_t+=1
+   if f.die_t>180 then
+    delete_registered(f)
+    create_smoke(f.x,f.y,4)
+    sfx(10)
+    if(#objs.en==0)game_state="gameover"
+    return
+   end
+  else f.die_t=0 end
+  -- reproduce when well-fed and happy
+  if f.hunger>70 and f.happy>50 then
+   f.repro+=1
+   if f.repro>=max(600,3600-fn*250) then
+    f.repro=0
+    score+=1
+    create_fish(rx*128+rnd(100)+14,ry*128+rnd(100)+14,
+     "fish_"..(1+flr(rnd(8))))
+    create_smoke(f.x,f.y,3)
+    sfx(3)
+   end
+  else f.repro=max(0,f.repro-1) end
+  -- seek food when hungry
+  if f.hunger<70 then
    local best=10000
-   for i in all(get_room_objs"ingr") do
+   for i in all(get_room_objs"ingr")do
     if i.isfood then
      local d=dist_sq(f.x,f.y,i.x,i.y)
      if d<best then
       best,f.tar=d,i
-      if best<22 then f:eaten(f) i.use(i) end
+      if best<22 then f:eaten(i.name) i.use(i)end
      end
     end
    end
@@ -99,7 +131,7 @@ function create_fish(x,y,fish_name)
   if f.tar then
    f.tx,f.ty=f.tar.x,f.tar.y
   elseif(not f.tx or dist_sq(f.x,f.y,f.tx,f.ty)<9)then
-   f.tx,f.ty=rx*128+rnd'120',ry*128+rnd'120'
+   f.tx,f.ty=rx*128+rnd(120)+4,ry*128+rnd(120)+4
   end
 
   -- move + physics
