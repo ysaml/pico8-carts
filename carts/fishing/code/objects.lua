@@ -61,7 +61,7 @@ function spawn_o(x,y,ingr)
  local s=create_obj(x,y)
  s.z,s.vz,s.ang,s.buffer,s.name=-1,0.8,0,-1,ingr
  s.isfood,s.always_update=itms[ingr] and itms[ingr].cat=="f",true
- s.update=function(s)s.z=abs(sin(t/128+s.animt))*1.5 end
+ s.update=function(s) end
  s.use=delete_registered
  s.regs=_ru2i
  register_to_regs(s)
@@ -69,10 +69,9 @@ function spawn_o(x,y,ingr)
 end
 
 function create_fish(x,y,fish_name)
- local nm=(fish_name and fish_name!="") and fish_name or "fish_1"
  local f=create_obj(x,y)
  f.name,f.target_x,f.target_y,f.hunger,f.eaten=
-  nm,x,y,0,function(s)s.hunger+=10 sfx(7)end
+  fish_name,x,y,0,function(s)s.hunger+=10 sfx(7)end
  f.is_fish=true
  f.regs,f.update={objs.to_update,objs.to_draw[2],objs.en},function(f)
   local fx,fy=f.x,f.y

@@ -30,6 +30,7 @@ end
 function draw_self(s)
  local sprx,z=s.x,s.z or 0
  if s.shake and s.shake>0 then s.shake-=1 sprx+=sin(t/7)end
+ s.z=abs(sin(t/128+s.animt))*1.5
  draw_anim(sprx,s.y-4+z,s.name,s.state or"only",s.animt,s.faceleft)
 end
 
