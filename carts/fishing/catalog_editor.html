@@ -638,7 +638,7 @@ function ensureItemTypeDefaults(it,type){
 // ── Parse defaults ──
 function initDefaults(){
  const namesRaw="gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer,fish_1,fish_2,fish_3";
- const defsRaw="hammer,124,T,2,3,stick,2,stone,3|net,123,T,3,1,,1|scissors,121,T,1,2,can,2,stick,2|chest,47,B,-,l,coral_wall|kelp,107,c,kelp_leaf,NaN|cabbage,26,f|can,11,t|coral,88,m|coral_polyp,90,f|kelp_leaf,24,f|paper,9,t|peas,27,f|pebble,20,m|plastic,8,t|shell,14,m|stick,10,t|stone,13,m|coral_wall,58,B,-,c,coral_polyp,3|stone_wall,63,B,-,c,stone,3|wooden_wall,15,B,-,c,stick,3|grinder,125,U,3,stone_wall,1,can,1,stone_wall,1,stone,pebble,1,coral_wall,coral_polyp,1,stone_wall,stone,2|kiln,126,U,1,,1|kelp_wafer,25,f,kelp_leaf,1|fish_1,0,m|fish_2,0,m|fish_3,0,m";
+ const defsRaw="hammer,124,T,2,3,stick,2,stone,3|net,123,T,3,1,,1|scissors,121,T,1,2,can,2,stick,2|chest,47,B,-,l,coral_wall,wooden_wall,2|kelp,107,c,kelp_leaf,NaN|cabbage,26,f|can,11,t|coral,88,m|coral_polyp,90,f|kelp_leaf,24,f|paper,9,t|peas,27,f|pebble,20,m|plastic,8,t|shell,14,m|stick,10,t|stone,13,m|coral_wall,58,B,-,c,coral_polyp,3|stone_wall,63,B,-,c,stone,3|wooden_wall,15,B,-,c,stick,3|grinder,125,U,3,stone_wall,1,can,1,stone_wall,1,stone,pebble,1,coral_wall,coral_polyp,1,stone_wall,stone,2|kiln,126,U,1,,1|kelp_wafer,25,f,kelp_leaf,1|fish_1,0,m|fish_2,0,m|fish_3,0,m";
  names = namesRaw.split(',');
  items = parseDefsRaw(defsRaw);
  const kelp = items.find(it => itemType(it)==='' && it.name==='kelp');
@@ -670,6 +670,7 @@ function parseDefsRaw(raw){
      it.stackable=d[3]==='s'; it.behavior=d[4]; it.arg1=d[5]||''; it.arg2=d[6]||'';
     }
     if(it.behavior==='c'||it.behavior==='d') it.craft=[{name:it.arg1,count:+it.arg2}];
+    if(it.behavior==='l') for(let i=6;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
    }
   }else if(type==='U'){
    const nc=+d[3]||0;
@@ -977,7 +978,7 @@ function nameSelectOpts(cur){
 function craftHTML(it,i){
  const type=itemType(it);
  // show craft section for: tools, utility machines, blocks (c/d behavior), and all generic items
- if(type==='T'||type==='U'||type===''||(type==='B'&&(it.behavior==='c'||it.behavior==='d'))){
+ if(type==='T'||type==='U'||type===''||(type==='B'&&(it.behavior==='c'||it.behavior==='d'||it.behavior==='l'))){
   let craftLabel=type==='U'?'Craft recipe (to make this machine):':'';
   let h=`<div style="font-size:11px;color:var(--accent2)">${craftLabel}</div>
   <label class="craft-opt"><input type="checkbox" ${it.irreversible!==false?'checked':''} onchange="items[${i}].irreversible=this.checked;renderWarnings()"> Non-duplicable (prevent infinite resource loop)</label>
@@ -1119,7 +1120,7 @@ function buildDefsRows(){
   }else if(type==='B'){
    parts.push('B',it.stackable?'s':'-',it.behavior);
    if(it.behavior==='c'||it.behavior==='d') it.craft.forEach(c=>parts.push(c.name,c.count));
-   else if(it.behavior==='l') parts.push(it.arg1||'t');
+   else if(it.behavior==='l'){ parts.push(it.arg1||'t'); it.craft.forEach(c=>parts.push(c.name,c.count)); }
   }else if(type==='U'){
    parts.push('U',it.craft.length);
    it.craft.forEach(c=>parts.push(c.name,c.count));

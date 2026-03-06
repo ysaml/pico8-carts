@@ -30,22 +30,13 @@ end
 function draw_self(s)
  local sprx,z=s.x,s.z or 0
  if s.shake and s.shake>0 then s.shake-=1 sprx+=sin(t/7)end
- s.z=abs(sin(t/128+s.animt))*1.5
  draw_anim(sprx,s.y-4+z,s.name,s.state or"only",s.animt,s.faceleft)
 end
 
 function draw_anim(x,y,char,state,t,xflip)
  local ai=anim_info[char]
  local s,dt
- if ai then
-   s,dt=ai[state],ai.dt or 1
-   if not s then s=ai.only or ai.small or ai.medium or ai.large end
-   if not s then
-    for k,v in pairs(ai) do
-      if k!="dt" and type(v)=="table" then s=v break end
-    end
-   end
-   if not s then s={itms[char]and itms[char].spr or 0} end
+ if ai then s,dt=ai[state]or ai,ai.dt or 1
  else s,dt={itms[char]and itms[char].spr or 0},1 end
  local wid,hei=s.width or 1,s.height or 1
    spr_outline(s[flr(t/dt)%#s+1],x-wid*4,y-hei*4,xflip)

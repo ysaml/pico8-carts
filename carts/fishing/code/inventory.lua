@@ -5,7 +5,7 @@ function _mk_slot(nm,d,n)return{name=nm,spr=d.spr,n=n,tool=d.tool,stack=d.stack}
 
 function init_inv()
  inv={open=false,slots={},cur=1,placing=false,pslot=0,cd=0,swap_from=0,cslots={},eq=1}
- inv_add"net"
+ inv_add"net" inv_add"kiln"
 end
 
 function _act_col(h)
@@ -275,10 +275,13 @@ function do_machine(mname)
 end
 
 upd_inv_tool=function()
- if(not btnp'4'or btn'5')return
  local tx,ty=_faced_txty()
- local mname=_mach_map[mget(tx,ty)]
- if(mname)return do_machine(mname)
+ local mname=_mach_map[mget(tx,ty)]or _mach_map[mget(flr(pl_x/8),flr(pl_y/8))]
+ if mname then
+  if(btnp'4'or btnp'5')do_machine(mname)
+  return
+ end
+ if(not btnp'4'or btn'5')return
  local t=inv_tool()
  if(not t)return
  local def=itms[t.name]
@@ -394,11 +397,11 @@ function draw_inv_menu()
  local matched=match_craft()
  rectfill(34,26,93,73,0)
  rect(35,27,92,72,7)
- local sl,cx,cy=inv.slots
+ local sl,hx,hy=inv.slots
 
  local function _si(ci,ix,iy)
   if(ci==sf)rect(ix-2,iy-2,ix+9,iy+9,blink_col())
-  if ci==ic then rect(ix-1,iy-1,ix+8,iy+8,7)cx,cy=ix,iy end
+    if ci==ic then rect(ix-1,iy-1,ix+8,iy+8,7)hx,hy=ix,iy end
  end
 
  for i=1,15 do
@@ -420,9 +423,9 @@ function draw_inv_menu()
   end
  end
 
- if sf>0 and cx and cy then
+ if sf>0 and hx and hy then
   local hs=get_uslot(sf)
-  if(hs)_dslot(hs,cx+5,cy-5,cx+9,cy-1)
+  if(hs)_dslot(hs,hx+5,hy-5,hx+9,hy-1)
  end
 
  local s,ts=get_uslot(ic)

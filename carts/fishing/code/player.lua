@@ -47,8 +47,8 @@ function update_pl(pl)
   end
  end
  pl.state=pl.moving and "run" or "idle"
- pl_x=mid(rx*128+4,pl_x,rx*128+124)
- pl_y=mid(ry*128+4,pl_y,ry*128+124)
+ pl_x=mid(132,pl_x,252)
+ pl_y=mid(132,pl_y,252)
  pl.x,pl.y=pl_x,pl_y
  if(rnd(1)<0.02)create_bubble(pl_x+rndrange(1),pl_y)
 end

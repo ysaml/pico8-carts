@@ -1,5 +1,4 @@
 
-rx,ry=1,1
 score=0
 
 function _init()
@@ -18,9 +17,8 @@ function init_game()
  _ru3={objs.to_update,objs.to_draw[3]}
  _ru2i={objs.to_update,objs.to_draw[2],objs.ingr}
  load_map_from_file()
- local cx,cy=rx*128+64,ry*128+64
- roomx,roomy=cx,cy
- camx,camy=cx-64,cy-64
+ roomx,roomy=192,192
+ camx,camy=128,128
  shkx,shky,camrx,camry,anim_info=0,0,0,0,{}
  for d in all(split2d(
  "pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108"))do
@@ -31,14 +29,9 @@ function init_game()
  end
  inv.open,inv.placing,inv.swap_from,inv.cd=false,false,0,0
  score=0
- pl=create_pl(cx,cy)
- create_fish(cx+14,cy-6,"fish_1")
- for i=0,2 do create_crop(cx-26+i*16,cy-16,"kelp")end
- inv_add"scissors"
- inv_add("kelp_leaf",3)
- inv_add("stone",5)
- inv_add("stick",5)
- inv_add("can",2)
+ pl=create_pl(roomx,roomy)
+ create_fish(roomx+14,roomy-6,"fish_1")
+ for i=0,2 do create_crop(roomx-26+i*16,roomy-16,"kelp")end
  game_state="playing"
 end
 
@@ -46,8 +39,7 @@ local _upd={
  playing=function()
   if(inv)upd_inv()
   t+=1
-  if(t%400==0)spawn_o(rx*128+rnd(100)+14,ry*128+rnd(100)+14, -- spawn ~every 6s inside room walls
-   rnd(1)<.6 and"stone"or"stick")
+    if(t%400==0)spawn_o(128+rnd(100)+14,128+rnd(100)+14, rnd(1)<.6 and"stone"or"stick")
  end,
  gameover=function()if(btnp'4'or btnp'5')init_game()end
 }
@@ -87,7 +79,7 @@ function draw_playing()
    if(t%20<10)print("!",f.x-2,f.y-10,8)
   end
   -- repro sparkle
-  if(f.repro and f.repro>0 and t%40<5)print("*",f.x+3,f.y-10,10)
+  if(f.repro and f.repro>0 and t%40<5)print("♥",f.x+3,f.y-10,10)
  end
  if inv.placing then
   draw_place_cursor()po("❎:place 🅾️:cancel")
@@ -96,11 +88,11 @@ function draw_playing()
  end
  camera()
  -- hud
- po("fish:"..#objs.en.." score:"..score,2,2,7)
- if(warn and t%30<15)po("fish starving!",26,10,8)
+ po("fish:"..#objs.en.." score:"..score,2,2)
+ if(warn and t%30<15)po("fish starving!",26,10)
  if(inv.open)draw_inv_menu()
  if(inv.placing)po("❎:place 🅾️:cancel")
- if(inv_tool()and not inv.open)po(inv_tool().name,nil,nil,7)
+ if(inv_tool()and not inv.open)po(inv_tool().name,nil,nil)
  pal()
 end
 

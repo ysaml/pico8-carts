@@ -57,12 +57,33 @@ function update_bubble(s)
  if(s.r<.7)delete_registered(s)
 end
 
-function spawn_o(x,y,ingr)
+function spawn_o(x,y,ingr,z)
  local s=create_obj(x,y)
- s.z,s.vz,s.ang,s.buffer,s.name=-1,0.8,0,-1,ingr
+ s.z,s.vz,s.ang,s.buffer,s.name,s.uses,s.flr=z or -65,0.8,0,-1,ingr,0,false
  s.isfood=itms[ingr] and itms[ingr].cat=="f"
- s.update=function(s) end
- s.use=delete_registered
+ s.update=function(s)
+  if not s.flr then
+    if s.z >= 0 then
+      s.flr = true
+      s.can_pick = true
+      create_smoke(s.x,s.y,3)
+    end
+    s.vx = sin(t /60 ) 
+    s.z += s.vz
+    s.x += s.vx
+  elseif s.z < 8 then
+    s.z = abs(sin(t / 128 + s.animt)) * 1.5
+  end
+ end
+ s.use=function(s)
+  s.uses+=1
+  if s.uses>=3 then 
+    s.t0,s.uses=t,0
+    create_smoke(s.x,s.y,2)
+    delete_registered(s)
+  end
+  s.shake=20
+ end
  s.regs=_ru2i
  register_to_regs(s)
  return s
@@ -73,6 +94,7 @@ function create_fish(x,y,fish_name)
  f.name,f.hunger,f.repro,f.die_t,f.happy=
   fish_name or"fish_1",60,0,0,60
  f.is_fish=true
+ f.eat_timer=0
  f.eaten=function(s,food)
   local v=food=="kelp_wafer"and 45 or 20
   s.hunger=min(100,s.hunger+v)
@@ -84,7 +106,7 @@ function create_fish(x,y,fish_name)
   f.animt+=.01
   local fn=#objs.en
   -- hunger drains faster with more fish (competition)
-  f.hunger=max(0,f.hunger-.04-fn*.003)
+  f.hunger=max(0,f.hunger-.02-fn*.003)
   -- happiness tracks feeding quality
   if f.hunger>60 then f.happy=min(100,f.happy+.05)
   elseif f.hunger<30 then f.happy=max(0,f.happy-.1)
@@ -106,7 +128,7 @@ function create_fish(x,y,fish_name)
    if f.repro>=max(600,3600-fn*250) then
     f.repro=0
     score+=1
-    create_fish(rx*128+rnd(100)+14,ry*128+rnd(100)+14,
+    create_fish(128+rnd(100)+14,128+rnd(100)+14,
      "fish_"..(1+flr(rnd(8))))
     create_smoke(f.x,f.y,3)
     sfx(3)
@@ -120,7 +142,7 @@ function create_fish(x,y,fish_name)
      local d=dist_sq(f.x,f.y,i.x,i.y)
      if d<best then
       best,f.tar=d,i
-      if best<22 then f:eaten(i.name) i.use(i)end
+      if best<22 and f.eat_timer==0 then f.eat_timer=60 end
      end
     end
    end
@@ -128,10 +150,19 @@ function create_fish(x,y,fish_name)
    f.tar=nil
   end
 
+  -- handle eating timer
+  if f.eat_timer>0 then
+   f.eat_timer-=1
+   if f.eat_timer==0 and f.tar then
+    f:eaten(f.tar.name)
+    f.tar.use(f.tar)
+   end
+  end
+
   if f.tar then
    f.tx,f.ty=f.tar.x,f.tar.y
   elseif(not f.tx or dist_sq(f.x,f.y,f.tx,f.ty)<9)then
-   f.tx,f.ty=rx*128+rnd(120)+4,ry*128+rnd(120)+4
+  f.tx,f.ty=128+rnd(120)+4,128+rnd(120)+4
   end
 
   -- move + physics
