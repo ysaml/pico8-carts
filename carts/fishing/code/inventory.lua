@@ -50,10 +50,6 @@ function _act_brk(h)
  create_smoke(h.x,h.y,3)
 end
 
-function _flt_blk()
- return function(i)local d=itms[i.name]return d and d.block end
-end
-
 function _flt_net(i)
  local d=itms[i.name]
  return d and not d.tool and not d.util and not crop_defs[i.name]
@@ -61,7 +57,11 @@ end
 itms={}
 _util_recipes=nil
 local _a={_act_col,_act_sci,_act_brk}
-local _f={function(i)return crop_defs[i.name]and i.can_pick end,_flt_blk(),_flt_net}
+local _f={
+ function(i)return crop_defs[i.name]and i.can_pick end,
+ function(i)local d=itms[i.name]return d and d.block end,
+ _flt_net
+}
 for d in all(split2d(catalog_item_rows_raw or ""))do
  local k,s,fl=d[1],tonum(d[2])or 0,tonum(d[3])or 0
  local t={spr=s}
@@ -172,13 +172,14 @@ end
 function inv_add(name,n)
  n=n or 1
  local def=itms[name]
+ local mx=def.stack and 9 or 1
  local rem,sl=n,inv.slots
  if def.stack then
   for i=1,15 do
    if(rem<=0)break
   local s=sl[i]
   if s and s.name==name then
-   local sp=9-s.n
+   local sp=mx-s.n
    if sp>0 then local a=min(sp,rem)s.n+=a rem-=a end
   end
   end
@@ -188,7 +189,7 @@ function inv_add(name,n)
   for i=1,15 do
    if(rem<=0)break
   if not sl[i] then
-    local a=min(def.stack and 9 or 1,rem)
+    local a=min(mx,rem)
     sl[i]=_mk_slot(name,def,a)
     rem-=a ok=true
    end
@@ -474,14 +475,18 @@ function find_tool_target(filter)
  return best
 end
 
+local function _open_common()
+ inv.swap_from=0
+ inv.cur=26
+ inv.open=true
+end
+
 function open_mach(tx,ty,mname)
  inv.mobj={name=mname,tx=tx,ty=ty}
  inv.mslots={nil,nil}
  inv.mrunning=false
  inv.mtimer=0
- inv.swap_from=0
- inv.cur=26
- inv.open=true
+ _open_common()
 end
 
 function open_loot(tx,ty,lname)
@@ -490,9 +495,7 @@ function open_loot(tx,ty,lname)
  if not loot_data[key]then loot_data[key]={}end
  inv.lslots={}
  for i=1,5 do inv.lslots[i]=loot_data[key][i]end
- inv.swap_from=0
- inv.cur=26
- inv.open=true
+ _open_common()
 end
 
 function item_at_grid(gx,gy)
@@ -535,7 +538,8 @@ end
 
 function draw_held_tool()
  local tx,ty=_faced_txty()
- if _mach_map[mget(tx,ty)] or _loot_map[mget(tx,ty)] then
+ local sp=mget(tx,ty)
+ if _mach_map[sp] or _loot_map[sp] then
   rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
  end
  local ht=inv_tool()
@@ -547,7 +551,6 @@ function draw_held_tool()
   if(hit)rect(hit.x-4,hit.y-4,hit.x+3,hit.y+3,blink_col())
  end
  if ht.name=="hammer" then
-  local sp=mget(tx,ty)
   if _wall_map[sp] or _mach_map[sp] or _loot_map[sp] then
    rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
   end

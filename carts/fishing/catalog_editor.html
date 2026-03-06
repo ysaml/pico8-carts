@@ -319,7 +319,6 @@ let items = [];   // {name,spr,type,filter,action,stackable,behavior,arg1,arg2,c
 let names = [];   // string[]
 let _fileHandle = null;
 let _loadedFileName = 'catalog.lua';
-let cropGrowTicks = 200;
 const warningOptions = {
  duplicateItemNames:true,
  reverseForIrreversible:true
@@ -638,8 +637,8 @@ function ensureItemTypeDefaults(it,type){
 
 // ── Parse defaults ──
 function initDefaults(){
- const namesRaw="gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,pebble,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln";
- const defsRaw="scissors,121,T,1,2,can,3|hammer,124,T,2,3,stick,2,pebble,3|net,123,T,3,1,stick,1,seaweed_rope,1|kelp,105,c,kelp_leaf,2|coral,85,m|stone,13,m|chest,96,B,-,l,t|kelp_leaf,24,f|celery,25,f|cabbage,26,f|peas,27,f|coral_polyp,12,f|pebble,20,m|plastic,8,t|paper,9,t|stick,10,t|can,11,t|shell,14,m|wooden_wall,15,w,stick,3|stone_wall,63,w,stone,3|coral_wall,17,w,coral_polyp,3|shell_wall,18,w,shell,3|seaweed_rope,19,m,kelp_leaf,3|grinder,125,U,3,stone_wall,1,can,1,stone_wall,1,stone,pebble,1,coral_wall,coral_polyp,1,stone_wall,stone,2|kiln,126,U,1,pebble,3";
+ const namesRaw="gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer,fish_1,fish_2,fish_3";
+ const defsRaw="hammer,124,T,2,3,stick,2,stone,3|net,123,T,3,1,,1|scissors,121,T,1,2,can,2,stick,2|chest,47,B,-,l,coral_wall|kelp,107,c,kelp_leaf,NaN|cabbage,26,f|can,11,t|coral,88,m|coral_polyp,90,f|kelp_leaf,24,f|paper,9,t|peas,27,f|pebble,20,m|plastic,8,t|shell,14,m|stick,10,t|stone,13,m|coral_wall,58,B,-,c,coral_polyp,3|stone_wall,63,B,-,c,stone,3|wooden_wall,15,B,-,c,stick,3|grinder,125,U,3,stone_wall,1,can,1,stone_wall,1,stone,pebble,1,coral_wall,coral_polyp,1,stone_wall,stone,2|kiln,126,U,1,,1|kelp_wafer,25,f,kelp_leaf,1|fish_1,0,m|fish_2,0,m|fish_3,0,m";
  names = namesRaw.split(',');
  items = parseDefsRaw(defsRaw);
  const kelp = items.find(it => itemType(it)==='' && it.name==='kelp');
@@ -682,8 +681,8 @@ function parseDefsRaw(raw){
   }else{
    // generic item: d[2]=category, optional craft pairs d[3+]
    it.category=d[2]||'m';
-    it.cropFruit='';
-   for(let i=3;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
+    it.cropFruit=it.category==='c'?(d[3]||''):'';
+    if(it.category!=='c') for(let i=3;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
   }
   it.irreversible=true;
   out.push(it);
@@ -1128,7 +1127,8 @@ function buildDefsRows(){
   }else{
    // generic item: category + optional craft pairs
    parts.push(it.category||'m');
-   it.craft.forEach(c=>parts.push(c.name,c.count));
+    if((it.category||'m')==='c') parts.push(it.cropFruit||'',1);
+    else it.craft.forEach(c=>parts.push(c.name,c.count));
   }
   return parts;
  });
@@ -1205,16 +1205,6 @@ function buildDefsTableLua(){
  return 'catalog_defs={\n'+rows.join(',\n')+'\n}';
 }
 
-function buildCropDefs(){
- const cropItems = items.filter(it => itemType(it)==='' && it.category==='c');
- return 'crop_defs={'+cropItems.map(it=>`${it.name}={grow=${cropGrowTicks},food=false,fruit="${(it.cropFruit||'').replace(/\\/g,'\\\\').replace(/"/g,'\\"')}"}`).join(',')+'}';
-}
-
-function buildCropDefsRaw(){
- const cropItems = items.filter(it => itemType(it)==='' && it.category==='c');
- return cropItems.map(it=>`${it.name},${(it.cropFruit||'').replace(/\|/g,'').replace(/,/g,'')}`).join('|');
-}
-
 function buildCatalogLua(){
  const namesStr=buildNamesRaw();
  const defsStr=buildDefsRaw();
@@ -1222,15 +1212,14 @@ function buildCatalogLua(){
  const craftRowsStr=buildCraftRowsRaw();
  const utilRowsStr=buildUtilRowsRaw();
  const editorMetaRaw=buildEditorMetaRaw();
- const cropDefsRaw=buildCropDefsRaw();
- let out=`catalog_names_raw="${namesStr}"\n_catalog_defs_base="${defsStr}"\ncatalog_item_rows_raw="${itemRowsStr}"\ncatalog_craft_rows_raw="${craftRowsStr}"\ncatalog_util_rows_raw="${utilRowsStr}"\ncatalog_editor_meta_raw="${editorMetaRaw}"\ncrop_defs_raw="${cropDefsRaw}"\ncrop_grow_ticks=${cropGrowTicks}`;
+ let out=`catalog_names_raw="${namesStr}"\n_catalog_defs_base="${defsStr}"\ncatalog_item_rows_raw="${itemRowsStr}"\ncatalog_craft_rows_raw="${craftRowsStr}"\ncatalog_util_rows_raw="${utilRowsStr}"\ncatalog_editor_meta_raw="${editorMetaRaw}"`;
  out+='\n';
  out+=`crop_stage_names=split"small,medium,large"
 catalog_names,catalog_ids,catalog_item_rows,_wall_map,_mach_map,_loot_map={},{},{},{},{},{}
 crop_defs={}
 _catalog_ready=false
 function crop_stage(t0,g)return end
-function crop_state(t0,d)local s=min(1+flr((t-t0)/d.grow),3)return crop_stage_names[s],s>=3 end
+function crop_state(t0,d)local s=min(1+flr((t-t0)/200),3)return crop_stage_names[s],s>=3 end
 function catalog_rebuild()
  catalog_names=split(catalog_names_raw)
  catalog_ids,_wall_map,_mach_map,_loot_map={},{},{},{}
@@ -1244,23 +1233,21 @@ function catalog_rebuild()
   if(cat=="u" or band(f,8)>0)_mach_map[sp]=d[1]
   if(d[8] and d[8]!="")_loot_map[sp]=d[1]
  end
- for r in all(split(crop_defs_raw,"|")) do
+ for r in all(split(_catalog_defs_base,"|")) do
   local d=split(r,",")
-  local nm=d[1]
-  if(nm and nm!="")crop_defs[nm]={grow=crop_grow_ticks,food=false,fruit=d[2]or""}
+  local nm,cat,fruit=d[1],d[3],d[4]
+  if(cat=="c" and nm and nm!="")crop_defs[nm]={fruit=fruit or ""}
  end
  _catalog_ready=true
 end
 function catalog_ensure()if(not _catalog_ready)catalog_rebuild()end
-function catalog_export()return{names_raw=catalog_names_raw,defs_raw=_catalog_defs_base,item_rows_raw=catalog_item_rows_raw,craft_rows_raw=catalog_craft_rows_raw,util_rows_raw=catalog_util_rows_raw,crop_defs_raw=crop_defs_raw,crop_grow_ticks=crop_grow_ticks}end
-function catalog_import(names_raw,defs_raw,item_rows_raw,craft_rows_raw,util_rows_raw,crop_defs_raw_in,crop_grow_ticks_in)
+function catalog_export()return{names_raw=catalog_names_raw,defs_raw=_catalog_defs_base,item_rows_raw=catalog_item_rows_raw,craft_rows_raw=catalog_craft_rows_raw,util_rows_raw=catalog_util_rows_raw}end
+function catalog_import(names_raw,defs_raw,item_rows_raw,craft_rows_raw,util_rows_raw)
  if(names_raw)catalog_names_raw=names_raw
  if(defs_raw)_catalog_defs_base=defs_raw
  if(item_rows_raw)catalog_item_rows_raw=item_rows_raw
  if(craft_rows_raw)catalog_craft_rows_raw=craft_rows_raw
  if(util_rows_raw)catalog_util_rows_raw=util_rows_raw
- if(crop_defs_raw_in)crop_defs_raw=crop_defs_raw_in
- if(crop_grow_ticks_in)crop_grow_ticks=crop_grow_ticks_in
  catalog_rebuild()
 end
 `;
@@ -1327,38 +1314,18 @@ function parseCatalogLua(text){
  const editorMetaMatch=text.match(/catalog_editor_meta_raw\s*=\s*"([^"]*)"/);
  if(editorMetaMatch) parseEditorMetaRaw(editorMetaMatch[1]);
 
- const growMatch=text.match(/crop_grow_ticks\s*=\s*(\d+)/);
- if(growMatch) cropGrowTicks = +growMatch[1] || 200;
-
- // clear crop markers before applying parsed crop defs
- items.forEach(it=>{ if(itemType(it)===''){ it.cropFruit=''; if(it.category==='c') it.category='m'; }});
-
- // preferred: crop_defs_raw="crop_name,fruit|..."
- const cropRawMatch=text.match(/crop_defs_raw\s*=\s*"([^"]*)"/);
- if(cropRawMatch){
-  const rows=(cropRawMatch[1]||'').split('|').filter(Boolean);
-  rows.forEach(r=>{
-   const d=r.split(',');
-   const nm=(d[0]||'').trim();
-   const fruit=(d[1]||'').trim();
-   if(!nm)return;
-   const it=items.find(x=>itemType(x)==='' && x.name===nm);
-   if(it){ it.category='c'; it.cropFruit=fruit; }
-  });
- } else {
-  // fallback: legacy crop_defs table
-  const cropMatch=text.match(/crop_defs\s*=\s*\{([\s\S]*?)\}\s*\n\s*crop_stage_names/m);
-  if(cropMatch){
-   const re=/(\w+)\s*=\s*\{[\s\S]*?fruit\s*=\s*"([^"]*)"[\s\S]*?\}/g;
-   let m;
-   while((m=re.exec(cropMatch[1]))){
-    const nm = m[1];
-    const fruit = m[2] || '';
-    const it = items.find(x => itemType(x)==='' && x.name===nm);
-    if (it) {
-     it.category = 'c';
-     it.cropFruit = fruit;
-    }
+ // fallback for very old catalogs that stored crop fruit in legacy crop_defs table
+ const cropMatch=text.match(/crop_defs\s*=\s*\{([\s\S]*?)\}\s*\n\s*crop_stage_names/m);
+ if(cropMatch){
+  const re=/(\w+)\s*=\s*\{[\s\S]*?fruit\s*=\s*"([^"]*)"[\s\S]*?\}/g;
+  let m;
+  while((m=re.exec(cropMatch[1]))){
+   const nm = m[1];
+   const fruit = m[2] || '';
+   const it = items.find(x => itemType(x)==='' && x.name===nm);
+   if (it) {
+    it.category = 'c';
+    it.cropFruit = fruit;
    }
   }
  }

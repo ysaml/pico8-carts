@@ -43,7 +43,7 @@ function get_room_objs(g)
    local out={}
    local minx,maxx=rx*128,rx*128+127
    local miny,maxy=ry*128,ry*128+127
-   for o in all(objs[g] or {}) do
+   for o in all(objs[g]) do
       if o.x and o.y and o.x>=minx and o.x<=maxx and o.y>=miny and o.y<=maxy then
          add(out,o)
       end

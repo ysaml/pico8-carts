@@ -1,14 +1,18 @@
+-- constants
 CHUNK_PX=128
-WORLD_CHUNKS_X=3
-WORLD_CHUNKS_Y=3
-WORLD_PX_W=WORLD_CHUNKS_X*CHUNK_PX
-WORLD_PX_H=WORLD_CHUNKS_Y*CHUNK_PX
-WORLD_TILES_W=WORLD_CHUNKS_X*16
-WORLD_TILES_H=WORLD_CHUNKS_Y*16
+WORLD_CHUNKS=3
+WORLD_CHUNKS_X,WORLD_CHUNKS_Y=WORLD_CHUNKS,WORLD_CHUNKS
+WORLD_PX_W,WORLD_PX_H=WORLD_CHUNKS*CHUNK_PX,WORLD_CHUNKS*CHUNK_PX
+WORLD_TILES_W=WORLD_CHUNKS*16
+WORLD_TILES_H=WORLD_CHUNKS*16
+WORLD_STATE_MAGIC=0x4b57
+
+-- state
 map_draw_x,map_draw_y=0,0
 world_seed=0
-WORLD_STATE_MAGIC=0x4b57
 _base_map=nil
+catalog_ensure()
+_obj_names,_obj_ids=catalog_names,catalog_ids
 
 function load_map_from_file()
  reload(0x3200,0x3200,WORLD_TILES_W*WORLD_TILES_H,"mapdata.p8")
@@ -23,8 +27,6 @@ function load_map_from_file()
  reload(0x3200,0x3200,0x1100)
 end
 
-catalog_ensure()
-_obj_names,_obj_ids=catalog_names,catalog_ids
 function save_world_state()
  save_inv()
  local tw,mc=WORLD_TILES_W,WORLD_TILES_W*WORLD_TILES_H
@@ -58,8 +60,9 @@ function save_world_state()
  end
  for obj in all(objs.ingr) do wo(crop_defs[obj.name] and 2 or 1,obj) end
  for obj in all(objs.en) do
-  if obj.name=="fish" and ptr+6<=0x4300 then
-   poke(ptr,4) poke(ptr+1,0)
+  if obj.is_fish and ptr+6<=0x4300 then
+   local fi=_obj_ids[obj.name] or 0
+   poke(ptr,4) poke(ptr+1,fi)
    poke(ptr+2,flr(obj.x/8)) poke(ptr+3,flr(obj.y/8))
    poke2(ptr+4,0) ptr+=6 n+=1
   end
@@ -95,7 +98,7 @@ function load_world_state(skip_inv)
   local ox,oy=peek(ptr+2)*8+4,peek(ptr+3)*8+4
   local ex=peek2(ptr+4)
   ptr+=6 loaded=true
-  if tp==4 then create_fish(ox,oy)
+  if tp==4 then create_fish(ox,oy,name)
   elseif name then
    if tp==2 then create_crop(ox,oy,name,t-ex)
    elseif tp==1 then

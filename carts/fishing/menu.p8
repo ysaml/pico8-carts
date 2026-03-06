@@ -40,15 +40,26 @@ end
 -- world generation
 ----------------------------
 CHUNK_PX=128
-WORLD_CHUNKS_X=3
-WORLD_CHUNKS_Y=3
-WORLD_TILES_W=WORLD_CHUNKS_X*16
-WORLD_TILES_H=WORLD_CHUNKS_Y*16
+WORLD_CHUNKS=9
+WORLD_CHUNKS_X,WORLD_CHUNKS_Y=WORLD_CHUNKS,WORLD_CHUNKS
+WORLD_TILES_W=WORLD_CHUNKS*16
+WORLD_TILES_H=WORLD_CHUNKS*16
 world_seed=0
 tg_pad=4
 tg_w,tg_h=WORLD_TILES_W+tg_pad*2,WORLD_TILES_H+tg_pad*2
 tg={}
 tg_tiles=split'1,2,3,4,5,6,16,17,18,19,20,21,22,22,22'
+
+function _set_world_chunks(n)
+ WORLD_CHUNKS=max(1,flr(n or WORLD_CHUNKS))
+ WORLD_CHUNKS_X,WORLD_CHUNKS_Y=WORLD_CHUNKS,WORLD_CHUNKS
+ WORLD_TILES_W=WORLD_CHUNKS*16
+ WORLD_TILES_H=WORLD_CHUNKS*16
+ tg_w,tg_h=WORLD_TILES_W+tg_pad*2,WORLD_TILES_H+tg_pad*2
+end
+
+_world_edge=3
+_fish_min=8 _fish_max=14 _fish_edge=_world_edge
 
 function _tg_idx(v)
  return mid(0,v,15)
@@ -107,12 +118,14 @@ function clear_obj_file()
  poke2(0x3200, 0)
  cstore(0x3200, 0x3200, 2, "objdata.p8")
 end
-_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer"
+_world_chunks=3
+_set_world_chunks(_world_chunks)
+_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer,fish_1,fish_2,fish_3"
+_fish_n=split"fish_1,fish_2,fish_3"
 _sc_n=split"stone,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
 _sc_w=split"5,34,10,5,100,3,33,31,30,1"
-_sc_mode=0 _sc_dens=6 _sc_clumps=7 _sc_clump_r=10
-_fish_min=3 _fish_max=5 _fish_edge=2
-_rm_spawn_min=8 _rm_spawn_max=10 _rm_chunk_overlap=3
+_sc_mode=0 _sc_dens=3 _sc_clumps=6 _sc_clump_r=4
+_rm_spawn_min=1 _rm_spawn_max=2 _rm_chunk_overlap=1
 _rooms={{w=4,h=3,tiles=split"63,63,255,255,255,255,255,255,255,255,63,63",items={},scatter=10},{w=3,h=2,tiles=split"255,63,63,63,63,63",items={},scatter=10},{w=6,h=4,tiles=split"63,255,255,255,255,255,63,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=4,h=3,tiles=split"255,63,63,63,63,63,47,63,63,63,63,63",items={},scatter=10},{w=6,h=4,tiles=split"255,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=6,h=3,tiles=split"63,63,63,63,63,255,63,255,255,63,63,63,63,255,255,255,255,63",items={},scatter=10},{w=5,h=3,tiles=split"255,255,63,63,63,63,63,63,47,255,63,63,255,255,255",items={},scatter=10},{w=5,h=3,tiles=split"255,255,255,255,58,255,255,255,255,58,58,58,255,255,255",items={},scatter=10},{w=4,h=3,tiles=split"58,255,255,255,58,255,255,58,255,255,255,58",items={},scatter=10},{w=6,h=2,tiles=split"58,255,255,255,255,58,255,255,255,255,255,255",items={},scatter=10},{w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=10,h=8,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=11,h=9,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=8}}
 _rmpl_base={}
 
@@ -129,8 +142,8 @@ function _roll_rooms()
   -- migrate legacy editor placements that were chunk-snapped at chunk origin
   if rm and tx and ty and tx%16==0 and ty%16==0 then
    local gx,gy=flr(tx/16),flr(ty/16)
-   tx=mid(0,gx*16+flr((16-rm.w)/2),WORLD_TILES_W-rm.w)
-   ty=mid(0,gy*16+flr((16-rm.h)/2),WORLD_TILES_H-rm.h)
+   tx=mid(_world_edge,gx*16+flr((16-rm.w)/2),WORLD_TILES_W-rm.w-_world_edge)
+   ty=mid(_world_edge,gy*16+flr((16-rm.h)/2),WORLD_TILES_H-rm.h-_world_edge)
   end
   add(_rmpl,{ri,tx,ty,ch})
  end
@@ -209,10 +222,10 @@ function _roll_rooms()
    local jy=min(2,max(0,cy))
    local ox=(jx>0) and (flr(rnd(jx*2+1))-jx) or 0
    local oy=(jy>0) and (flr(rnd(jy*2+1))-jy) or 0
-    local tx=mid(0, gx*16+cx+ox, WORLD_TILES_W-rm.w)
-    local ty=mid(0, gy*16+cy+oy, WORLD_TILES_H-rm.h)
+    local tx=mid(_world_edge, gx*16+cx+ox, WORLD_TILES_W-rm.w-_world_edge)
+    local ty=mid(_world_edge, gy*16+cy+oy, WORLD_TILES_H-rm.h-_world_edge)
     local cgx,cgy,gk=_room_chunk(rm,tx,ty)
-    if (chunk_n[gk] or 0)<chunk_cap and tx+rm.w<=WORLD_TILES_W and ty+rm.h<=WORLD_TILES_H then
+    if (chunk_n[gk] or 0)<chunk_cap and tx+rm.w<=WORLD_TILES_W-_world_edge and ty+rm.h<=WORLD_TILES_H-_world_edge then
     local ok=true
     for j=1,#_rmpl do
      if _rmpl_on[j] then
@@ -259,7 +272,7 @@ function scatter_pickups()
  local _blk,_blk_l={},{}
  local function _k(tx,ty)return ty*WORLD_TILES_W+tx end
  local function _inside(tx,ty)
-  return tx>=1 and tx<=WORLD_TILES_W-2 and ty>=1 and ty<=WORLD_TILES_H-2
+  return tx>=_world_edge and tx<=WORLD_TILES_W-1-_world_edge and ty>=_world_edge and ty<=WORLD_TILES_H-1-_world_edge
  end
  local function _mark_blk(tx,ty)
   if tx<0 or tx>=WORLD_TILES_W or ty<0 or ty>=WORLD_TILES_H then return end
@@ -322,7 +335,10 @@ function scatter_pickups()
   local k=_k(tx,ty)
   if used[k] or occ[k] or _blk[k] or fget(mget(tx,ty),0) then return false end
   if p+6>0x4300 then return false end
-  poke(p,4) poke(p+1,0)
+    local fnm=_fish_n[1+flr(rnd(#_fish_n))]
+    local fi=_cidx(fnm)
+    if fi==0 then return false end
+    poke(p,4) poke(p+1,fi)
   poke(p+2,tx) poke(p+3,ty)
   poke2(p+4,0)
   used[k]=true

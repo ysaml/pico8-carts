@@ -59,7 +59,7 @@ end
 
 function spawn_o(x,y,ingr)
  local s=create_obj(x,y)
- s.z,s.vz,s.ang,s.buffer,s.name,s.state=-1,0.8,0,-1,ingr,"static"
+ s.z,s.vz,s.ang,s.buffer,s.name=-1,0.8,0,-1,ingr
  s.isfood,s.always_update=itms[ingr] and itms[ingr].cat=="f",true
  s.update=function(s)s.z=abs(sin(t/128+s.animt))*1.5 end
  s.use=delete_registered
@@ -68,10 +68,12 @@ function spawn_o(x,y,ingr)
  return s
 end
 
-function create_fish(x,y)
+function create_fish(x,y,fish_name)
+ local nm=(fish_name and fish_name!="") and fish_name or "fish_1"
  local f=create_obj(x,y)
- f.name,f.state,f.target_x,f.target_y,f.hunger,f.eaten=
-  "fish","wander",x,y,0,function(s)s.hunger+=10 sfx(7)end
+ f.name,f.target_x,f.target_y,f.hunger,f.eaten=
+  nm,x,y,0,function(s)s.hunger+=10 sfx(7)end
+ f.is_fish=true
  f.regs,f.update={objs.to_update,objs.to_draw[2],objs.en},function(f)
   local fx,fy=f.x,f.y
   f.animt+=.01
@@ -115,13 +117,13 @@ function create_crop(x,y,name,t0)
  local def=crop_defs[name]
  if(not def)return
  local k=create_obj(x,y)
- k.uses, k.name,k.isfood, k.t0=0,name,def.food,t0 or t
+ k.uses, k.name,k.isfood, k.t0=0,name,false,t0 or t
  k.update=function(k)
   k.animt+=.01
   k.state,k.can_pick=crop_state(k.t0,crop_defs[k.name])
  end
  k.use=function(k)
-  k.uses=(k.uses or 0)+1
+  k.uses+=1
   if k.uses>=3 then 
     k.t0,k.uses=t,0
     spawn_o(k.x,k.y,crop_defs[k.name].fruit)

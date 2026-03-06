@@ -82,11 +82,7 @@ function init_game(is_load)
     _ru2i={objs.to_update,objs.to_draw[2],objs.ingr}
     load_map_from_file()
 
-    if is_load and has_world_save then
-        load_world_state()
-    else
-        load_world_state(true)
-    end
+    load_world_state(not(is_load and has_world_save))
 
     rx = flr(WORLD_CHUNKS_X / 2)
     ry = flr(WORLD_CHUNKS_Y / 2)
@@ -105,7 +101,7 @@ function init_game(is_load)
     shkx, shky, camrx, camry, anim_info = 0, 0, 0, 0, {}
 
     for d in all(split2d(
-    "pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|fish,wander,.05,80,81,82,83,84|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108"))do
+    "pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108"))do
     if(not anim_info[d[1]])anim_info[d[1]]={dt=d[3]}
     local f={} for i=4,#d do add(f,d[i])end
     anim_info[d[1]][d[2]]=f
@@ -143,22 +139,16 @@ function start_transition(nrx, nry)
     -- save_game_meta()
 end
 
--- [opt] dispatch table: replaces if/elseif chain, O(1) lookup
-local _upd = {
-    transition = function() update_transition() end,
-    playing = function() 
-        if (inv) upd_inv() 
-        t += 1 
-    end
+local _upd={
+    transition=update_transition,
+    playing=function()if(inv)upd_inv()t+=1 end
 }
 function _update60()
     local uobjs = objs.to_update
-    local rx0, rx1 = rx * 128, (rx + 1) * 128
-    local ry0, ry1 = ry * 128, (ry + 1) * 128
+    local rx0=rx*128 local rx1=rx0+128
+    local ry0=ry*128 local ry1=ry0+128
     for obj in all(uobjs) do
-        if obj == pl or obj.always_update then
-            obj:update()
-        elseif game_state == "playing" and obj.x >= rx0 and obj.x <= rx1 and obj.y >= ry0 and obj.y <= ry1 then
+        if obj==pl or obj.always_update or (game_state=="playing" and obj.x>=rx0 and obj.x<=rx1 and obj.y>=ry0 and obj.y<=ry1) then
             obj:update()
         end
     end
@@ -197,10 +187,7 @@ function draw_playing()
     pal()
 end
 
--- [opt] dispatch table for draw: no repeated game_state string compares
-local _drw = {
-    playing = draw_playing, transition = draw_playing
-}
+local _drw={playing=draw_playing,transition=draw_playing}
 function _draw()
     local f = _drw[game_state]
     if (f) f()

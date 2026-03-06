@@ -133,6 +133,8 @@ canvas{image-rendering:pixelated;}
     <input type="number" id="fish-max" min="0" max="64" value="14">
     <label>Fish Edge Pad:</label>
     <input type="number" id="fish-edge" min="0" max="16" value="2">
+    <label>World Chunks:</label>
+    <input type="number" id="world-chunks" min="1" max="32" value="9" oninput="updateWorldChunksFromInput()">
     <label>Room Spawn Min:</label>
     <input type="number" id="rm-spawn-min" min="1" max="20" value="1" oninput="rerollWorldMapSimulation()">
     <label>Room Spawn Max:</label>
@@ -212,7 +214,7 @@ canvas{image-rendering:pixelated;}
    <div class="wm-legend">
     <span style="background:var(--accent)"></span> Room overlays &nbsp;
     <span style="background:rgba(0,228,54,.4)"></span> Chunk boundaries &nbsp;
-   Grid: 48×48 tiles, each cell = 14px
+    Grid: <span id="wm-grid-label">144×144</span> tiles, each cell = <span id="wm-cell-label">4</span>px
    </div>
   </div>
   <div style="min-width:200px;">
@@ -334,6 +336,7 @@ let scatterClumpR = 4;
 let fishMin = 8;
 let fishMax = 14;
 let fishEdge = 2;
+let worldChunks = 9;
 let rmSpawnMin = 1;
 let rmSpawnMax = 2;
 let rmChunkOverlap = 1;
@@ -346,6 +349,38 @@ let wmSimSeed = 1;
 let selectedTile = 255; // 255 = transparent
 let tileTool = 'paint'; // 'paint', 'erase', 'item'
 let currentRoom = -1;
+
+const CHUNK_TILES = 16;
+
+function _clampWorldChunks(v) {
+ const n = Math.floor(Number(v) || 9);
+ return Math.max(1, Math.min(32, n));
+}
+
+function worldTilesW() {
+ return worldChunks * CHUNK_TILES;
+}
+
+function worldTilesH() {
+ return worldChunks * CHUNK_TILES;
+}
+
+function updateWorldSizeLabels(cellSize) {
+ const grid = `${worldTilesW()}×${worldTilesH()}`;
+ const gridEl = document.getElementById('wm-grid-label');
+ const cellEl = document.getElementById('wm-cell-label');
+ if (gridEl) gridEl.textContent = grid;
+ if (cellEl && Number.isFinite(cellSize)) cellEl.textContent = String(cellSize);
+}
+
+function updateWorldChunksFromInput() {
+ const el = document.getElementById('world-chunks');
+ if (!el) return;
+ worldChunks = _clampWorldChunks(el.value);
+ el.value = worldChunks;
+ rerollWorldMapSimulation();
+ renderScatterPreview();
+}
 
 // ── Spritesheet ──
 let gfxPixels = null;
@@ -750,16 +785,16 @@ function renderScatterPreview() {
  const dens = parseFloat(document.getElementById('sc-dens').value);
  const clumps = parseInt(document.getElementById('sc-clumps').value) || 6;
  const clumpR = parseInt(document.getElementById('sc-clump-r').value) || 4;
- const gridW = 48, gridH = 48;
+ const gridW = worldTilesW(), gridH = worldTilesH();
  const cellW = W / gridW, cellH = H / gridH;
 
  // Draw chunk grid
  ctx.strokeStyle = 'rgba(0,228,54,0.2)';
  ctx.lineWidth = 1;
- for (let i = 0; i <= 3; i++) {
+ for (let i = 0; i <= worldChunks; i++) {
   ctx.beginPath();
-  ctx.moveTo(i * W / 3, 0); ctx.lineTo(i * W / 3, H);
-  ctx.moveTo(0, i * H / 3); ctx.lineTo(W, i * H / 3);
+  ctx.moveTo(i * W / worldChunks, 0); ctx.lineTo(i * W / worldChunks, H);
+  ctx.moveTo(0, i * H / worldChunks); ctx.lineTo(W, i * H / worldChunks);
   ctx.stroke();
  }
 
@@ -848,7 +883,7 @@ function renderScatterPreview() {
  // Legend
  ctx.fillStyle = '#7e7e8e';
  ctx.font = '10px sans-serif';
- ctx.fillText(['Scattered','Clumped','Ruins'][mode] + ' — density ' + dens + '%', 4, H - 4);
+ ctx.fillText(['Scattered','Clumped','Ruins'][mode] + ' — density ' + dens + '% — ' + worldChunks + '×' + worldChunks + ' chunks', 4, H - 4);
 }
 
 // ═══════════════════════════════════════
@@ -1343,8 +1378,8 @@ function renderItemPlaceSelect() {
 // WORLD MAP
 // ═══════════════════════════════════════
 
-const WM_CELL = 14; // px per tile in world map view
-const WM_W = 48, WM_H = 48;
+const WM_CANVAS_MAX = 672;
+const WM_CELL_MIN = 3;
 
 function _simRand(seedObj) {
  seedObj.v = (seedObj.v * 16807 + 0) % 2147483647;
@@ -1352,11 +1387,12 @@ function _simRand(seedObj) {
 }
 
 function _simulateRoomSpawns(seedVal) {
- const CHUNK_TILES = 16;
  const out = [];
  const elig = [];
  let sw = 0;
  const chunkN = {};
+ const worldW = worldTilesW();
+ const worldH = worldTilesH();
  const spawnMin = Math.max(1, Math.floor(rmSpawnMin || 1));
  const spawnMax = Math.max(spawnMin, Math.floor(rmSpawnMax || spawnMin));
  const chunkCap = Math.max(1, Math.floor(rmChunkOverlap || 1));
@@ -1392,16 +1428,16 @@ function _simulateRoomSpawns(seedVal) {
   sw -= (+rm.scatter || 0);
 
   for (let att = 0; att < 80; att++) {
-   const gx = Math.floor(_simRand(seedObj) * 3);
-   const gy = Math.floor(_simRand(seedObj) * 3);
+    const gx = Math.floor(_simRand(seedObj) * worldChunks);
+    const gy = Math.floor(_simRand(seedObj) * worldChunks);
    const cx = Math.floor((CHUNK_TILES - rm.w) / 2);
    const cy = Math.floor((CHUNK_TILES - rm.h) / 2);
    const jx = Math.min(2, Math.max(0, cx));
    const jy = Math.min(2, Math.max(0, cy));
    const ox = jx > 0 ? (Math.floor(_simRand(seedObj) * (jx * 2 + 1)) - jx) : 0;
    const oy = jy > 0 ? (Math.floor(_simRand(seedObj) * (jy * 2 + 1)) - jy) : 0;
-   const tx = Math.max(0, Math.min(WM_W - rm.w, gx * CHUNK_TILES + cx + ox));
-   const ty = Math.max(0, Math.min(WM_H - rm.h, gy * CHUNK_TILES + cy + oy));
+  const tx = Math.max(0, Math.min(worldW - rm.w, gx * CHUNK_TILES + cx + ox));
+  const ty = Math.max(0, Math.min(worldH - rm.h, gy * CHUNK_TILES + cy + oy));
    const gk = gx + ':' + gy;
    if ((chunkN[gk] || 0) >= chunkCap) continue;
 
@@ -1451,9 +1487,14 @@ function rerollWorldMapSimulation() {
 function renderWorldMap() {
  const c = document.getElementById('worldmap-canvas');
  const ctx = c.getContext('2d');
- const S = WM_CELL;
- c.width = WM_W * S;
- c.height = WM_H * S;
+ const worldW = worldTilesW();
+ const worldH = worldTilesH();
+ const S = Math.max(WM_CELL_MIN, Math.floor(WM_CANVAS_MAX / Math.max(worldW, worldH)));
+ c.width = worldW * S;
+ c.height = worldH * S;
+ c.style.width = c.width + 'px';
+ c.style.height = c.height + 'px';
+ updateWorldSizeLabels(S);
 
  // Background — dark ocean
  ctx.fillStyle = '#1d2b53';
@@ -1461,8 +1502,8 @@ function renderWorldMap() {
 
  // Tile grid dots
  ctx.fillStyle = 'rgba(255,255,255,0.05)';
- for (let y = 0; y < WM_H; y++) {
-  for (let x = 0; x < WM_W; x++) {
+ for (let y = 0; y < worldH; y++) {
+  for (let x = 0; x < worldW; x++) {
    ctx.fillRect(x * S, y * S, S - 1, S - 1);
   }
  }
@@ -1470,12 +1511,12 @@ function renderWorldMap() {
  // Chunk boundaries
  ctx.strokeStyle = 'rgba(0,228,54,0.3)';
  ctx.lineWidth = 1;
- for (let i = 0; i <= 3; i++) {
+ for (let i = 0; i <= worldChunks; i++) {
   ctx.beginPath();
-  ctx.moveTo(i * 16 * S + 0.5, 0);
-  ctx.lineTo(i * 16 * S + 0.5, c.height);
-  ctx.moveTo(0, i * 16 * S + 0.5);
-  ctx.lineTo(c.width, i * 16 * S + 0.5);
+  ctx.moveTo(i * CHUNK_TILES * S + 0.5, 0);
+  ctx.lineTo(i * CHUNK_TILES * S + 0.5, c.height);
+  ctx.moveTo(0, i * CHUNK_TILES * S + 0.5);
+  ctx.lineTo(c.width, i * CHUNK_TILES * S + 0.5);
   ctx.stroke();
  }
 
@@ -1511,9 +1552,10 @@ function renderWorldMap() {
  // Chunk labels
  ctx.fillStyle = 'rgba(255,255,255,0.3)';
  ctx.font = '10px sans-serif';
- for (let cy = 0; cy < 3; cy++) {
-  for (let cx = 0; cx < 3; cx++) {
-   ctx.fillText(`Chunk ${cx},${cy}`, cx * 16 * S + 4, cy * 16 * S + 14);
+ const labelStep = Math.max(1, Math.floor(worldChunks / 3));
+ for (let cy = 0; cy < worldChunks; cy += labelStep) {
+  for (let cx = 0; cx < worldChunks; cx += labelStep) {
+   ctx.fillText(`Chunk ${cx},${cy}`, cx * CHUNK_TILES * S + 4, cy * CHUNK_TILES * S + 14);
   }
  }
 
@@ -1561,6 +1603,12 @@ function doExport() {
  document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
 
  let lua = '';
+
+ worldChunks = _clampWorldChunks(document.getElementById('world-chunks').value);
+ document.getElementById('world-chunks').value = worldChunks;
+
+ // world size
+ lua += `_world_chunks=${worldChunks}\n`;
 
  // catalog names for index lookup
  if (catalogNames.length > 0) {
@@ -1639,6 +1687,7 @@ function saveConfig() {
 
  const data = {
   scatter: { items: scatterItems, mode: scatterMode, dens: scatterDens, clumps: scatterClumps, clumpR: scatterClumpR, fishMin, fishMax, fishEdge, rmSpawnMin, rmSpawnMax, rmChunkOverlap },
+  worldChunks,
   rooms,
   placements: [],
   catalogNames
@@ -1686,10 +1735,15 @@ function _applyConfigData(data) {
     document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
   updateScatterMode();
  }
+   if (data.worldChunks != null) {
+    worldChunks = _clampWorldChunks(data.worldChunks);
+   }
  if (data.rooms) rooms = data.rooms;
  if (data.placements) placements = data.placements;
  if (data.catalogNames) catalogNames = data.catalogNames;
  rebuildCatalogSpriteIds();
+ const wcEl = document.getElementById('world-chunks');
+ if (wcEl) wcEl.value = worldChunks;
  currentRoom = rooms.length > 0 ? 0 : -1;
  renderScatterTable();
  renderRoomList();
@@ -1725,6 +1779,11 @@ async function loadConfig() {
 
 function _parseLuaExport(text) {
  const data = { scatter: {}, rooms: [], placements: [], catalogNames: [] };
+
+ const wchM = text.match(/\bWORLD_CHUNKS\s*=\s*(\d+)/);
+ if (wchM) data.worldChunks = _clampWorldChunks(parseInt(wchM[1], 10));
+ const wch2M = text.match(/\b_world_chunks\s*=\s*(\d+)/);
+ if (wch2M) data.worldChunks = _clampWorldChunks(parseInt(wch2M[1], 10));
 
  function extractLuaTableBody(src, key) {
   const k = src.indexOf(key);
@@ -1855,6 +1914,8 @@ async function importFromClipboard() {
 function init() {
  updateScatterMode();
  updateDensVal();
+ worldChunks = _clampWorldChunks(worldChunks);
+ document.getElementById('world-chunks').value = worldChunks;
  document.getElementById('rm-spawn-min').value = rmSpawnMin;
  document.getElementById('rm-spawn-max').value = rmSpawnMax;
  document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
