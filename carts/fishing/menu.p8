@@ -39,24 +39,13 @@ end
 ----------------------------
 -- world generation
 ----------------------------
-CHUNK_PX=128
-WORLD_CHUNKS=9
-WORLD_CHUNKS_X,WORLD_CHUNKS_Y=WORLD_CHUNKS,WORLD_CHUNKS
-WORLD_TILES_W=WORLD_CHUNKS*16
-WORLD_TILES_H=WORLD_CHUNKS*16
+WORLD_CHUNKS_X,WORLD_CHUNKS_Y=1,1
+WORLD_TILES_W,WORLD_TILES_H=16,16
 world_seed=0
 tg_pad=4
 tg_w,tg_h=WORLD_TILES_W+tg_pad*2,WORLD_TILES_H+tg_pad*2
 tg={}
 tg_tiles=split'1,2,3,4,5,6,16,17,18,19,20,21,22,22,22'
-
-function _set_world_chunks(n)
- WORLD_CHUNKS=max(1,flr(n or WORLD_CHUNKS))
- WORLD_CHUNKS_X,WORLD_CHUNKS_Y=WORLD_CHUNKS,WORLD_CHUNKS
- WORLD_TILES_W=WORLD_CHUNKS*16
- WORLD_TILES_H=WORLD_CHUNKS*16
- tg_w,tg_h=WORLD_TILES_W+tg_pad*2,WORLD_TILES_H+tg_pad*2
-end
 
 _world_edge=3
 _fish_min=8 _fish_max=14 _fish_edge=_world_edge
@@ -118,14 +107,11 @@ function clear_obj_file()
  poke2(0x3200, 0)
  cstore(0x3200, 0x3200, 2, "objdata.p8")
 end
-_world_chunks=3
-_set_world_chunks(_world_chunks)
 _cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer,fish_1,fish_2,fish_3"
 _fish_n=split"fish_1,fish_2,fish_3"
 _sc_n=split"stone,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
 _sc_w=split"5,34,10,5,100,3,33,31,30,1"
 _sc_mode=0 _sc_dens=3 _sc_clumps=6 _sc_clump_r=4
-_rm_spawn_min=1 _rm_spawn_max=2 _rm_chunk_overlap=1
 _rooms={{w=4,h=3,tiles=split"63,63,255,255,255,255,255,255,255,255,63,63",items={},scatter=10},{w=3,h=2,tiles=split"255,63,63,63,63,63",items={},scatter=10},{w=6,h=4,tiles=split"63,255,255,255,255,255,63,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=4,h=3,tiles=split"255,63,63,63,63,63,47,63,63,63,63,63",items={},scatter=10},{w=6,h=4,tiles=split"255,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=6,h=3,tiles=split"63,63,63,63,63,255,63,255,255,63,63,63,63,255,255,255,255,63",items={},scatter=10},{w=5,h=3,tiles=split"255,255,63,63,63,63,63,63,47,255,63,63,255,255,255",items={},scatter=10},{w=5,h=3,tiles=split"255,255,255,255,58,255,255,255,255,58,58,58,255,255,255",items={},scatter=10},{w=4,h=3,tiles=split"58,255,255,255,58,255,255,58,255,255,255,58",items={},scatter=10},{w=6,h=2,tiles=split"58,255,255,255,255,58,255,255,255,255,255,255",items={},scatter=10},{w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=10,h=8,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=11,h=9,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=8}}
 _rmpl_base={}
 
@@ -151,7 +137,7 @@ function _roll_rooms()
  for i=1,#_rmpl do
   add(_rmpl_on, rnd(100)<(_rmpl[i][4] or 100))
  end
- -- scatter: spawn only 1 or 2 rooms from room data, centered in chosen chunk
+ -- scatter: spawn exactly 1 room from room data, centered in chosen chunk
  local elig={}
  local sw=0
  for ri=1,#_rooms do
@@ -163,12 +149,6 @@ function _roll_rooms()
  end
  if #elig==0 then return end
 
- local rmin=max(1,flr(_rm_spawn_min or 1))
- local rmax=max(rmin,flr(_rm_spawn_max or rmin))
- local want=rmin+flr(rnd(rmax-rmin+1))
- local chunk_cap=max(1,flr(_rm_chunk_overlap or 1))
- local spawned=0
- local used_room={}
  local chunk_n={}
 
  local function _cgk(gx,gy)return gx..":"..gy end
@@ -195,62 +175,51 @@ function _roll_rooms()
   local r=rnd(sw)
   for ri in all(elig) do
    local rm=_rooms[ri]
-   if not used_room[ri] then
-    r-=(rm.scatter or 0)
-    if r<=0 then return ri end
-   end
+   r-=(rm.scatter or 0)
+   if r<=0 then return ri end
   end
-  for ri in all(elig) do
-   if not used_room[ri] then return ri end
-  end
-  return nil
+  return elig[#elig]
  end
 
- for n=1,want do
-  local ri=_pick_room()
-  if not ri then break end
-  local rm=_rooms[ri]
-  used_room[ri]=true
-  sw-=rm.scatter or 0
+ local ri=_pick_room()
+ if not ri then return end
+ local rm=_rooms[ri]
 
-  for att=1,80 do
-   local gx=flr(rnd(WORLD_CHUNKS_X))
-   local gy=flr(rnd(WORLD_CHUNKS_Y))
-   local cx=flr((16-rm.w)/2)
-   local cy=flr((16-rm.h)/2)
-   local jx=min(2,max(0,cx))
-   local jy=min(2,max(0,cy))
-   local ox=(jx>0) and (flr(rnd(jx*2+1))-jx) or 0
-   local oy=(jy>0) and (flr(rnd(jy*2+1))-jy) or 0
-    local tx=mid(_world_edge, gx*16+cx+ox, WORLD_TILES_W-rm.w-_world_edge)
-    local ty=mid(_world_edge, gy*16+cy+oy, WORLD_TILES_H-rm.h-_world_edge)
-    local cgx,cgy,gk=_room_chunk(rm,tx,ty)
-    if (chunk_n[gk] or 0)<chunk_cap and tx+rm.w<=WORLD_TILES_W-_world_edge and ty+rm.h<=WORLD_TILES_H-_world_edge then
-    local ok=true
-    for j=1,#_rmpl do
-     if _rmpl_on[j] then
-      local p=_rmpl[j] local pr=_rooms[p[1]]
-      if pr then
-       local pgx,pgy,pgk=_room_chunk(pr,p[2],p[3])
-       if pgk!=gk then
-        if tx<p[2]+pr.w+2 and tx+rm.w>p[2]-2 and
-          ty<p[3]+pr.h+2 and ty+rm.h>p[3]-2 then
-        ok=false break
-        end
+ for att=1,80 do
+  local gx=flr(rnd(WORLD_CHUNKS_X))
+  local gy=flr(rnd(WORLD_CHUNKS_Y))
+  local cx=flr((16-rm.w)/2)
+  local cy=flr((16-rm.h)/2)
+  local jx=min(2,max(0,cx))
+  local jy=min(2,max(0,cy))
+  local ox=(jx>0) and (flr(rnd(jx*2+1))-jx) or 0
+  local oy=(jy>0) and (flr(rnd(jy*2+1))-jy) or 0
+   local tx=mid(_world_edge, gx*16+cx+ox, WORLD_TILES_W-rm.w-_world_edge)
+   local ty=mid(_world_edge, gy*16+cy+oy, WORLD_TILES_H-rm.h-_world_edge)
+   local cgx,cgy,gk=_room_chunk(rm,tx,ty)
+   if tx+rm.w<=WORLD_TILES_W-_world_edge and ty+rm.h<=WORLD_TILES_H-_world_edge then
+   local ok=true
+   for j=1,#_rmpl do
+    if _rmpl_on[j] then
+     local p=_rmpl[j] local pr=_rooms[p[1]]
+     if pr then
+      local pgx,pgy,pgk=_room_chunk(pr,p[2],p[3])
+      if pgk!=gk then
+       if tx<p[2]+pr.w+2 and tx+rm.w>p[2]-2 and
+         ty<p[3]+pr.h+2 and ty+rm.h>p[3]-2 then
+       ok=false break
        end
       end
      end
     end
-    if ok then
-     add(_rmpl,{ri,tx,ty,100})
-     add(_rmpl_on,true)
-      chunk_n[gk]=(chunk_n[gk] or 0)+1
-     spawned+=1
-     break
-    end
+   end
+   if ok then
+    add(_rmpl,{ri,tx,ty,100})
+    add(_rmpl_on,true)
+     chunk_n[gk]=(chunk_n[gk] or 0)+1
+    break
    end
   end
-  if spawned>=want then break end
  end
 end
 

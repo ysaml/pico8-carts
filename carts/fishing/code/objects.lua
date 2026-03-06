@@ -57,12 +57,31 @@ function update_bubble(s)
  if(s.r<.7)delete_registered(s)
 end
 
-function spawn_o(x,y,ingr)
+function spawn_o(x,y,ingr,z)
  local s=create_obj(x,y)
- s.z,s.vz,s.ang,s.buffer,s.name=-1,0.8,0,-1,ingr
+ s.z,s.vz,s.ang,s.buffer,s.name=z or -65,0.8,0,-1,ingr
  s.isfood=itms[ingr] and itms[ingr].cat=="f"
- s.update=function(s) end
- s.use=delete_registered
+ s.update=function(s)
+  if not s.flr then
+    if s.z >= 0 then
+      s.flr = true
+      s.can_pick = true
+      create_smoke(s.x, s.y, 4)
+    end
+    s.vx = sin(t /60 ) * rnd(0.5)
+    s.z += s.vz
+    s.x += s.vx
+  elseif s.z < 8 then
+    s.z = abs(sin(t / 128 + s.animt)) * 1.5
+  end
+end
+ s.use=function(s)
+  s.uses+=1
+  if s.uses>=3 then 
+    delete_registered(s)
+  end
+  s.shake=20
+ end
  s.regs=_ru2i
  register_to_regs(s)
  return s
@@ -83,7 +102,7 @@ function create_fish(x,y,fish_name)
   -- update target
   if f.hungry then
    local best=10000
-   for i in all(get_room_objs"ingr") do
+   for i in all(objs.ingr) do
     if i.isfood then
      local d=dist_sq(f.x,f.y,i.x,i.y)
      if d<best then
@@ -99,7 +118,7 @@ function create_fish(x,y,fish_name)
   if f.tar then
    f.tx,f.ty=f.tar.x,f.tar.y
   elseif(not f.tx or dist_sq(f.x,f.y,f.tx,f.ty)<9)then
-   f.tx,f.ty=rx*128+rnd'120',ry*128+rnd'120'
+    f.tx,f.ty=rnd(WORLD_TILES_W*8),rnd(WORLD_TILES_H*8)
   end
 
   -- move + physics

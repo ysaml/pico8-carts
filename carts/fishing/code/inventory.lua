@@ -1,28 +1,9 @@
 catalog_ensure()
-_inv_names,_inv_ids=catalog_names,catalog_ids
 
 function _mk_slot(nm,d,n)return{name=nm,spr=d.spr,n=n,tool=d.tool,stack=d.stack}end
 
-function _rw_slots(sl,off,cnt,w)
- for i=1,cnt do
-  if w then
-   local s=sl[i]
-   dset(off+i,s and(_inv_ids[s.name]or 0)*100+s.n or 0)
-  else
-   local v=flr(dget(off+i))
-   if v>0 then
-    local nm=_inv_names[flr(v/100)]
-    if(nm and itms[nm])sl[i]=_mk_slot(nm,itms[nm],v%100)
-   else sl[i]=nil end
-  end
- end
-end
-
-function save_inv()_rw_slots(inv.slots,15,15,true)_rw_slots(inv.cslots,30,4,true)end
-function load_inv()_rw_slots(inv.slots,15,15)_rw_slots(inv.cslots,30,4)end
-
 function init_inv()
- inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},eq=1,mobj=nil,mslots={},mrunning=false,mtimer=0,lobj=nil,lslots={}}
+ inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},eq=1,eqn="net",mobj=nil,mslots={},mrunning=false,mtimer=0,lobj=nil,lslots={}}
  inv_add"net"
 end
 
@@ -76,7 +57,15 @@ for d in all(split2d(catalog_util_rows_raw or""))do
  end
 end
 
-function inv_tool()return inv.slots[inv.eq]end
+function inv_tool()
+ local n=inv.eqn
+ if(not n)return
+ for i=1,15 do
+  local s=inv.slots[i]
+  if s and s.tool and s.name==n then inv.eq=i return s end
+ end
+ inv.eq=0
+end
 
 function get_uslot(i)
  if inv.lobj and i>=26 and i<=30 then return inv.lslots[i-25]end
@@ -298,7 +287,7 @@ function upd_inv_menu()
     if ic<=15 then
      local s=inv.slots[ic]
      if s then
-      if s.tool then inv.eq=ic sfx(3)
+        if s.tool then inv.eqn=s.name sfx(3)
       else inv.placing,inv.pslot,inv.open=true,ic,false
       end
      end
@@ -403,7 +392,7 @@ function find_tool_target(filter)
  local ftx=flr(pl_x/8)*8+pl.facedx*8+4
  local fty=flr(pl_y/8)*8+pl.facedy*8+4
  local best,bd=nil,400
- for ingr in all(get_room_objs"ingr")do
+ for ingr in all(objs.ingr)do
   local dx,dy=ingr.x-ftx,ingr.y-fty
   local d=dx*dx+dy*dy
   if d<bd and abs(dx)<=8 and abs(dy)<=8 then
@@ -434,7 +423,7 @@ end
 
 function item_at_grid(gx,gy)
  local gx2,gy2=flr(gx/8)*8,flr(gy/8)*8
- for ingr in all(get_room_objs"ingr")do
+ for ingr in all(objs.ingr)do
   if(flr(ingr.x/8)*8==gx2 and flr(ingr.y/8)*8==gy2)return true
  end
  return false
@@ -498,6 +487,7 @@ function _dslot(s,x,y,nx,ny)
 end
 
 function draw_inv_menu()
+ inv_tool()
  local sz,ox=10,40
  local ic,sf=inv.cur,inv.swap_from
  local mo,lo=inv.mobj,inv.lobj

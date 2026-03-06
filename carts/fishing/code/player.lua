@@ -22,7 +22,7 @@ function update_pl(pl)
  pl.animt+=0.01
  pl.x,pl.y=pl_x,pl_y
  local dx,dy=dirx[butarr[1+(btn()&15)]],diry[butarr[1+(btn()&15)]]
- if game_state=="transition" or inv.open then return end
+ if inv.open then return end
  if pl.moving then
   pl.move_t+=0.75
   local t=pl.move_t/pl.move_dur
@@ -47,15 +47,8 @@ function update_pl(pl)
   end
  end
  pl.state=pl.moving and "run" or "idle"
- local rx128,ry128=rx*128,ry*128
- local nx,ny=rx,ry
- if pl_x<rx128 then nx=rx-1 elseif pl_x>rx128+128 then nx=rx+1 end
- if pl_y<ry128 then ny=ry-1 elseif pl_y>ry128+128 then ny=ry+1 end
- pl_x=mid(4,pl_x,WORLD_CHUNKS_X*128-4)
- pl_y=mid(4,pl_y,WORLD_CHUNKS_Y*128-4)
- nx=mid(0,nx,WORLD_CHUNKS_X-1)
- ny=mid(0,ny,WORLD_CHUNKS_Y-1)
- if(nx!=rx or ny!=ry)start_transition(nx,ny)
+ pl_x=mid(4,pl_x,WORLD_TILES_W*8-4)
+ pl_y=mid(4,pl_y,WORLD_TILES_H*8-4)
  pl.x,pl.y=pl_x,pl_y
  if(rnd(1)<0.02)create_bubble(pl_x+rndrange(1),pl_y)
 end

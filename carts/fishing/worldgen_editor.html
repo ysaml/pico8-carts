@@ -135,12 +135,6 @@ canvas{image-rendering:pixelated;}
     <input type="number" id="fish-edge" min="0" max="16" value="2">
     <label>World Chunks:</label>
     <input type="number" id="world-chunks" min="1" max="32" value="9" oninput="updateWorldChunksFromInput()">
-    <label>Room Spawn Min:</label>
-    <input type="number" id="rm-spawn-min" min="1" max="20" value="1" oninput="rerollWorldMapSimulation()">
-    <label>Room Spawn Max:</label>
-    <input type="number" id="rm-spawn-max" min="1" max="20" value="2" oninput="rerollWorldMapSimulation()">
-    <label>Rooms/Chunk Max:</label>
-    <input type="number" id="rm-chunk-overlap" min="1" max="10" value="1" oninput="rerollWorldMapSimulation()">
    </div>
   </div>
   <div>
@@ -337,9 +331,6 @@ let fishMin = 8;
 let fishMax = 14;
 let fishEdge = 2;
 let worldChunks = 9;
-let rmSpawnMin = 1;
-let rmSpawnMax = 2;
-let rmChunkOverlap = 1;
 
 let rooms = []; // {name, w, h, tiles:[], items:[{dx,dy,name}], scatter:0}
 let placements = []; // legacy imported fixed placements (not used by simulation preview)
@@ -1390,12 +1381,8 @@ function _simulateRoomSpawns(seedVal) {
  const out = [];
  const elig = [];
  let sw = 0;
- const chunkN = {};
  const worldW = worldTilesW();
  const worldH = worldTilesH();
- const spawnMin = Math.max(1, Math.floor(rmSpawnMin || 1));
- const spawnMax = Math.max(spawnMin, Math.floor(rmSpawnMax || spawnMin));
- const chunkCap = Math.max(1, Math.floor(rmChunkOverlap || 1));
  rooms.forEach((rm, ri) => {
   const sc = +rm.scatter || 0;
   if (sc > 0) { elig.push(ri); sw += sc; }
@@ -1403,43 +1390,34 @@ function _simulateRoomSpawns(seedVal) {
  if (!elig.length) return out;
 
  const seedObj = { v: Math.max(1, seedVal | 0) };
- const want = spawnMin + Math.floor(_simRand(seedObj) * (spawnMax - spawnMin + 1));
- const used = {};
 
  const pickRoom = () => {
   if (sw <= 0) return elig[Math.floor(_simRand(seedObj) * elig.length)];
   let r = _simRand(seedObj) * sw;
   for (const ri of elig) {
    const rm = rooms[ri];
-   if (!used[ri]) {
-    r -= (+rm.scatter || 0);
-    if (r <= 0) return ri;
-   }
+   r -= (+rm.scatter || 0);
+   if (r <= 0) return ri;
   }
-  for (const ri of elig) if (!used[ri]) return ri;
-  return null;
+  return elig[elig.length - 1] ?? null;
  };
 
- for (let n = 0; n < want; n++) {
-  const ri = pickRoom();
-  if (ri == null) break;
-  const rm = rooms[ri];
-  used[ri] = true;
-  sw -= (+rm.scatter || 0);
+ const ri = pickRoom();
+ if (ri == null) return out;
+ const rm = rooms[ri];
 
-  for (let att = 0; att < 80; att++) {
-    const gx = Math.floor(_simRand(seedObj) * worldChunks);
-    const gy = Math.floor(_simRand(seedObj) * worldChunks);
+ for (let att = 0; att < 80; att++) {
+   const gx = Math.floor(_simRand(seedObj) * worldChunks);
+   const gy = Math.floor(_simRand(seedObj) * worldChunks);
    const cx = Math.floor((CHUNK_TILES - rm.w) / 2);
    const cy = Math.floor((CHUNK_TILES - rm.h) / 2);
    const jx = Math.min(2, Math.max(0, cx));
    const jy = Math.min(2, Math.max(0, cy));
    const ox = jx > 0 ? (Math.floor(_simRand(seedObj) * (jx * 2 + 1)) - jx) : 0;
    const oy = jy > 0 ? (Math.floor(_simRand(seedObj) * (jy * 2 + 1)) - jy) : 0;
-  const tx = Math.max(0, Math.min(worldW - rm.w, gx * CHUNK_TILES + cx + ox));
-  const ty = Math.max(0, Math.min(worldH - rm.h, gy * CHUNK_TILES + cy + oy));
+   const tx = Math.max(0, Math.min(worldW - rm.w, gx * CHUNK_TILES + cx + ox));
+   const ty = Math.max(0, Math.min(worldH - rm.h, gy * CHUNK_TILES + cy + oy));
    const gk = gx + ':' + gy;
-   if ((chunkN[gk] || 0) >= chunkCap) continue;
 
    let ok = true;
    for (const p of out) {
@@ -1455,30 +1433,13 @@ function _simulateRoomSpawns(seedVal) {
    }
    if (ok) {
     out.push({ roomIdx: ri, tx, ty, gx, gy });
-    chunkN[gk] = (chunkN[gk] || 0) + 1;
     break;
    }
   }
-  if (out.length >= want) break;
- }
  return out;
 }
 
 function rerollWorldMapSimulation() {
- const minEl = document.getElementById('rm-spawn-min');
- const maxEl = document.getElementById('rm-spawn-max');
- const ovEl = document.getElementById('rm-chunk-overlap');
- if (minEl && maxEl && ovEl) {
-  rmSpawnMin = parseInt(minEl.value) || 1;
-  rmSpawnMax = parseInt(maxEl.value) || rmSpawnMin;
-  rmChunkOverlap = parseInt(ovEl.value) || 1;
-  if (rmSpawnMax < rmSpawnMin) {
-   rmSpawnMax = rmSpawnMin;
-   maxEl.value = rmSpawnMax;
-  }
-  rmChunkOverlap = Math.max(1, rmChunkOverlap);
-  ovEl.value = rmChunkOverlap;
- }
  wmSimSeed = Math.floor(Math.random() * 2147483000) + 1;
  wmSimRooms = _simulateRoomSpawns(wmSimSeed);
  renderWorldMap();
@@ -1592,15 +1553,8 @@ function doExport() {
  fishMin = parseInt(document.getElementById('fish-min').value) || 0;
  fishMax = parseInt(document.getElementById('fish-max').value) || 0;
  fishEdge = parseInt(document.getElementById('fish-edge').value) || 0;
- rmSpawnMin = parseInt(document.getElementById('rm-spawn-min').value) || 1;
- rmSpawnMax = parseInt(document.getElementById('rm-spawn-max').value) || 1;
- rmChunkOverlap = parseInt(document.getElementById('rm-chunk-overlap').value) || 1;
  if (fishMax < fishMin) fishMax = fishMin;
- if (rmSpawnMax < rmSpawnMin) rmSpawnMax = rmSpawnMin;
- rmChunkOverlap = Math.max(1, rmChunkOverlap);
  document.getElementById('fish-max').value = fishMax;
- document.getElementById('rm-spawn-max').value = rmSpawnMax;
- document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
 
  let lua = '';
 
@@ -1624,7 +1578,6 @@ function doExport() {
  lua += `_sc_w=split"${sWeights}"\n`;
  lua += `_sc_mode=${scatterMode} _sc_dens=${scatterDens} _sc_clumps=${scatterClumps} _sc_clump_r=${scatterClumpR}\n`;
  lua += `_fish_min=${fishMin} _fish_max=${fishMax} _fish_edge=${fishEdge}\n`;
- lua += `_rm_spawn_min=${rmSpawnMin} _rm_spawn_max=${rmSpawnMax} _rm_chunk_overlap=${rmChunkOverlap}\n`;
 
  // rooms
  if (rooms.length > 0) {
@@ -1678,15 +1631,10 @@ function saveConfig() {
  fishMin = parseInt(document.getElementById('fish-min').value) || 0;
  fishMax = parseInt(document.getElementById('fish-max').value) || 0;
  fishEdge = parseInt(document.getElementById('fish-edge').value) || 0;
- rmSpawnMin = parseInt(document.getElementById('rm-spawn-min').value) || 1;
- rmSpawnMax = parseInt(document.getElementById('rm-spawn-max').value) || 1;
- rmChunkOverlap = parseInt(document.getElementById('rm-chunk-overlap').value) || 1;
  if (fishMax < fishMin) fishMax = fishMin;
- if (rmSpawnMax < rmSpawnMin) rmSpawnMax = rmSpawnMin;
- rmChunkOverlap = Math.max(1, rmChunkOverlap);
 
  const data = {
-  scatter: { items: scatterItems, mode: scatterMode, dens: scatterDens, clumps: scatterClumps, clumpR: scatterClumpR, fishMin, fishMax, fishEdge, rmSpawnMin, rmSpawnMax, rmChunkOverlap },
+  scatter: { items: scatterItems, mode: scatterMode, dens: scatterDens, clumps: scatterClumps, clumpR: scatterClumpR, fishMin, fishMax, fishEdge },
   worldChunks,
   rooms,
   placements: [],
@@ -1716,12 +1664,7 @@ function _applyConfigData(data) {
     fishMin = data.scatter.fishMin ?? 8;
     fishMax = data.scatter.fishMax ?? 14;
     fishEdge = data.scatter.fishEdge ?? 2;
-    rmSpawnMin = data.scatter.rmSpawnMin ?? 1;
-    rmSpawnMax = data.scatter.rmSpawnMax ?? 2;
-    rmChunkOverlap = data.scatter.rmChunkOverlap ?? 1;
     if (fishMax < fishMin) fishMax = fishMin;
-    if (rmSpawnMax < rmSpawnMin) rmSpawnMax = rmSpawnMin;
-    rmChunkOverlap = Math.max(1, rmChunkOverlap);
   document.getElementById('sc-mode').value = scatterMode;
   document.getElementById('sc-dens').value = scatterDens;
   document.getElementById('sc-dens-val').textContent = scatterDens;
@@ -1730,9 +1673,6 @@ function _applyConfigData(data) {
     document.getElementById('fish-min').value = fishMin;
     document.getElementById('fish-max').value = fishMax;
     document.getElementById('fish-edge').value = fishEdge;
-    document.getElementById('rm-spawn-min').value = rmSpawnMin;
-    document.getElementById('rm-spawn-max').value = rmSpawnMax;
-    document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
   updateScatterMode();
  }
    if (data.worldChunks != null) {
@@ -1863,13 +1803,6 @@ function _parseLuaExport(text) {
   data.scatter.fishEdge = parseInt(fishM[3]);
  }
 
- const rmM = text.match(/_rm_spawn_min=(\S+)\s+_rm_spawn_max=(\S+)\s+_rm_chunk_overlap=(\S+)/);
- if (rmM) {
-  data.scatter.rmSpawnMin = parseInt(rmM[1]);
-  data.scatter.rmSpawnMax = parseInt(rmM[2]);
-  data.scatter.rmChunkOverlap = parseInt(rmM[3]);
- }
-
  const rmBody = extractLuaTableBody(text, '_rooms');
  if (rmBody != null) {
   for (const line of splitTopLevelTables(rmBody)) {
@@ -1916,9 +1849,6 @@ function init() {
  updateDensVal();
  worldChunks = _clampWorldChunks(worldChunks);
  document.getElementById('world-chunks').value = worldChunks;
- document.getElementById('rm-spawn-min').value = rmSpawnMin;
- document.getElementById('rm-spawn-max').value = rmSpawnMax;
- document.getElementById('rm-chunk-overlap').value = rmChunkOverlap;
  updateSelectedTileDisplay();
  renderScatterTable();
  renderRoomList();

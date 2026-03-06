@@ -1,80 +1,14 @@
 
 
-rx, ry, roomx, roomy = 0, 0, 0, 0
-tr_tx, tr_ty = 0, 0
-has_save, has_world_save = false, false
-saved_world_seed = 0
-saved_rx, saved_ry = 0, 0
-saved_plx, saved_ply = 0, 0
-pending_load = false
-
-function clear_save_data()
-    for i = 0, 5 do dset(i, 0) end
-    dset(7, 0)
-    dset(8, 0)
-    for i = 16, 34 do dset(i, 0) end
-    has_save, has_world_save = false, false
-    saved_world_seed, saved_rx, saved_ry, saved_plx, saved_ply = 0, 0, 0, 0, 0
-end
-
 function _init()
     poke(0x5f5f, 0x10)
     memset(0x5f70, 0xff, 16)
-    cartdata "fishing_save"
-    has_world_save = dget(2) == 1
-    has_save = dget(0) == 1 and has_world_save
-    saved_world_seed = flr(dget(1))
-    saved_rx, saved_ry = flr(dget(3)), flr(dget(4))
-    if dget(5) == 1 then
-        saved_plx, saved_ply = dget(7), dget(8)
-    else
-        saved_plx, saved_ply = 0, 0
-    end
     shake, t = 0, 0
-    local action = dget(6)
-    dset(6, 0)
-    if action == 1 and has_save then
-        -- load game (from menu cart)
-        init_game(true)
-        fade()
-    elseif action == 2 then
-        -- new game (from menu cart)
-        clear_save_data()
-        init_game(false)
-        fade()
-    elseif has_save then
-        -- direct launch with existing save: resume
-        init_game(true)
-        fade()
-    else
-        -- no save: redirect to menu cart
-        load("menu.p8")
-    end
-    menuitem(1,"save & go to main menu", function() 
-        save_game_meta()
-        load("menu.p8")
-    end
-    )
+    init_game()
+    fade()
 end
 
-function save_game_meta()
-    save_world_state()
-    dset(5, 1)
-    dset(7, pl_x)
-    dset(8, pl_y)
-    save_inv()
-    dset(0, 1)
-    dset(1, world_seed)
-    dset(2, 1)
-    dset(3, rx)
-    dset(4, ry)
-    has_save, has_world_save = true, true
-    saved_world_seed = world_seed
-    saved_rx, saved_ry = rx, ry
-    saved_plx, saved_ply = pl_x, pl_y
-end
-
-function init_game(is_load)
+function init_game()
     init_inv()
     objs = { to_update={}, ingr={}, en={}, to_draw={} }
     for i = 0, 4 do objs.to_draw[i] = {} end
@@ -82,22 +16,8 @@ function init_game(is_load)
     _ru2i={objs.to_update,objs.to_draw[2],objs.ingr}
     load_map_from_file()
 
-    load_world_state(not(is_load and has_world_save))
-
-    rx = flr(WORLD_CHUNKS_X / 2)
-    ry = flr(WORLD_CHUNKS_Y / 2)
-    if is_load then
-        rx = mid(0, saved_rx, WORLD_CHUNKS_X - 1)
-        ry = mid(0, saved_ry, WORLD_CHUNKS_Y - 1)
-    end
-
-    roomx, roomy = rx * 128 + 64, ry * 128 + 64
-    local plx, ply = roomx, roomy
-    if is_load and dget(5) == 1 then
-        plx = mid(rx * 128 + 4, saved_plx, rx * 128 + 124)
-        ply = mid(ry * 128 + 4, saved_ply, ry * 128 + 124)
-    end
-    camx, camy = roomx - 64, roomy - 64
+    local plx, ply = WORLD_TILES_W * 4, WORLD_TILES_H * 4
+    camx, camy = 0, 0
     shkx, shky, camrx, camry, anim_info = 0, 0, 0, 0, {}
 
     for d in all(split2d(
@@ -110,47 +30,23 @@ function init_game(is_load)
 
     inv.open, inv.placing, inv.swap_from, inv.cd = false, false, 0, 0
     pl = create_pl(plx, ply)
-    if not is_load then save_game_meta() end
     game_state = "playing"
 end
 
-function update_transition()
-    local tx, ty = tr_tx, tr_ty
-    camx, camy = lerp(tx, camx, .25), lerp(ty, camy, .25)
-    if abs(camx - tx) < 1 and abs(camy - ty) < 1 then
-        camx, camy = roomx - 64, roomy - 64
-        game_state = "playing"
-    end
-end
-
-local function _try_pl_pos(x, y, minx, maxx, miny, maxy)
-    pl_x, pl_y = mid(minx, x, maxx), mid(miny, y, maxy)
-    return not cmap(pl)
-end
-
-function start_transition(nrx, nry)
-    if (game_state == "transition") return
-    local ddx, ddy = nrx - rx, nry - ry
-    rx, ry = nrx, nry
-    roomx, roomy = rx * 128 + 64, ry * 128 + 64
-    tr_tx, tr_ty = roomx - 64, roomy - 64
-
-    game_state = "transition"
-    -- save_game_meta()
-end
-
 local _upd={
-    transition=update_transition,
     playing=function()if(inv)upd_inv()t+=1 end
 }
 function _update60()
-    local uobjs = get_room_objs'to_update'
-    for obj in all(uobjs) do
+    for obj in all(objs.to_update) do
         obj:update()
     end
-    if (game_state == "playing") update_camera()
+    update_camera()
     local f = _upd[game_state]
     if (f) f()
+
+    if t%100 == 0 then
+        spawn_o(rnd(WORLD_TILES_W * 8), rnd(WORLD_TILES_H * 8), "stick")
+    end
 end
 
 camx, camy, shkx, shky, camrx, camry = 0, 0, 0, 0, 0, 0
@@ -183,7 +79,7 @@ function draw_playing()
     pal()
 end
 
-local _drw={playing=draw_playing,transition=draw_playing}
+local _drw={playing=draw_playing}
 function _draw()
     local f = _drw[game_state]
     if (f) f()
