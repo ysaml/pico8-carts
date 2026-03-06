@@ -144,13 +144,9 @@ local _upd={
     playing=function()if(inv)upd_inv()t+=1 end
 }
 function _update60()
-    local uobjs = objs.to_update
-    local rx0=rx*128 local rx1=rx0+128
-    local ry0=ry*128 local ry1=ry0+128
+    local uobjs = get_room_objs'to_update'
     for obj in all(uobjs) do
-        if obj==pl or obj.always_update or (game_state=="playing" and obj.x>=rx0 and obj.x<=rx1 and obj.y>=ry0 and obj.y<=ry1) then
-            obj:update()
-        end
+        obj:update()
     end
     if (game_state == "playing") update_camera()
     local f = _upd[game_state]

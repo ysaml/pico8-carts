@@ -1219,7 +1219,7 @@ catalog_names,catalog_ids,catalog_item_rows,_wall_map,_mach_map,_loot_map={},{},
 crop_defs={}
 _catalog_ready=false
 function crop_stage(t0,g)return end
-function crop_state(t0,d)local s=min(1+flr((t-t0)/200),3)return crop_stage_names[s],s>=3 end
+function crop_state(t0,d)local s=mid(1,1+flr((t-t0)/200),3)return crop_stage_names[s],s>=3 end
 function catalog_rebuild()
  catalog_names=split(catalog_names_raw)
  catalog_ids,_wall_map,_mach_map,_loot_map={},{},{},{}

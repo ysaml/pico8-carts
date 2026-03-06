@@ -60,7 +60,7 @@ end
 function spawn_o(x,y,ingr)
  local s=create_obj(x,y)
  s.z,s.vz,s.ang,s.buffer,s.name=-1,0.8,0,-1,ingr
- s.isfood,s.always_update=itms[ingr] and itms[ingr].cat=="f",true
+ s.isfood=itms[ingr] and itms[ingr].cat=="f"
  s.update=function(s) end
  s.use=delete_registered
  s.regs=_ru2i
@@ -73,43 +73,50 @@ function create_fish(x,y,fish_name)
  f.name,f.target_x,f.target_y,f.hunger,f.eaten=
   fish_name,x,y,0,function(s)s.hunger+=10 sfx(7)end
  f.is_fish=true
- f.regs,f.update={objs.to_update,objs.to_draw[2],objs.en},function(f)
-  local fx,fy=f.x,f.y
+ f.regs={objs.to_update,objs.to_draw[2],objs.en}
+ f.update=function(f)
   f.animt+=.01
-  f.hunger-=.1
+  f.hunger=mid(f.hunger-.1,0,100)
   if(f.hunger<0)f.hungry=true
   if(f.hunger>50)f.hungry=false
-  local tar,best=nil,10000
+
+  -- update target
   if f.hungry then
+   local best=10000
    for i in all(get_room_objs"ingr") do
     if i.isfood then
-     local d=dist_sq(fx,fy,i.x,i.y)
-     if(d<best)tar,best=i,d
+     local d=dist_sq(f.x,f.y,i.x,i.y)
+     if d<best then
+      best,f.tar=d,i
+      if best<22 then f:eaten(f) i.use(i) end
+     end
     end
    end
-  end
-  if tar then
-   move_to(f,tar.x,tar.y)
-   if best<22 then
-    -- if(tar.isfood)
-    f:eaten(f)
-    tar.use(tar)
-   end
   else
-   if(not f.tx or dist_sq(fx,fy,f.tx,f.ty)<9)f.tx,f.ty=rx*136+rnd(120),ry*136+rnd(120)
-   move_to(f,f.tx,f.ty)
+   f.tar=nil
   end
-  local vx,vy=f.vx*.9,f.vy*.9
-  f.vx,f.vy,f.x,f.y=vx,vy,fx+vx,fy+vy
-  if(abs(vx)>.05)f.faceleft=vx<0
+
+  if f.tar then
+   f.tx,f.ty=f.tar.x,f.tar.y
+  elseif(not f.tx or dist_sq(f.x,f.y,f.tx,f.ty)<9)then
+   f.tx,f.ty=rx*128+rnd'120',ry*128+rnd'120'
+  end
+
+  -- move + physics
+  move_to(f,f.tx,f.ty)
+  f.vx*=.9  f.vy*=.9
+  f.x+=f.vx  f.y+=f.vy
+  if(abs(f.vx)>.05)f.faceleft=f.vx<0
  end
  register_to_regs(f)
 end
 
 function move_to(f,tx,ty)
- local a=atan2(tx-f.x,ty-f.y)
- f.vx+=cos(a)*.06
- f.vy+=sin(a)*.06
+ local dx,dy=tx-f.x,ty-f.y
+ local d=sqrt(dx*dx+dy*dy)
+ if d<1 then return end
+ f.vx+=dx/d*.06
+ f.vy+=dy/d*.06
 end
 
 function create_crop(x,y,name,t0)
