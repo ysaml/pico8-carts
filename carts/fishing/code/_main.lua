@@ -46,7 +46,7 @@ local _upd={
  playing=function()
   if(inv)upd_inv()
   t+=1
-  if(t%400==0)spawn_o(rx*128+rnd(100)+14,ry*128+rnd(100)+14,
+  if(t%400==0)spawn_o(rx*128+rnd(100)+14,ry*128+rnd(100)+14, -- spawn ~every 6s inside room walls
    rnd(1)<.6 and"stone"or"stick")
  end,
  gameover=function()if(btnp'4'or btnp'5')init_game()end
