@@ -3,26 +3,8 @@ _inv_names,_inv_ids=catalog_names,catalog_ids
 
 function _mk_slot(nm,d,n)return{name=nm,spr=d.spr,n=n,tool=d.tool,stack=d.stack}end
 
-function _rw_slots(sl,off,cnt,w)
- for i=1,cnt do
-  if w then
-   local s=sl[i]
-   dset(off+i,s and(_inv_ids[s.name]or 0)*100+s.n or 0)
-  else
-   local v=flr(dget(off+i))
-   if v>0 then
-    local nm=_inv_names[flr(v/100)]
-    if(nm and itms[nm])sl[i]=_mk_slot(nm,itms[nm],v%100)
-   else sl[i]=nil end
-  end
- end
-end
-
-function save_inv()_rw_slots(inv.slots,15,15,true)_rw_slots(inv.cslots,30,4,true)end
-function load_inv()_rw_slots(inv.slots,15,15)_rw_slots(inv.cslots,30,4)end
-
 function init_inv()
- inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},eq=1,mobj=nil,mslots={},mrunning=false,mtimer=0,lobj=nil,lslots={}}
+ inv={open=false,slots={},cur=1,placing=false,pslot=0,cd=0,swap_from=0,cslots={},eq=1}
  inv_add"net"
 end
 
@@ -79,20 +61,10 @@ end
 function inv_tool()return inv.slots[inv.eq]end
 
 function get_uslot(i)
- if inv.lobj and i>=26 and i<=30 then return inv.lslots[i-25]end
- if inv.mobj then
-  if(i==26)return inv.mslots[1]
-  if(i==28)return inv.mslots[2]
- end
  return i<=15 and inv.slots[i] or i<=19 and inv.cslots[i-15] or nil
 end
 
 function set_uslot(i,v)
- if inv.lobj and i>=26 and i<=30 then inv.lslots[i-25]=v return end
- if inv.mobj then
-  if i==26 then inv.mslots[1]=v return end
-  if i==28 then inv.mslots[2]=v return end
- end
  if i<=15 then inv.slots[i]=v
  elseif i<=19 then inv.cslots[i-15]=v end
 end
@@ -180,58 +152,17 @@ function inv_rem(i,n)
  if(s.n<=0)inv.slots[i]=nil
 end
 
-local function _mrcp(n)
- local d=inv.mobj and itms[inv.mobj.name]
- return(d and d.recipes or{})[n]
-end
-
-local function _mach_close()
- if(not inv.mobj)return
- for i=1,2 do if(inv.mslots[i])inv_add(inv.mslots[i].name,inv.mslots[i].n)end
- inv.mobj,inv.mslots,inv.mrunning,inv.mtimer=nil,{},false,0
-end
-
-loot_data={}
-function _loot_key(tx,ty)return tx..","..ty end
-
-local function _loot_close()
- if(not inv.lobj)return
- local key=_loot_key(inv.lobj.tx,inv.lobj.ty)
- loot_data[key]={}
- for i=1,5 do loot_data[key][i]=inv.lslots[i]end
- inv.lobj,inv.lslots=nil,{}
-end
-
 function _close_inv()
- _mach_close()_loot_close()
  inv.open,inv.placing,inv.swap_from=false,false,0
- if(inv.cur>=26)inv.cur=1
 end
 
 function upd_inv()
  inv.cd=max(0,inv.cd-1)
- if inv.mrunning then
-  inv.mtimer+=1
-  if inv.mtimer>=60 then
-   inv.mrunning,inv.mtimer=false,0
-   local ms=inv.mslots[1]
-   if ms then
-    local r=_mrcp(ms.name)
-    if r then
-     inv.mslots[2]=_mk_slot(r[1],itms[r[1]],r[2])
-     ms.n-=1
-     if(ms.n<=0)inv.mslots[1]=nil
-     sfx(3)
-    end
-   end
-  end
- end
  if btn'4'and btn'5'and inv.cd<=0 then
   inv.cd=15
   if inv.open then _close_inv()
   else
    inv.open,inv.placing,inv.swap_from=true,false,0
-   if(inv.cur>20 and inv.cur<26)inv.cur=1
   end
   return
  end
@@ -251,47 +182,17 @@ function upd_inv_menu()
    if row<2 then row+=1 else inv.cur=min(16+col,20)end
   end
   if(inv.cur<=15)inv.cur=row*5+col+1
- elseif ic>=26 then
-  if inv.lobj then
-   local col=ic-26
-   if(btnp'0')col=(col+4)%5
-   if(btnp'1')col=(col+1)%5
-   if btnp'2' then inv.cur=min(16+col,20)
-   else inv.cur=col+26 end
-  else
-   if(btnp'0'and ic>26)inv.cur=ic==28 and 26 or ic-1
-   if(btnp'1'and ic<28)inv.cur=ic==26 and 28 or ic+1
-   if(btnp'2')inv.cur=ic==26 and 16 or 20
-  end
  else
   if(btnp'0'and ic>16)inv.cur-=1
   if(btnp'1'and ic<20)inv.cur+=1
   if(btnp'2')inv.cur=min(11+(ic-16),15)
-  if btnp'3' then
-   if inv.mobj then inv.cur=ic==16 and 26 or 28
-   elseif inv.lobj then inv.cur=ic+10
-   end
-  end
  end
 
  ic=inv.cur
  if btnp'4' then
-  if ic==27 and inv.mobj then
+  if ic==20 then
    if inv.swap_from>0 then inv.swap_from=0
-   elseif not inv.mrunning and not inv.mslots[2] then
-    local ms=inv.mslots[1]
-    if ms and _mrcp(ms.name) then inv.mrunning,inv.mtimer=true,0
-    else sfx(10)end
-   else sfx(10)end
-  elseif ic==28 and inv.mobj then
-   inv.swap_from=0
-   if inv.mslots[2]then
-    if inv_add(inv.mslots[2].name,inv.mslots[2].n)then
-     inv.mslots[2]=nil sfx(3)
-    else sfx(10)end
-   end
-  elseif ic==20 then
-   if inv.swap_from>0 then inv.swap_from=0 else do_craft_from_slots()end
+   else do_craft_from_slots()end
   elseif inv.swap_from>0 then
    local a,ks=inv.swap_from,false
    if a==ic then
@@ -354,13 +255,30 @@ function upd_inv_place()
  if(btnp'5')_close_inv()
 end
 
+function do_machine(mname)
+ local rcp=itms[mname] and itms[mname].recipes
+ if not rcp then sfx(10) return end
+ for i=1,15 do
+  local s=inv.slots[i]
+  if s then
+   local r=rcp[s.name]
+   if r then
+    s.n-=1
+    if(s.n<=0)inv.slots[i]=nil
+    inv_add(r[1],r[2])
+    sfx(3)
+    return
+   end
+  end
+ end
+ sfx(10)
+end
+
 upd_inv_tool=function()
  if(not btnp'4'or btn'5')return
  local tx,ty=_faced_txty()
  local mname=_mach_map[mget(tx,ty)]
- if(mname)return open_mach(tx,ty,mname)
- local lname=_loot_map[mget(tx,ty)]
- if(lname)return open_loot(tx,ty,lname)
+ if(mname)return do_machine(mname)
  local t=inv_tool()
  if(not t)return
  local def=itms[t.name]
@@ -383,16 +301,8 @@ end
 function break_wall_at_facing()
  local tx,ty=_faced_txty()
  local sp=mget(tx,ty)
- local nm=_wall_map[sp]or _mach_map[sp]or _loot_map[sp]
+ local nm=_wall_map[sp]or _mach_map[sp]
  if(not nm)return false
- local key=_loot_key(tx,ty)
- if loot_data[key]then
-  for i=1,5 do
-   local s=loot_data[key][i]
-   if(s)spawn_o(tx*8+4,ty*8+4,s.name)
-  end
-  loot_data[key]=nil
- end
  mset(tx,ty,17)
  spawn_o(tx*8+4,ty*8+4,nm)
  create_smoke(tx*8+4,ty*8+4,3)
@@ -411,25 +321,6 @@ function find_tool_target(filter)
   end
  end
  return best
-end
-
-local function _open_common()
- inv.swap_from,inv.cur,inv.open=0,26,true
-end
-
-function open_mach(tx,ty,mname)
- inv.mobj={name=mname,tx=tx,ty=ty}
- inv.mslots,inv.mrunning,inv.mtimer={},false,0
- _open_common()
-end
-
-function open_loot(tx,ty,lname)
- inv.lobj={name=lname,tx=tx,ty=ty}
- local key=_loot_key(tx,ty)
- if(not loot_data[key])loot_data[key]={}
- inv.lslots={}
- for i=1,5 do inv.lslots[i]=loot_data[key][i]end
- _open_common()
 end
 
 function item_at_grid(gx,gy)
@@ -452,7 +343,7 @@ end
 
 function inv_place(name,x,y)
  local def=itms[name]
- if def and(def.cat=="w"or def.util or def.loot)then
+ if def and(def.cat=="w"or def.util)then
   local tx,ty=flr(x/8),flr(y/8)
   if(fget(mget(tx,ty),0))return false
   mset(tx,ty,def.spr)
@@ -470,7 +361,7 @@ end
 function draw_held_tool()
  local tx,ty=_faced_txty()
  local sp=mget(tx,ty)
- if(_mach_map[sp]or _loot_map[sp])rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
+ if(_mach_map[sp])rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
  local ht=inv_tool()
  if(not ht)return
  local def=itms[ht.name]
@@ -479,7 +370,7 @@ function draw_held_tool()
   local hit=find_tool_target(def.filter)
   if(hit)rect(hit.x-4,hit.y-4,hit.x+3,hit.y+3,blink_col())
  end
- if(ht.name=="hammer"and(_wall_map[sp]or _mach_map[sp]or _loot_map[sp]))rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
+ if(ht.name=="hammer"and(_wall_map[sp]or _mach_map[sp]))rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
 end
 
 function draw_place_cursor()
@@ -500,10 +391,9 @@ end
 function draw_inv_menu()
  local sz,ox=10,40
  local ic,sf=inv.cur,inv.swap_from
- local mo,lo=inv.mobj,inv.lobj
  local matched=match_craft()
- rectfill(34,26,93,(mo or lo)and 86 or 73,0)
- rect(35,27,92,(mo or lo)and 85 or 72,7)
+ rectfill(34,26,93,73,0)
+ rect(35,27,92,72,7)
  local sl,cx,cy=inv.slots
 
  local function _si(ci,ix,iy)
@@ -530,44 +420,6 @@ function draw_inv_menu()
   end
  end
 
- if mo then
-  local s1,s2=inv.mslots[1],inv.mslots[2]
-  local ix_in,ix_pr,ix_out=45,56,73
-  local nw=#mo.name*4
-  po(mo.name,63-flr(nw/2),88)
-  rect(ix_in,72,ix_in+7,79,5)
-  _si(26,ix_in,72)
-  _dslot(s1,ix_in,72,nil,76)
-  if inv.mrunning then
-   rect(ix_pr,72,ix_pr+13,79,5)
-   local fill=flr(inv.mtimer/60*14)
-   if(fill>0)rectfill(ix_pr,72,ix_pr+fill-1,79,10)
-   local dot=flr(t/4)%3
-   for d=0,2 do pset(ix_pr+4+d*3,75,d<=dot and 10 or 5)end
-   if(27==ic)rect(ix_pr-1,71,ix_pr+14,80,7)cx,cy=ix_pr,72
-  else
-   local r=s1 and _mrcp(s1.name)
-   rect(ix_pr,72,ix_pr+13,79,r and 11 or 8)
-   rectfill(ix_pr+1,73,ix_pr+12,78,r and 3 or 1)
-   if(27==sf)rect(ix_pr-2,70,ix_pr+15,81,blink_col())
-   if(27==ic)rect(ix_pr-1,71,ix_pr+14,80,7)cx,cy=ix_pr,72
-  end
-  rect(ix_out,72,ix_out+7,79,9)
-  _si(28,ix_out,72)
-  _dslot(s2,ix_out,72,nil,76)
- end
-
- if lo then
-  for i=1,5 do
-   local ix,ci=ox+(i-1)*sz,i+25
-   rect(ix,72,ix+7,79,5)
-   _si(ci,ix,72)
-   _dslot(inv.lslots[i],ix,72,nil,76)
-  end
-  local nw=#lo.name*4
-  po(lo.name,63-flr(nw/2),82)
- end
-
  if sf>0 and cx and cy then
   local hs=get_uslot(sf)
   if(hs)_dslot(hs,cx+5,cy-5,cx+9,cy-1)
@@ -575,8 +427,6 @@ function draw_inv_menu()
 
  local s,ts=get_uslot(ic)
  if sf>0 and sf!=ic then ts="❎swap 🅾️back"
- elseif mo and ic==27 then ts=inv.mrunning and"processing..."or"❎run"
- elseif mo and ic==28 and inv.mslots[2]then ts="❎take"
  elseif ic==20 then ts=matched and"❎craft"or"no match"
  elseif s then
   ts=sf>0 and sf==ic and ic<=15 and(s.tool and"❎equip"or"❎place")or s.name
