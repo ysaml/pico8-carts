@@ -4,11 +4,12 @@ function _mk_slot(nm,d,n)return{name=nm,spr=d.spr,n=n,tool=d.tool,stack=d.stack}
 
 function init_inv()
  inv={open=false,slots={},cur=1,cols=5,placing=false,pslot=0,cd=0,swap_from=0,cslots={},eq=1,eqn="net",mobj=nil,mslots={},mrunning=false,mtimer=0,lobj=nil,lslots={}}
- inv_add"net"
+ inv_add"net" inv_add"fish_1" inv_add"kelp"
 end
 
 function _act_col(h)
  local def=itms[h.name]
+ if (not h.flr) return
  if def and def.loot then h.use(h)create_smoke(h.x,h.y,2)
  else collect_item(h)end
 end
@@ -20,7 +21,7 @@ function _act_brk(h)create_smoke(h.x,h.y,3)end
 
 function _flt_net(i)
  local d=itms[i.name]
- return d and not d.tool and not d.util and not crop_defs[i.name]
+ return d and not d.tool and not d.util and i.flr and not crop_defs[i.name]
 end
 
 itms={}
@@ -415,7 +416,23 @@ end
 function open_loot(tx,ty,lname)
  inv.lobj={name=lname,tx=tx,ty=ty}
  local key=_loot_key(tx,ty)
- if(not loot_data[key])loot_data[key]={}
+ if(not loot_data[key])then
+  local l={}
+  local d=itms[lname]
+  if d and d.loot then
+   local i=1
+   for nm in all(split(d.loot,","))do
+    if i>5 then break end
+    if(itms[nm])l[i],i=_mk_slot(nm,itms[nm],1),i+1
+   end
+  end
+  if lname=="chest" and not l[1] then
+   l[1]=_mk_slot("plastic",itms.plastic,2)
+   l[2]=_mk_slot("paper",itms.paper,2)
+   l[3]=_mk_slot("can",itms.can,1)
+  end
+  loot_data[key]=l
+ end
  inv.lslots={}
  for i=1,5 do inv.lslots[i]=loot_data[key][i]end
  _open_common()
@@ -449,8 +466,11 @@ function inv_place(name,x,y)
  elseif crop_defs[name]then
   create_crop(x,y,name)
   return true
+ elseif sub(name,1,5)=="fish_" then
+  create_fish(x,y,name)
+  return true
  else
-  local o=spawn_o(x,y,name)
+  local o=spawn_o(x,y,name,-1)
   if(o)o.can_pick=not(def and def.block)
   return o!=nil
  end

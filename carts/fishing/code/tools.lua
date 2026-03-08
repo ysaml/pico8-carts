@@ -27,7 +27,7 @@ function cmap(o)
  return fc(x1,y1)or fc(x1,y2)or fc(x2,y2)or fc(x2,y1)
 end
 function fc(x,y)
- if(x<0 or x>=WORLD_TILES_W or y<0 or y>=WORLD_TILES_H)return false
+ if(x<0 or x>=16 or y<0 or y>=16)return false
  return fget(mget(x,y),0)
 end
 

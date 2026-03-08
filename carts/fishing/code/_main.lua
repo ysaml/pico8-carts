@@ -6,17 +6,16 @@ function _init()
     shake, t = 0, 0
     init_game()
     fade()
+    menuitem(1, "exit to menu", function() load("menu.p8") end )
 end
 
 function init_game()
     init_inv()
-    objs = { to_update={}, ingr={}, en={}, to_draw={} }
+    load_map_from_file()
+    objs = { to_update={}, ingr={}, en={}, to_draw={}, trsh={} }
     for i = 0, 4 do objs.to_draw[i] = {} end
     _ru3={objs.to_update,objs.to_draw[3]}
-    _ru2i={objs.to_update,objs.to_draw[2],objs.ingr}
-    load_map_from_file()
 
-    local plx, ply = WORLD_TILES_W * 4, WORLD_TILES_H * 4
     camx, camy = 0, 0
     shkx, shky, camrx, camry, anim_info = 0, 0, 0, 0, {}
 
@@ -29,7 +28,7 @@ function init_game()
     end
 
     inv.open, inv.placing, inv.swap_from, inv.cd = false, false, 0, 0
-    pl = create_pl(plx, ply)
+    pl = create_pl(64, 64)
     game_state = "playing"
 end
 
@@ -43,9 +42,8 @@ function _update60()
     update_camera()
     local f = _upd[game_state]
     if (f) f()
-
     if t%100 == 0 then
-        spawn_o(rnd(WORLD_TILES_W * 8), rnd(WORLD_TILES_H * 8), "stick")
+        spawn_o(mid(12,rnd'128',116), mid(12,rnd'128',116), "stick")
     end
 end
 
@@ -55,12 +53,11 @@ function draw_playing()
     cls(0)
     xmod, ymod = camx + shkx, camy + shky
     camera(xmod, ymod)
-    
    pal(15,0)
-    map(0, 0, 0, 0, WORLD_TILES_W, WORLD_TILES_H)
+    map(0, 0, 0, 0, 16, 16)
     for y = 0, 18, 2 do
         for x = 0, 18, 1.2 do
-            local wx, wy = flr(xmod / 16) * 16 + x * 8, flr(ymod / 16) * 16 + y * 8
+            local wx, wy = x * 8,  y * 8
             p = sin((time() - wx * .01 - wy * .02) * .2)
             if (p < .8) fillp(ˇ) if (p > .5) rectfill(wx, wy, wx + 15, wy + 15, 13)
         end

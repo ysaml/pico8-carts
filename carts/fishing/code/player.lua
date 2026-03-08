@@ -47,8 +47,8 @@ function update_pl(pl)
   end
  end
  pl.state=pl.moving and "run" or "idle"
- pl_x=mid(4,pl_x,WORLD_TILES_W*8-4)
- pl_y=mid(4,pl_y,WORLD_TILES_H*8-4)
+ pl_x=mid(4,pl_x,124)
+ pl_y=mid(12,pl_y,116)
  pl.x,pl.y=pl_x,pl_y
- if(rnd(1)<0.02)create_bubble(pl_x+rndrange(1),pl_y)
+ if(t%100==0)create_bubble(pl_x+rndrange(1),pl_y)
 end

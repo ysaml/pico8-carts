@@ -5,10 +5,14 @@ __lua__
 -- communicates with fishing.p8 via cartdata
 -- handles world generation and saves map to mapdata.p8
 
-function po(t,x,y,c,bg)
- ?"\#"..(c or 0)..(t),x or 2,y or 121,bg or 7
+function po(t,x,y,c,oc,ob)
+ local h="0123456789abcdef"
+ local s="\f"..sub(h,(c or 7)+1,(c or 7)+1)
+ if oc then
+  s=s.."\^o"..sub(h,oc+1,oc+1)..(ob or "ff")
+ end
+ ?s..t,x or 2,y or 121
 end
-
 -- timer system
 _tmrs={}
 
@@ -107,12 +111,13 @@ function clear_obj_file()
  poke2(0x3200, 0)
  cstore(0x3200, 0x3200, 2, "objdata.p8")
 end
+end_world_chunks=1
 _cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer,fish_1,fish_2,fish_3"
-_fish_n=split"fish_1,fish_2,fish_3"
 _sc_n=split"stone,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
 _sc_w=split"5,34,10,5,100,3,33,31,30,1"
 _sc_mode=0 _sc_dens=3 _sc_clumps=6 _sc_clump_r=4
-_rooms={{w=4,h=3,tiles=split"63,63,255,255,255,255,255,255,255,255,63,63",items={},scatter=10},{w=3,h=2,tiles=split"255,63,63,63,63,63",items={},scatter=10},{w=6,h=4,tiles=split"63,255,255,255,255,255,63,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=4,h=3,tiles=split"255,63,63,63,63,63,47,63,63,63,63,63",items={},scatter=10},{w=6,h=4,tiles=split"255,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=6,h=3,tiles=split"63,63,63,63,63,255,63,255,255,63,63,63,63,255,255,255,255,63",items={},scatter=10},{w=5,h=3,tiles=split"255,255,63,63,63,63,63,63,47,255,63,63,255,255,255",items={},scatter=10},{w=5,h=3,tiles=split"255,255,255,255,58,255,255,255,255,58,58,58,255,255,255",items={},scatter=10},{w=4,h=3,tiles=split"58,255,255,255,58,255,255,58,255,255,255,58",items={},scatter=10},{w=6,h=2,tiles=split"58,255,255,255,255,58,255,255,255,255,255,255",items={},scatter=10},{w=8,h=6,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=10,h=8,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,58,58,255,255,255,255,255,255,255,255,58,58,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=11,h=9,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=8}}
+_fish_min=7 _fish_max=14 _fish_edge=2
+_rooms={{w=8,h=4,tiles=split"63,63,63,63,255,255,255,255,63,47,63,63,255,255,255,255,63,63,63,63,255,255,63,255,255,255,255,255,255,255,63,63",items={},scatter=41},{w=11,h=3,tiles=split"255,63,63,255,255,63,63,63,255,255,255,255,63,63,255,255,63,47,63,63,255,255,255,255,255,255,255,63,63,63,63,255,255",items={},scatter=10},{w=6,h=4,tiles=split"63,255,255,255,255,255,63,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=6,h=4,tiles=split"255,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=5,h=3,tiles=split"255,255,63,63,63,255,58,63,47,63,58,58,63,63,63",items={},scatter=10},{w=5,h=4,tiles=split"255,255,255,255,58,255,58,58,58,58,58,58,47,63,255,255,63,63,63,255",items={},scatter=10},{w=4,h=3,tiles=split"58,63,63,63,63,63,47,58,255,63,63,58",items={},scatter=10},{w=6,h=3,tiles=split"58,63,63,63,255,58,255,63,47,63,63,255,255,63,63,63,255,255",items={},scatter=10},{w=10,h=8,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,58,58,58,255,255,255,255,255,255,255,58,47,63,255,255,255,255,63,255,255,63,63,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=11,h=9,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,63,47,63,255,255,255,255,255,255,63,63,63,63,255,255,255,255,255,255,63,63,63,63,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=8}}
 _rmpl_base={}
 
 
@@ -435,13 +440,13 @@ end
 menu_idx=1
 has_save=false
 loading=false
-menu_opts=split"new game,load game"
+menu_opts=split"new game,credits"
 
 function _init()
  -- splash screen
  for i=0,100 do
   cls(0)
-  po("spilledspaghet\n@mielsmiels",10,98,0,9)
+  po("spilledspaghet\n@mielsmiels",10,98,7,0)
   flip()
   if(btn()!=0)break
  end
@@ -450,30 +455,44 @@ function _init()
  cartdata"fishing_save"
  local has_world_save=dget(2)==1
  has_save=dget(0)==1 and has_world_save
+ ensure_bg_map()load_map_from_file()
  menu_idx=1
  fade()
 end
-
+function load_map_from_file()
+ reload(0x3200,0x3200,256,"mapdata.p8")
+ for y=0,15 do
+  for x=0,15 do
+   local v=peek(0x3200+y*16+x)
+   mset(x,y,v)
+  end
+ end
+ reload(0x3200,0x3200,0x1100)
+end
 local function _cyc(v,max)
  return (v-1)%max+1
 end
 
-local function _mck()
- if(not has_save and menu_idx==2)menu_idx=1
+
+function _map_loaded()
+ for i=0,WORLD_TILES_W*WORLD_TILES_H-1 do
+  if peek(0x2000+i)>0 then return true end
+ end
+ return false
+end
+
+function ensure_bg_map()
+ memset(0x2000,0,WORLD_TILES_W*WORLD_TILES_H)
+ reload(0x2000,0x3200,WORLD_TILES_W*WORLD_TILES_H,"mapdata.p8")
+ if not _map_loaded() then
+  gen_world()
+  apply_rooms()
+  save_map_to_file()
+ end
 end
 
 function start_game(is_load)
  loading=true
-
- if is_load then
-  -- load game: regenerate map from saved seed
-  local seed=flr(dget(1))
-  gen_world(seed)
-  apply_rooms()
-  save_map_to_file()
-  append_room_border_blocks()
-  dset(6,1)
- else
   -- new game: clear save, generate fresh world
   dset(0,0) dset(1,0) dset(2,0) dset(3,0)
   dset(4,0) dset(5,0) dset(7,0) dset(8,0)
@@ -481,10 +500,8 @@ function start_game(is_load)
   gen_world()
   apply_rooms()
   save_map_to_file()
-  scatter_pickups()
   dset(1, world_seed)
   dset(6,2)
- end
 
  fade(0,-100,30)
  _tmr_add(30,function() load("fishing.p8") end)
@@ -493,32 +510,55 @@ end
 function _update60()
  _tmr_upd()
  if(loading)return
- _mck()
- if btnp'2' then
-  menu_idx=_cyc(menu_idx-1,2) _mck()
- end
- if btnp'3' then
-  menu_idx=_cyc(menu_idx+1,2) _mck()
- end
- if btnp'4' then
-  if(menu_idx==1)start_game(false)
-  if(menu_idx==2 and has_save)start_game(true)
+ if btnp'4' and btnp'5' then
+ start_game(false)
  end
 end
+local delay  = 0.08   -- seconds between each character
+local bob    = 4      -- vertical amplitude
+local sway   = 1.5    -- horizontal amplitude  
+local speed  = 0.8      -- overall animation speed
+local tints  = {8,9,10,11,12,13}  -- per-char base colors
 
+
+function outlined_spr(s,x,y,w,h,oc,tc)
+  for c=1,15 do pal(c,oc) end
+  spr(s,x+2,y+2,  w,h)
+  spr(s,x+2,  y,w,h)
+  spr(s,x,  y+2,w,h)
+  pal()
+pal(15,0) 
+  pal(7,tc)
+  spr(s,x,y,w,h)
+pal()
+end
 function _draw()
  cls(0)
- po("kelper",30,52)
- for i=1,2 do
-  local y=74+(i-1)*10
-  local dis=i==2 and not has_save
-  local col=dis and 5 or 7
-  if i==menu_idx and not dis then
-   print(">",25,y,col) col=10
-  end
-  print(menu_opts[i],32,y,col)
- end
- print("❎ select",8,116,6)
+ map(0,0,0,0,WORLD_TILES_W,WORLD_TILES_H)
+     for y = 0, 18, 2 do
+        for x = 0, 18, 1.2 do
+            local wx, wy =   x * 8,   y * 8
+            p = sin((time() - wx * .01 - wy * .02) * .2)
+            if (p < .8) fillp(ˇ) if (p > .5) rectfill(wx, wy, wx + 15, wy + 15, 13)
+        end
+    end
+    camera(0,0 )
+    fillp()
+ -- recolor white to black for outline  
+-- in _draw():
+-- in _draw():
+local ix,iy,ic = 0,0,0
+for i=0,5 do
+  local phase = t()*speed - i*delay
+  local x     = 16*(i+1) + sin(phase*1.3)*sway
+  local y     = 46       + sin(phase)*bob
+  local tc    = tints[(flr(t()*3+i)%#tints)+1]  -- slow color cycle, offset per char
+
+  outlined_spr(80+i*2, x, y, 2, 2, 0, tc)
+end
+-- in _draw():
+wobble_text("press ❎+🅾️ to start", 84)
+
  -- fade effect
  if _pf>0 then
   if _pf==1 then
@@ -537,3 +577,78 @@ function _draw()
   pal()
  end
 end
+
+function wobble_text(str, cy)
+  local cw = 6                    -- pico-8 char width
+  local sx = 64 - (#str * cw) / 2  -- centered x
+
+  for i=1,#str do
+    local ch    = sub(str,i,i)
+    local phase = t()*speed - (i-1)*delay
+    local x     = sx + (i-1)*cw + sin(phase)
+    local y     = cy + sin(phase)*1.2
+
+    -- main char
+    if ch != " " then
+    po(ch, x, y,7,12,"5a")
+    end
+  end
+end
+
+__gfx__
+00000000cccccccc6d6ccccddddcdcccdcdddcdc6d6ccccddcdddcdccccccccc00ff0000000ffff0000000f0000ffff00000000000ffff0000ffff0000000000
+00000000ccccccccccccccccdccccccccccccccccccccccccccccccccccccccc0f67ff0000f7777f00000f4f00f6666f005445000f666df00fd7d7f000504500
+00000000ccccccccccccccc6cccccccddcccccccccccccc6dcccccccccccccccf6fd67f000f6777f00fff44f00f8888f05454450f66666dff7e7e7ef04333350
+00000000ccccccccddccccccdcccccccdcccccccddccccccdcccccccccccccccf6f6df7f0f67666f0f44244f0f27788f04244240f66666dff7e7e7ef03633630
+00000000cccccccccdddccdddccccccdcccccccccdddccddccccccccccccccccf6666f6f0f7777f000f444f00f2288f004442440fd666ddff7e7e7ef05366350
+00000000ccccccccdccccccccccccccddcccccccdcccccccdcccccccccccccccf66667dff66766f00f224f00f28828f002444420fddddddfffdedeff00566500
+00000000cccccccc6ccccccccccccccccccccccc6cccccccccccccccccccccccf66667dff6766f00f424f000f8888f00002225000fddddf0feededef00066000
+00000000ccccccccdddccc6dcdcdddcdccccccccdddccc6dcccccccccccccccc0f0666f0f6666f00f44f0000f6666f000000000000ffff000ffffff000000000
+dddcdccccc3c3cccdcdddcdccdcccdccddcdcddc66556655555555555555555500000ff0000ffff0000000000000000000000000000000000000000004f99f40
+dcccccccccc3ccc3ccccccccccdcdcdcdccccccd555555555555555555555555000ffbbf00f4444f0030b30000000000005045000030b3000030b300499999f4
+cccccccd3c333c3cdccccccccdcdcdcdccdccdcd65555555555555555555555500fbb3bf0f3b5bbf036bb350033033000433335003bbbb3003bbbb30999f9999
+dcccccccccc3c3ccdcccccccdcdcdddcdccddccc5555555555555555555555550fbb3bbff3b3bb5f06bb3bf03b73b730036336300b7bb7b00b7bb7b04f999f94
+dccccccd3c3c333ccccccccccccdcdcccccddccc655555555555555555555555f3b133f0fb3bb3bf0335bbb03b33b3300536635003b77b3003b77b3024444442
+cccccccdc3c3c3c3dcccccccdcdddcdcdcdccdcd655555555555555555555555f3134f00f3535bf00fbb5b3003b73b7300566500003773000037730095522529
+cccccccccc3c3c3ccccccccccccdcccddccccccc555555555555555555555555f434f000f4444f0000bbb30003bb3bb300066000000770000007700049aaaa94
+cdcdddcdc3ccc3ccccccccccccdcdcccddcdccdd5555555555555555555555550fff00000ffff000000330000033033000000000000000000000000004444440
+000000000000000000000000000ff000000ff000000000000000000000000000cccccccc6d6ccccddddcdcccdcdddcdc6d6ccccddcdddcdcccccccccdcdddcdc
+00000000000000000000000000f77f0000f77f00000000000000000000000000ccccccccccccccccdccccccccccccccccccccccccccccccccccccccccccccccc
+000ff0000000000000ffff000f7777f00f7777f0000ff0000000000000000000ccccccccccccccc6cccccccddcccccccccccccc6dcccccccccccccccdccccccc
+00f77f00000ff0000f7777f0f777777ff777777f00f77f0000000000000ff000ccccccccddccccccdcccccccdcccccccddccccccdcccccccccccccccdccccccc
+0f7777f000f77f00f777777f0f7777f00f7777f00f7777f000ffff0000f77f00cccccccccdddccdddccccccdcccccccccdddccddcccccccccccccccccccccccc
+f777777f0f7777f00f7777f000f77f0000f77f00f777777f0f7777f00f7777f0ccccccccdccccccccccccccddcccccccdcccccccdcccccccccccccccdccccccc
+0f7777f0f777777f00f77f0000f77f00000ff0000f7777f0f777777ff7777770cccccccc6ccccccccccccccccccccccc6ccccccccccccccccccccccccccccccc
+0f7ff7f00f7777f000f77f00000ff0000000000000f77f00f777777ff7777770ccccccccdddccc6dcdcdddcdccccccccdddccc6dcccccccccccccccccccccccc
+00000000000ff000000ff0000000000000000000000000000000000000000000cccccccc6d6ccccddddcdcccdcdddcdc6d6ccccddcdddcdcccccccccdcdddcdc
+0000000000f77f0000f77f00000000000000000000000000000000000f7777f0ccccccccccccccccdccccccccccccccccccccccccccccccccccccccccccccccc
+000ff0000f7777f00f777f0000000000000000000000000000000000f777777fccccccccccccccc6cccccccddcccccccccccccc6dcccccccccccccccdccccccc
+00f77f00f777777f0f7777f0000ff000000000000000000000000000f777777fccccccccddccccccdcccccccdcccccccddccccccdcccccccccccccccdccccccc
+0f7777f00f7777f0f777777f00f77f00000000000000000000000000f777777fcccccccccdddccdddccccccdcccccccccdddccddcccccccccccccccccccccccc
+f777777ff77fff7ff77777f00f7777f0000000000000000000000000f777777fccccccccdccccccccccccccddcccccccdcccccccdcccccccccccccccdccccccc
+0f7777f00ff000f00fff7f00f777777f0000000000000000000000000f7777f0cccccccc6ccccccccccccccccccccccc6ccccccccccccccccccccccccccccccc
+0f7ff7f0000000000000f0000f7777f000000000000000000000000000000000ccccccccdddccc6dcdcdddcdccccccccdddccc6dcccccccccccccccccccccccc
+6c66c6cc6c666c6ccccccccc66cc66cc6c66c6cc6d666c66cccccccc66cc66cccccccccc6cc66ccc66cc66cc66cc66cc6d6ccccd6c666c6ccccccccc66cc66cc
+ccccccccccccccccccccccccccccccccccccccccdcccccddcccccccccccccccccccccccc66ccc666cccccccccccccccccccccccccccccccccccccccccccccccc
+ccccccc66ccccccccccccccc6ccccccccccccc666ccccddccccccccc6cccccccccccccccc6666ccc6ccccccc6cccccccccccccc66ccccccccccccccc6ccccccc
+ccccccc66cccccccccccccccccccccccccccc66c6ccccccccccccccccccccccccccccccc666cc666ccccccccccccccccddcccccc6ccccccccccccccccccccccc
+cccccccccccccccccccccccc6ccccccccccccccccccccccccccccccc6ccccccccccccccc6cccc6666ccccccc6ccccccccdddccddcccccccccccccccc6ccccccc
+ccccccc66ccccccccccccccc6ccccccccc66ccc66ccddccccccccccc6ccccccccccccccc6666cccc6ccccccc6cccccccdccccccc6ccccccccccccccc6ccccccc
+ccccccc6ccccccccccccccccccccccccc66cccc6ccddcccdcccccccccccccccccccccccccc6cc6cccccccccccccccccc6ccccccccccccccccccccccccccccccc
+cccccccccccccccccccccccccccccccccccccccc6cccccd6cccccccccccccccccccccccc66666666ccccccccccccccccdddccc6dcccccccccccccccccccccccc
+0ff0000000000ff0000fffffff0000000ff00000000000000ff000fffffff00000ffffff000000000ff00000fffff00000000000000000000000000000000000
+f33fff000000f33f00f3333333ff0ff0f33f000000000000f33f0f5333333f000f333333f000ff00f33fff0f33333f0000000000000000000000000000000000
+f33333f00000f33f0f3333333333f33ff333f00000000000f333f555333333f0f33333333fff33f0f33333f5333333f000000000000000000000000000000000
+0f33333f0000f33ff333fffff333333f0f33f000000000000f33f35fffff333f333ffff3355333f00f3333555fff333f00000000000000000000000000000000
+f333f335f0ff333ff33ff555fff333f00f33f000000000000f33333f0000f33f333fffff55333f00f333f335f000f33f00000000000000000000000000000000
+f33f0f55ff3333f0f333ff555f0fff000f33f0000000000000f333f00000f33ff333555ffffff000f33f0fff0000f33f00000000000000000000000000000000
+f333fffff3333f000f3333f53f000000f333f00000000000000ffff00000f33f0f333533f0000000f333ff00ffff333f00000000000000000000000000000000
+0f3333f3333ff00000f333333f000000f33f00000000000000ff333f000f333f00ffff33f00000000f3333ff333333f000000000000000000000000000000000
+f5f3333333f0000000fff333f0000000f33f0000000000000f333335fff333f000f33553f0000000f5f3333333333f0000000000000000000000000000000000
+f55ff333ffff00000f55ffff00000000f33ffffff0000000f3333f5553333f000f33335f000fff00f55ff3333ffff00000000000000000000000000000000000
+f35f0fff5533f000f335f0000fffff00f33f55333f000000f33ff0f53333f000f333fff00ff333f0f35f0ffff55f000000000000000000000000000000000000
+f333f0f553333f00f33f0000f33333f0f333f55333f00ff0f33f000fffff0000f33f000ff333333ff333f0f55533f00000000000000000000000000000000000
+0f333f0ffff333f0f333ffff3333333f0f333fff333ff33ff33f000000000000f333fff53333f33f0f333f0fff333f0000000000000000000000000000000000
+00f33f00000f333f0f33333333fff33f00f33355f333333ff333f000000000000f33335553ff0ff000f33f0000f333f000000000000000000000000000000000
+00f33f000000f33f00f333333f000ff0000f33355f3333f00f33f0000000000000f33335ff00000000f33f00000f33f000000000000000000000000000000000
+000ff00000000ff0000ffffff00000000000fffff0ffff0000ff000000000000000fffff00000000000ff0000000ff0000000000000000000000000000000000
