@@ -70,6 +70,7 @@ function draw_playing()
         draw_held_tool()
     end
     camera()
+    draw_fish_top_ui()
     if (inv.open) draw_inv_menu() 
     if (inv.placing) po("❎:place 🅾️:cancel")
     if(inv_tool() and not inv.open)po(inv_tool().name)

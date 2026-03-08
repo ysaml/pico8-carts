@@ -617,8 +617,21 @@ const FILTER_LABELS = {1:'Crop harvest',2:'Block',3:'Net pickup'};
 const ACTION_LABELS = {1:'Collect',2:'Scissors (cut)',3:'Break'};
 const BEHAVIOR_LABELS = {c:'Craft from',d:'Drops items',l:'Loot container'};
 const CAT_LABELS = {f:'Food',m:'Material',t:'Trash',c:'Crop'};
+const RECIPE_TAB_LABELS = {farming:'Farming',tools:'Tools',machines:'Machines'};
 
 function itemType(it){ return it.type||''; }
+
+function defaultRecipeTab(it){
+ const type=itemType(it);
+ if(type==='U')return'machines';
+ if(type==='T'||type==='B')return'tools';
+ return'farming';
+}
+
+function isCraftableForTabs(it){
+ const type=itemType(it);
+ return type==='T'||type==='U'||type===''||(type==='B'&&(it.behavior==='c'||it.behavior==='d'||(it.craft&&it.craft.length>0)));
+}
 
 function typePickerHTML(it,i){
  const cur=itemType(it);
@@ -633,14 +646,17 @@ function ensureItemTypeDefaults(it,type){
  if(type==='B'){it.stackable=it.stackable||false;it.behavior=it.behavior||'c';it.arg1=it.arg1||'';it.arg2=it.arg2||'';}
  if(type===''){it.category=it.category||'m';it.cropFruit=it.cropFruit||'';}
  if(type==='U'){if(!it.recipes)it.recipes=[];if(!it.craft.length)it.craft.push({name:'',count:1});}
+ if(!it.recipeTab)it.recipeTab=defaultRecipeTab(it);
 }
 
 // ── Parse defaults ──
 function initDefaults(){
  const namesRaw="gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer,fish_1,fish_2,fish_3";
  const defsRaw="hammer,124,T,2,3,stick,2,stone,3|net,123,T,3,1,,1|scissors,121,T,1,2,can,2,stick,2|chest,47,B,-,l,coral_wall|kelp,107,c,kelp_leaf,NaN|cabbage,26,f|can,11,t|coral,88,m|coral_polyp,90,f|kelp_leaf,24,f|paper,9,t|peas,27,f|pebble,20,m|plastic,8,t|shell,14,m|stick,10,t|stone,13,m|coral_wall,58,B,-,c,coral_polyp,3|stone_wall,63,B,-,c,stone,3|wooden_wall,15,B,-,c,stick,3|grinder,125,U,3,stone_wall,1,can,1,stone_wall,1,stone,pebble,1,coral_wall,coral_polyp,1,stone_wall,stone,2|kiln,126,U,1,,1|kelp_wafer,25,f,kelp_leaf,1|fish_1,0,m|fish_2,0,m|fish_3,0,m";
+ const craftRowsRaw="hammer,stick,2|hammer,stone,3|net,,1|scissors,can,2|scissors,stick,2|coral_wall,coral_polyp,3|stone_wall,stone,3|wooden_wall,stick,3|grinder,stone_wall,1|grinder,can,1|grinder,stone_wall,1|kiln,,1|kelp_wafer,kelp_leaf,1|chest,coral_wall,3";
  names = namesRaw.split(',');
  items = parseDefsRaw(defsRaw);
+ applyCraftRowsRaw(craftRowsRaw);
  const kelp = items.find(it => itemType(it)==='' && it.name==='kelp');
  if (kelp) { kelp.category='c'; kelp.cropFruit='kelp_leaf'; }
 }
@@ -685,9 +701,46 @@ function parseDefsRaw(raw){
     if(it.category!=='c') for(let i=3;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
   }
   it.irreversible=true;
+  it.recipeTab=defaultRecipeTab(it);
   out.push(it);
  }
  return out;
+}
+
+function parseItemRowsRaw(raw){
+ const map={};
+ if(!raw)return map;
+ raw.split('|').forEach(row=>{
+  const d=row.split(',');
+  const nm=(d[0]||'').trim();
+  const tab=(d[8]||'').trim();
+  if(nm)map[nm]=tab;
+ });
+ return map;
+}
+
+function applyCraftRowsRaw(raw){
+ if(!raw)return;
+ items.forEach(it=>it.craft=[]);
+ raw.split('|').forEach(row=>{
+  const d=row.split(',');
+  const nm=(d[0]||'').trim();
+  if(!nm)return;
+  const it=items.find(x=>x.name===nm);
+  if(!it)return;
+  const ing=(d[1]||'').trim();
+  const cnt=Math.max(1,+d[2]||1);
+  it.craft.push({name:ing,count:cnt});
+ });
+}
+
+function applyRecipeTabsFromItemRows(raw){
+ const map=parseItemRowsRaw(raw);
+ items.forEach(it=>{
+  const tab=map[it.name];
+  if(tab&&RECIPE_TAB_LABELS[tab])it.recipeTab=tab;
+  else if(!it.recipeTab)it.recipeTab=defaultRecipeTab(it);
+ });
 }
 
 const _TYPE_ORDER=['T','B','U',''];
@@ -976,10 +1029,10 @@ function nameSelectOpts(cur){
 
 function craftHTML(it,i){
  const type=itemType(it);
- // show craft section for: tools, utility machines, blocks (c/d behavior), and all generic items
- if(type==='T'||type==='U'||type===''||(type==='B'&&(it.behavior==='c'||it.behavior==='d'))){
+ if(isCraftableForTabs(it)){
   let craftLabel=type==='U'?'Craft recipe (to make this machine):':'';
   let h=`<div style="font-size:11px;color:var(--accent2)">${craftLabel}</div>
+  <label>Recipe Tab: <select onchange="items[${i}].recipeTab=this.value">${optList(RECIPE_TAB_LABELS,it.recipeTab||defaultRecipeTab(it))}</select></label>
   <label class="craft-opt"><input type="checkbox" ${it.irreversible!==false?'checked':''} onchange="items[${i}].irreversible=this.checked;renderWarnings()"> Non-duplicable (prevent infinite resource loop)</label>
   <div class="ingr-drop-zone" data-item-idx="${i}"
    ondragover="event.preventDefault();this.classList.add('drag-over')"
@@ -1141,13 +1194,14 @@ function buildDefsRaw(){
 function buildItemRowsRaw(){
  return items.map(it=>{
   const type=itemType(it);
-  let fl=0,cat='',tgt='',filt='',act='',loot='';
+  let fl=0,cat='',tgt='',filt='',act='',loot='',tab='';
   if(type==='T'){
    fl|=2;
    filt=it.filter||'';
    act=it.action||'';
   }else if(type==='B'){
    fl|=4;
+    cat='w';
    if(it.stackable)fl|=1;
    if(it.behavior==='l')loot=it.arg1||'';
   }else if(type==='U'){
@@ -1157,7 +1211,8 @@ function buildItemRowsRaw(){
    fl|=1;
    cat=it.category||'m';
   }
-  return [it.name,it.spr,fl,cat,tgt,filt,act,loot].join(',');
+  if(isCraftableForTabs(it))tab=it.recipeTab||defaultRecipeTab(it);
+  return [it.name,it.spr,fl,cat,tgt,filt,act,loot,tab].join(',');
  }).join('|');
 }
 
@@ -1310,6 +1365,12 @@ function parseCatalogLua(text){
   }).join('|');
   items=parseDefsRaw(dr);
  }
+
+ const craftRowsMatch=text.match(/catalog_craft_rows_raw\s*=\s*"([^"]*)"/);
+ if(craftRowsMatch)applyCraftRowsRaw(craftRowsMatch[1]);
+
+ const itemRowsMatch=text.match(/catalog_item_rows_raw\s*=\s*"([^"]*)"/);
+ if(itemRowsMatch)applyRecipeTabsFromItemRows(itemRowsMatch[1]);
 
  const editorMetaMatch=text.match(/catalog_editor_meta_raw\s*=\s*"([^"]*)"/);
  if(editorMetaMatch) parseEditorMetaRaw(editorMetaMatch[1]);

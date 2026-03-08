@@ -129,7 +129,7 @@ function create_fish(x,y,n)
 
   if f.tar then
    f.tx,f.ty=f.tar.x,f.tar.y
-  elseif not f.tx or rnd(1)<.01 then
+  elseif not f.ty or rnd(1)<.01 then
     fish_pick_wander(f,28)
   end
 
