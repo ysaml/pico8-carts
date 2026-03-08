@@ -147,6 +147,7 @@ canvas.spr-thumb:hover{border-color:var(--accent);}
 
 <div class="tabs">
  <div class="tab active" data-panel="items">Items &amp; Defs</div>
+ <div class="tab" data-panel="fishes">Fishes</div>
  <div class="tab" data-panel="names">Name Registry</div>
 </div>
 
@@ -186,6 +187,22 @@ canvas.spr-thumb:hover{border-color:var(--accent);}
    <th>Name</th><th>Spr</th><th>Type</th><th>Details</th><th>Craft / Ingredients</th><th></th>
   </tr></thead>
   <tbody id="items-body"></tbody>
+ </table>
+ </div>
+</div>
+
+<!-- ═══════ FISHES TAB ═══════ -->
+<div class="panel" id="p-fishes">
+ <p class="help">Fish entries are regular items with names that start with <b>fish_</b>. Manage them here.</p>
+ <div class="btn-row">
+  <button class="btn btn-add" onclick="addFishItem()">+ Fish</button>
+ </div>
+ <div class="scroll-table">
+ <table>
+  <thead><tr>
+   <th>Name</th><th>Spr</th><th>Category</th><th>Craft / Ingredients</th><th></th>
+  </tr></thead>
+  <tbody id="fishes-body"></tbody>
  </table>
  </div>
 </div>
@@ -619,7 +636,9 @@ const BEHAVIOR_LABELS = {c:'Craft from',d:'Drops items',l:'Loot container'};
 const CAT_LABELS = {f:'Food',m:'Material',t:'Trash',c:'Crop'};
 const RECIPE_TAB_LABELS = {farming:'Farming',tools:'Tools',machines:'Machines'};
 
-function itemType(it){ return it.type||''; }
+function itemType(it){ const t=it.type||''; return t==='w'?'B':t; }
+function isFishName(name){return (name||'').toLowerCase().startsWith('fish_');}
+function isFishItem(it){return itemType(it)===''&&isFishName(it.name);}
 
 function defaultRecipeTab(it){
  const type=itemType(it);
@@ -1102,6 +1121,30 @@ function dropProcessItem(e,itemIdx,recipeIdx,field){
 
 function renderWalls(){}
 
+function renderFishes(){
+ const tb=document.getElementById('fishes-body');
+ if(!tb)return;
+ tb.innerHTML='';
+ const fishItems=items.filter(isFishItem);
+ const idxMap=fishItems.map(it=>items.indexOf(it));
+ if(!fishItems.length){
+  tb.innerHTML='<tr><td colspan="5" style="color:#7e7e8e">No fish items found. Add one with + Fish.</td></tr>';
+  return;
+ }
+ fishItems.forEach((it,fi)=>{
+  const i=idxMap[fi];
+  const tr=document.createElement('tr');
+  tr.innerHTML=`
+   <td><input value="${it.name}" onchange="items[${i}].name=this.value;ensureName(this.value);renderAll()"></td>
+   <td><div class="spr-cell"><canvas class="spr-thumb" data-spr="${it.spr}" width="24" height="24" onclick="openSprPicker(${i})" title="Sprite ${it.spr} — click to pick"></canvas><input type="number" class="spr-num" value="${it.spr}" min="0" max="255" style="width:48px" onchange="items[${i}].spr=+this.value;var _c=this.closest('.spr-cell').querySelector('canvas');_c.dataset.spr=this.value;drawSpriteToCanvas(_c,+this.value)"></div></td>
+   <td><select onchange="items[${i}].category=this.value;renderAll()">${optList(CAT_LABELS,it.category||'m')}</select></td>
+   <td>${craftHTML(it,i)}</td>
+   <td><button class="btn btn-del" onclick="items.splice(${i},1);renderAll()">✕</button></td>`;
+  tb.appendChild(tr);
+ });
+ refreshAllThumbs();
+}
+
 function renderNames(){
  const el=document.getElementById('names-list'); el.innerHTML='';
  names.forEach((n,i)=>{
@@ -1126,6 +1169,16 @@ function addItem(type){
  items.push(it);
  ensureName('new_item');
  renderItems();
+}
+function addFishItem(){
+ let id=1;
+ let nm='fish_'+id;
+ while(items.some(it=>it.name===nm)){id++;nm='fish_'+id;}
+ const it={name:nm,spr:0,type:'',craft:[],category:'m',cropFruit:''};
+ ensureItemTypeDefaults(it,'');
+ items.push(it);
+ ensureName(nm);
+ renderAll();
 }
 function addName(){
  const inp=document.getElementById('new-name-input');
@@ -1477,6 +1530,7 @@ document.querySelectorAll('.tab').forEach(tab=>{
   tab.classList.add('active');
   document.getElementById('p-'+tab.dataset.panel).classList.add('active');
   if(tab.dataset.panel==='names') renderNames();
+  if(tab.dataset.panel==='fishes') renderFishes();
  };
 });
 
@@ -1486,7 +1540,7 @@ function toast(msg,type){
  setTimeout(()=>el.classList.remove('show'),2000);
 }
 
-function renderAll(){renderItems();renderWalls();renderNames();renderPalette();}
+function renderAll(){renderItems();renderFishes();renderWalls();renderNames();renderPalette();}
 
 let _autoCheckTimer=0;
 function scheduleAutoChecks(){

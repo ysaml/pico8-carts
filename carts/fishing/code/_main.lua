@@ -35,6 +35,12 @@ end
 local _upd={
     playing=function()if(inv)upd_inv()t+=1 end
 }
+
+function _spawn_trash()
+ local pool=split"plastic,paper,can,stick"
+ return pool[1+flr(rnd(#pool))]
+end
+
 function _update60()
     for obj in all(objs.to_update) do
         obj:update()
@@ -42,8 +48,8 @@ function _update60()
     update_camera()
     local f = _upd[game_state]
     if (f) f()
-    if t%100 == 0 then
-        spawn_o(mid(12,rnd'128',116), mid(12,rnd'128',116), "stick")
+    if t%200==0 and #objs.trsh<36 then
+        spawn_o(mid(12,rnd'128',116),mid(12,rnd'128',116),_spawn_trash())
     end
 end
 
@@ -70,10 +76,9 @@ function draw_playing()
         draw_held_tool()
     end
     camera()
-    draw_fish_top_ui()
     if (inv.open) draw_inv_menu() 
-    if (inv.placing) po("❎:place 🅾️:cancel")
     if(inv_tool() and not inv.open)po(inv_tool().name)
+    if (inv.placing) po("❎:place 🅾️:cancel")
     pal()
 end
 
