@@ -68,7 +68,7 @@ function init_inv()
   csel=1, -- craft list selection index
   ccd=0
  }
- inv_add"net" inv_add"fish_1" inv_add"kelp" inv_add("stick",5)
+ inv_add"net" inv_add"kelp_seed" inv_add("stick",2)
 end
 
 -- ── slot accessors ────────────────────────────────
@@ -174,6 +174,10 @@ function _inv_take(nm,n)
  return rem<=0
 end
 
+function _prog_craft(nm)
+ progress_try("craft",nm)
+end
+
 function craft_item()
  if(inv.ccd>0)return sfx(10)
  local rs=_tab_recipes(inv.tab)
@@ -184,10 +188,10 @@ function craft_item()
  if(not _can_craft(nm,d,_inv_have()))return sfx(10)
  for q in all(d.craft)do _inv_take(q[1],q[2])end
  if inv_add(nm,1)then
+  _prog_craft(nm)
   inv.ccd=8
   sfx(3)
-  local nr=#_tab_recipes(inv.tab)
-  if(inv.csel>nr and nr>0)inv.csel=nr
+  if(inv.csel>#rs and #rs>0)inv.csel=#rs
  else sfx(10)end
 end
 
@@ -290,10 +294,6 @@ function upd_inv_menu()
  local mslot=lcol<=1 and 26 or(lcol==2 and 27 or 28)
  local islot=mslot==26 and 11 or(mslot==27 and 13 or 15)
  
-  if(btnp'0')sfx'0'
-  if(btnp'1')sfx'0'
-  if(btnp'2')sfx'1'
-  if (btnp'3')sfx'1'
  -- ── movement ──
  if ic<=15 then
   local col,row=(ic-1)%5,flr((ic-1)/5)
@@ -406,6 +406,7 @@ function upd_inv_place()
    if not item_at_grid(gx+4,gy+4)then
     if inv_place(s.name,gx+4,gy+4)then
      s.n-=1 set_uslot(inv.pslot,s.n>0 and s or nil)sfx(3)
+       progress_try("plant",s.name)
     else sfx(10)end
    else sfx(10)end
   end
@@ -422,10 +423,10 @@ upd_inv_tool=function()
  if(mname)return open_mach(tx,ty,mname)
  local lname=_loot_map[sp]
  if(lname)return open_loot(tx,ty,lname)
- local t=inv_tool()
- if(not t)return
- local def=itms[t.name]
- if t.name=="hammer" then
+    local it=inv_tool()
+    if(not it)return
+    local def=itms[it.name]
+    if it.name=="hammer" then
   if(break_wall_at_facing())sfx(7)
   return
  end
@@ -563,7 +564,7 @@ function draw_inv_menu()
     if d then
       spr(d.spr,rx,ry+1)
     end
-    print(nm,rx+10,ry+2,sel and(can and 7 or 5)or(can and 6 or 2))
+    print(nm .. (can and " *" or ""),rx+10,ry+2,sel and(can and 7 or 0)or(can and 6 or 1))
 
     -- bottom line: ingredient sprites + ×count
     local ix2=rx+12
@@ -571,11 +572,8 @@ function draw_inv_menu()
      for q in all(d.craft)do
       local qi=itms[q[1]]
       if qi then
-       if can then spr(qi.spr,ix2,ry+9)
-       else
-        spr(qi.spr,ix2,ry+9)
-       end
-       print(q[2],ix2+9,ry+11,sel and(can and 7 or 5)or(can and 6 or 2))
+       spr(qi.spr,ix2,ry+9)
+       print(q[2],ix2+9,ry+11,sel and(can and 7 or 0)or(can and 6 or 1))
        ix2+=15
       end
      end
@@ -659,24 +657,23 @@ function draw_inv_menu()
  end
 
  -- ── tooltip bar ──
- local snm=rs[inv.csel]
+ local snm,us=rs[inv.csel],get_uslot(inv.cur)
  local sd=snm and itms[snm]
  local canc=sd and _can_craft(snm,sd,have)
  local ts
  if inv.swap_from>0 and inv.swap_from!=inv.cur then 
-    ts="🅾️swap ❎back"
+    ts="🅾️ swap ❎ back"
  elseif inv.cur==16 then
   if not snm then ts="no recipes"
-  elseif canc then ts="🅾️craft "..snm
+  elseif canc then ts="🅾️ craft "..snm
   else ts="missing mats"
   end
  elseif mo and inv.cur==27 then 
-    ts=inv.mrunning and"processing..."or"🅾️run"
+    ts=inv.mrunning and"processing..."or"🅾️ run"
  elseif mo and inv.cur==28 and inv.mslots[2] then 
-    ts="🅾️take"
- elseif get_uslot(inv.cur) then
-  local us=get_uslot(inv.cur)
-  if inv.swap_from>0 and inv.swap_from==inv.cur and inv.cur<=15 then ts=us.tool and"🅾️equip"or"🅾️place"
+    ts="🅾️ take"
+ elseif us then
+  if inv.swap_from>0 and inv.swap_from==inv.cur and inv.cur<=15 then ts=us.tool and"🅾️ equip"or"🅾️ place"
   else ts=us.name
   end
  end

@@ -15,7 +15,7 @@ function create_obj(x,y)
  }
 end
 
-function create_smoke(x,y,spd,c)
+function create_smoke(x,y,spd)
  local a=rnd(1)
  spd=.25*spd+rnd(.5*spd)
  register_to_regs{
@@ -59,27 +59,21 @@ end
 
 function spawn_o(x,y,ingr,z)
  local s=create_obj(x,y)
- s.z,s.vz,s.ang,s.buffer,s.name,s.uses=z or -65,0.8,0,-1,ingr,0
+ s.z,s.vz,s.name,s.uses=z or -65,0.8,ingr,0
  s.isfood=itms[ingr] and itms[ingr].cat=="f"
  s.update=function(s)
   if not s.flr then
-    if s.z >= 0 then
-      s.flr = true
-      s.can_pick = true
-      create_smoke(s.x, s.y, 4)
-    end
-    s.vx = sin(t /60 ) * rnd(1)
-    s.z += s.vz
-    s.x += s.vx
+    if(s.z>=0)s.flr=true create_smoke(s.x,s.y,4)
+    s.vx=sin(t/60)*rnd(1)
+    s.z+=s.vz
+    s.x+=s.vx
   elseif s.z < 8 then
-    s.z = abs(sin(t / 128 + s.animt)) * 1.5
+    s.z=abs(sin(t/128+s.animt))*1.5
   end
 end
  s.use=function(s)
   s.uses+=1
-  if s.uses>=3 then 
-    delete_registered(s)
-  end
+  if(s.uses>=3)delete_registered(s)
   s.shake=20
  end
  s.regs={objs.to_update,objs.to_draw[2], objs.ingr , objs.trsh}
@@ -92,7 +86,7 @@ function create_fish(x,y,n,rcd)
  f.spd,f.turn,f.wseed=.4+rnd(.2),.12+rnd(.05),rnd(1)
  f.is_fish=true
  f.eaten=function(s)
-  s.hunger=min(100,s.hunger+10)
+  s.hunger=min(100,s.hunger+15)
   s.happy=min(100,s.happy+15)
   s.ecd=20
   sfx(7)
@@ -112,16 +106,13 @@ function create_fish(x,y,n,rcd)
     for i in all(objs.ingr) do
       if i.isfood then
         local d=dist_sq(f.x,f.y,i.x,i.y)
-        if d<best then
-          best,tar=d,i
-          f.tx,f.ty=tar.x,tar.y
-          if d<22 and f.ecd==0 then f:eaten() i.use(i) end
-        end
+        if(d<best)best,tar=d,i
       end
    end
-   f.tar=tar
-  else 
-    f.tar=nil 
+   if tar then
+    f.tx,f.ty=tar.x,tar.y
+    if best<22 and f.ecd==0 then f:eaten() tar.use(tar) end
+   end
   end
   if not f.ty or not f.tx or rnd()<.1 then
     fish_pick_wander(f,50)
@@ -172,23 +163,23 @@ function fish_pick_wander(f,r)
  f.tx,f.ty=8+rnd'112',8+rnd'112'
 end
 
-function crop_state(t0)local s=mid(1,1+flr((t-t0)/800),3)return crop_stage_names[s],s>2 end
 
 function create_crop(x,y,name,t0)
- local def=crop_defs[name]
- if(not def)return
  local k=create_obj(x,y)
  k.uses, k.name,k.isfood, k.t0=0,name,false,t0 or t
  k.update=function(k)
   k.animt+=.01
-  k.state,k.can_pick=crop_state(k.t0,crop_defs[k.name])
+  local s=mid(1,1+flr((t-k.t0)/800),3)
+  k.state,k.can_pick=crop_stage_names[s],s>2
  end
  k.use=function(k)
   k.uses+=1
   if k.uses>=3 then 
     k.t0,k.uses=t,0
-    spawn_o(k.x,k.y,crop_defs[k.name].fruit)
-    if(name=="kelp")spawn_o(x,y,"kelp_seed")
+    spawn_o(k.x,k.y,"kelp_leaf",-24) 
+    spawn_o(k.x,k.y,"kelp_seed",-24)
+    if(rnd'1'<.5)spawn_o(k.x,k.y,"kelp_leaf",-24)
+    if(rnd'1'<.5)spawn_o(k.x,k.y,"kelp_seed",-24)
     delete_registered(k)
   end
   k.shake=20

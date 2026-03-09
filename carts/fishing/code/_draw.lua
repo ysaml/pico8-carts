@@ -41,8 +41,7 @@ function draw_anim(x,y,char,state,t,xflip)
    end
    if not s then s={itms[char]and itms[char].spr or 0} end
  else s,dt={itms[char]and itms[char].spr or 0},1 end
- local wid,hei=s.width or 1,s.height or 1
-   spr_outline(s[flr(t/dt)%#s+1],x-wid*4,y-hei*4,xflip)
+     spr_outline(s[flr(t/dt)%#s+1],x-(s.width or 1)*4,y-(s.height or 1)*4,xflip)
 end
 
 function spr_outline(s,x,y,f)

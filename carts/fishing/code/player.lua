@@ -38,13 +38,12 @@ function update_pl(pl)
   local tx,ty=pl_x+dx*8,pl_y+dy*8
   local ox,oy=pl.x,pl.y
   pl.x,pl.y=tx,ty
-  local hit=cmap(pl)
+        if not cmap(pl) then
+            pl.move_from_x,pl.move_from_y=pl_x,pl_y
+            pl.move_to_x,pl.move_to_y=tx,ty
+            pl.move_t,pl.moving=0,true
+        end
   pl.x,pl.y=ox,oy
-  if not hit then
-   pl.move_from_x,pl.move_from_y=pl_x,pl_y
-   pl.move_to_x,pl.move_to_y=tx,ty
-   pl.move_t,pl.moving=0,true
-  end
  end
  pl.state=pl.moving and "run" or "idle"
  pl_x=mid(4,pl_x,124)
