@@ -10,15 +10,7 @@ function split2d(s)
 end
 
 function po(t,x,y,c,bg)
-   ?"\#"..(c or 0)..(t),x or 2,y or 121,bg or 7
-end
-
-function update_camera()
-   local ocamx,ocamy=camx,camy
-   camx=lerp(0,camx,0.1)
-   camy=lerp(0,camy,0.1)
-   camrx-=ocamx
-   camry-=ocamy
+   ?"\#"..(c or 0)..(t),x or 1,y or 122,bg or 7
 end
 
 function cmap(o)

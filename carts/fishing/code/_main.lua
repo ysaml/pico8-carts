@@ -25,11 +25,8 @@ function init_game()
     init_inv()
     load_map_from_file()
     objs = { to_update={}, ingr={}, en={}, to_draw={}, trsh={} }
-    for i = 0, 4 do objs.to_draw[i] = {} end
+    for i = 0, 4 do objs.to_draw[i],anim_info = {}, {} end
     _ru3={objs.to_update,objs.to_draw[3]}
-
-    camx, camy = 0, 0
-    shkx, shky, camrx, camry, anim_info = 0, 0, 0, 0, {}
 
     for d in all(split2d(
     "pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|kelp,small,.065,104|kelp,medium,.065,109,110,111|kelp,large,.065,105,106,107,108"))do
@@ -44,30 +41,22 @@ function init_game()
     game_state = "playing"
 end
 
-local _upd={
-    playing=function()if(inv)upd_inv()t+=1 end
-}
 
 
 function _update60()
     for obj in all(objs.to_update) do
         obj:update()
     end
-    update_camera()
-    local f = _upd[game_state]
-    if (f) f()
+    if(inv)upd_inv()
+    t+=1 
     if t%200==0 and #objs.trsh<36 then
         spawn_o(mid(12,rnd'128',116),mid(12,rnd'128',116),rnd(_spawn_pool))
     end
 end
 
-camx, camy, shkx, shky, camrx, camry = 0, 0, 0, 0, 0, 0
-
-function draw_playing()
+function _draw()
     cls(0)
-    xmod, ymod = camx + shkx, camy + shky
-    camera(xmod, ymod)
-   pal(15,0)
+    pal(15,0)
     map(0, 0, 0, 0, 16, 16)
     for y = 0, 18, 2 do
         for x = 0, 18, 1.2 do
@@ -88,12 +77,6 @@ function draw_playing()
     if(inv_tool() and not inv.open)po(inv_tool().name)
     if (inv.placing) po("❎:place 🅾️:cancel")
     pal()
-end
-
-local _drw={playing=draw_playing}
-function _draw()
-    local f = _drw[game_state]
-    if (f) f()
     if _pf > 0 then
         if _pf == 1 then
             _pi = _pe
