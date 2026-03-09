@@ -9,7 +9,6 @@ __lua__
 #include code/objects.lua
 #include code/inventory.lua
 #include code/player.lua
-#include code/generation_runtime.lua
 
 __gfx__
 00000000cccccccc6d6ccccddddcdcccdcdddcdc6d6ccccddcdddcdccccccccc00ff0000000ffff000000000000ffff00000000000ffff0000ffff0000000000

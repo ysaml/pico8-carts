@@ -32,7 +32,7 @@ end
 function update_smoke(s)
  s.x+=s.vx s.y+=s.vy
  s.vy-=.025 s.vx*=.8 s.r*=.95
- s.c=s.r<2 and(s.r<1.5 and 5 or 6)or 7
+ s.c=s.r<1.5 and 5 or(s.r<2 and 6 or 7)
  if(s.r<.8)delete_registered(s)
 end
 
@@ -63,12 +63,12 @@ function spawn_o(x,y,ingr,z)
  s.isfood=itms[ingr] and itms[ingr].cat=="f"
  s.update=function(s)
   if not s.flr then
-    if(s.z>=0)s.flr=true create_smoke(s.x,s.y,4)
+    if(s.z>=0)s.flr=true 
     s.vx=sin(t/60)*rnd(1)
     s.z+=s.vz
     s.x+=s.vx
-  elseif s.z < 8 then
-    s.z=abs(sin(t/128+s.animt))*1.5
+  elseif(s.z<8)then
+   s.z=abs(sin(t/128+s.animt))*1.5
   end
 end
  s.use=function(s)
@@ -86,58 +86,50 @@ function create_fish(x,y,n,rcd)
  f.spd,f.turn,f.wseed=.4+rnd(.2),.12+rnd(.05),rnd(1)
  f.is_fish=true
  f.eaten=function(s)
-  s.hunger=min(100,s.hunger+15)
-  s.happy=min(100,s.happy+15)
-  s.ecd=20
-  sfx(7)
+  s.hunger,s.happy=min(100,s.hunger+15),min(100,s.happy+15)
+  s.ecd=20 sfx(7)
  end
  f.regs={objs.to_update,objs.to_draw[2],objs.en}
  f.update=function(f)
+  local en=#objs.en
   f.z=abs(sin(t/128+f.animt))*2
   f.ecd,f.rcd=max(0,f.ecd-1),max(0,f.rcd-.5)
-  f.hunger,f.happy=max(0,f.hunger-rnd'.1'),max(0,f.happy-#objs.en*.01)
-  if f.hunger>70 and f.happy>70 and f.rcd==0 and #objs.en<20 then
+  f.hunger,f.happy=max(0,f.hunger-rnd'.1'),max(0,f.happy-en*.01)
+  if f.hunger>70 and f.happy>70 and f.rcd==0 and en<20 then
    f.rcd=1000
-   create_fish(f.x+rnd(8)-4,f.y+rnd(8)-4,"fish_"..#objs.en+1)
+   create_fish(f.x+rnd(8)-4,f.y+rnd(8)-4,"fish_"..en+1)
   end
-
+  if f.hunger==0 then
+   f.happy-=.5
+   if(f.happy==0)delete_registered(f)spawn_o(f.x,f.y,"fish_dead",-1)return
+  end
   if f.hunger<30 then
-    local best,tar=10000
-    for i in all(objs.ingr) do
-      if i.isfood then
-        local d=dist_sq(f.x,f.y,i.x,i.y)
-        if(d<best)best,tar=d,i
-      end
+   local best,tar=10000
+   for i in all(objs.ingr)do
+    if i.isfood then
+     local d=dist_sq(f.x,f.y,i.x,i.y)
+     if(d<best)best,tar=d,i
+    end
    end
    if tar then
     f.tx,f.ty=tar.x,tar.y
-    if best<22 and f.ecd==0 then f:eaten() tar.use(tar) end
+    if(best<22 and f.ecd==0)f:eaten()tar.use(tar)
    end
   end
-  if not f.ty or not f.tx or rnd()<.1 then
-    fish_pick_wander(f,50)
-  end
-
+  if(not(f.ty and f.tx)or rnd()<.1)fish_pick_wander(f,50)
   move_to(f,f.tx,f.ty)
-  local w=sin(t/90+f.wseed)*.015
-  f.vx+=w f.vy+=cos(t/90+f.wseed)*.015
+  local ws=t/90+f.wseed
+  f.vx+=sin(ws)*.015 f.vy+=cos(ws)*.015
   f.vx,f.vy=mid(-f.spd,f.vx,f.spd),mid(-f.spd,f.vy,f.spd)
-
   local ox,oy=f.x,f.y
   f.x+=f.vx
-  if cmap(f) then f.x=ox f.vx*=-.35 f.tx=nil end
+  if(cmap(f))f.x,f.vx,f.tx=ox,f.vx*-.35,nil
   f.y+=f.vy
-  if cmap(f) then f.y=oy f.vy*=-.35 f.ty=nil end
-
-  f.x=mid(12,f.x,116)
-  f.y=mid(12,f.y,116)
-
-  f.stk=(abs(f.x-ox)+abs(f.y-oy)>.01) and 0 or f.stk+1
-  if f.stk>20 then
-   f.tx,f.ty=8+rnd'112',8+rnd'112'
-   f.stk=0
-  end
-  if abs(f.vx)>.05 then f.faceleft=f.vx<0 end
+  if(cmap(f))f.y,f.vy,f.ty=oy,f.vy*-.35,nil
+  f.x,f.y=mid(12,f.x,116),mid(12,f.y,116)
+  f.stk=(abs(f.x-ox)+abs(f.y-oy)>.01)and 0 or f.stk+1
+  if(f.stk>20)f.tx,f.ty,f.stk=8+rnd'112',8+rnd'112',0
+  if(abs(f.vx)>.05)f.faceleft=f.vx<0
  end
  register_to_regs(f)
 end
@@ -145,24 +137,18 @@ end
 function move_to(f,tx,ty)
  local dx,dy=tx-f.x,ty-f.y
  local d=sqrt(dx*dx+dy*dy)
- if d<1 then return end
- local tvx,tvy=dx/d*f.spd,dy/d*f.spd
- f.vx+=(tvx-f.vx)*f.turn
- f.vy+=(tvy-f.vy)*f.turn
+ if(d<1)return
+ f.vx+=(dx/d*f.spd-f.vx)*f.turn
+ f.vy+=(dy/d*f.spd-f.vy)*f.turn
 end
 
 function fish_pick_wander(f,r)
  for i=1,8 do
-  local tx=mid(12,f.x+rnd(r*2)-r,116)
-  local ty=mid(12,f.y+rnd(r*2)-r,116)
-  if not fc(tx\8,ty\8) then
-   f.tx,f.ty=tx,ty
-   return
-  end
+  local tx,ty=mid(12,f.x+rnd(r*2)-r,116),mid(12,f.y+rnd(r*2)-r,116)
+  if(not fc(tx\8,ty\8))f.tx,f.ty=tx,ty return
  end
  f.tx,f.ty=8+rnd'112',8+rnd'112'
 end
-
 
 function create_crop(x,y,name,t0)
  local k=create_obj(x,y)

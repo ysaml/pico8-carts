@@ -12,19 +12,15 @@ function draw_objects()
    end
   end
   if i==2 then
-   for s in all(dobjs)do
-     ovalfill(s.x-4,s.y-3,s.x+3,s.y+3,0)
-   end
+   for s in all(dobjs)do ovalfill(s.x-4,s.y-3,s.x+3,s.y+3,0)end
   end
-  for obj in all(dobjs)do
-    obj.draw(obj)
-  end
+  for obj in all(dobjs)do obj.draw(obj)end
  end
 end
 
 function draw_self(s)
  local sprx,z=s.x,s.z or 0
- if s.shake and s.shake>0 then s.shake-=1 sprx+=sin(t/7)end
+ if(s.shake and s.shake>0)s.shake-=1 sprx+=sin(t/7)
  draw_anim(sprx,s.y-4+z,s.name,s.state or"only",s.animt,s.faceleft)
 end
 
@@ -32,18 +28,18 @@ function draw_anim(x,y,char,state,t,xflip)
  local ai=anim_info[char]
  local s,dt
  if ai then
-   s,dt=ai[state],ai.dt or 1
-   if not s then s=ai.only or ai.small or ai.medium or ai.large end
-   if not s then
-    for k,v in pairs(ai) do
-      if k!="dt" and type(v)=="table" then s=v break end
-    end
+  s,dt=ai[state],ai.dt or 1
+  if(not s)s=ai.only or ai.small or ai.medium or ai.large
+  if not s then
+   for k,v in pairs(ai)do
+    if k!="dt" and type(v)=="table" then s=v break end
    end
-   if not s then s={itms[char]and itms[char].spr or 0} end
+  end
+  if(not s)s={itms[char]and itms[char].spr or 0}
  else s,dt={itms[char]and itms[char].spr or 0},1 end
-     spr_outline(s[flr(t/dt)%#s+1],x-(s.width or 1)*4,y-(s.height or 1)*4,xflip)
+ spr_outline(s[flr(t/dt)%#s+1],x-(s.width or 1)*4,y-(s.height or 1)*4,xflip)
 end
 
 function spr_outline(s,x,y,f)
-   spr(s,x,y,1,1,f)
+ spr(s,x,y,1,1,f)
 end

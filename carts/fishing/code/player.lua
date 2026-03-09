@@ -9,8 +9,7 @@ function create_pl(x,y)
  pl.cm,pl.ingr,pl.name=true,{},"pl"
  pl.state,pl.faceleft,pl.facedx,pl.facedy="idle",true,1,0
  pl_x,pl_y,pl.x,pl.y=gx,gy,gx,gy
- pl.move_from_x,pl.move_from_y=gx,gy
- pl.move_to_x,pl.move_to_y=gx,gy
+ pl.move_from_x,pl.move_from_y,pl.move_to_x,pl.move_to_y=gx,gy,gx,gy
  pl.move_t,pl.move_dur,pl.moving=1,6,false
  pl.update=update_pl
  pl.regs={objs.to_update,objs.to_draw[2]}
@@ -21,33 +20,26 @@ end
 function update_pl(pl)
  pl.animt+=0.01
  pl.x,pl.y=pl_x,pl_y
- local dx,dy=dirx[butarr[1+(btn()&15)]],diry[butarr[1+(btn()&15)]]
- if inv.open then return end
+ local b=butarr[1+(btn()&15)]
+ local dx,dy=dirx[b],diry[b]
+ if(inv.open)return
  if pl.moving then
   pl.move_t+=0.75
-  local t=pl.move_t/pl.move_dur
-  pl_x=pl.move_from_x+(pl.move_to_x-pl.move_from_x)*t
-  pl_y=pl.move_from_y+(pl.move_to_y-pl.move_from_y)*t
-  if t>=1 then
-   pl.moving=false
-   pl_x,pl_y=pl.move_to_x,pl.move_to_y
-  end
+  local mt=pl.move_t/pl.move_dur
+  pl_x=pl.move_from_x+(pl.move_to_x-pl.move_from_x)*mt
+  pl_y=pl.move_from_y+(pl.move_to_y-pl.move_from_y)*mt
+  if(mt>=1)pl.moving,pl_x,pl_y=false,pl.move_to_x,pl.move_to_y
  elseif dx!=0 or dy!=0 then
   pl.facedx,pl.facedy=dx,dy
   if(dx!=0)pl.faceleft=dx>0
   local tx,ty=pl_x+dx*8,pl_y+dy*8
   local ox,oy=pl.x,pl.y
   pl.x,pl.y=tx,ty
-        if not cmap(pl) then
-            pl.move_from_x,pl.move_from_y=pl_x,pl_y
-            pl.move_to_x,pl.move_to_y=tx,ty
-            pl.move_t,pl.moving=0,true
-        end
+  if(not cmap(pl))pl.move_from_x,pl.move_from_y,pl.move_to_x,pl.move_to_y,pl.move_t,pl.moving=pl_x,pl_y,tx,ty,0,true
   pl.x,pl.y=ox,oy
  end
- pl.state=pl.moving and "run" or "idle"
- pl_x=mid(4,pl_x,124)
- pl_y=mid(4,pl_y,124)
+ pl.state=pl.moving and"run"or"idle"
+ pl_x,pl_y=mid(4,pl_x,124),mid(4,pl_y,124)
  pl.x,pl.y=pl_x,pl_y
  if(t%100==0)create_bubble(pl_x+rndrange(1),pl_y)
 end
