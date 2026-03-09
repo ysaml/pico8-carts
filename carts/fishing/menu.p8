@@ -112,13 +112,15 @@ function clear_obj_file()
  cstore(0x3200, 0x3200, 2, "objdata.p8")
 end
 end_world_chunks=1
-_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer,fish_1,fish_2,fish_3"
+
+_cat_n=split"gloves,scissors,hammer,net,kelp,kelp_leaf,celery,cabbage,peas,plastic,paper,stick,can,coral,coral_polyp,stone,shell,wooden_wall,stone_wall,coral_wall,shell_wall,seaweed_rope,chest,grinder,kiln,pebble,new_item,kelp_wafer,fish_1,fish_2,fish_3,fish_4,fish_5,fish_6,fish_7,fish_8,wood_wall,trashbin,seagrass,seagrass_leaf,driftwood,oil_drum,urchin,urchin_roe,clam,clam_meat,pearl,anemone,anemone_petal,sea_glass,fertilizer,fish_food,fish_treat,watering_wand,scrub_brush,cookpot,composter,filter_tank,fish_pen,sea_stew,kelp_noodles,roe_cake,bin,fish_9,fish_dead,bubble_wand,compost_bin,kelp_block"
 _sc_n=split"stone,stick,shell,coral,kelp,kelp_leaf,can,paper,plastic,coral_polyp"
 _sc_w=split"5,34,10,5,100,3,33,31,30,1"
 _sc_mode=0 _sc_dens=3 _sc_clumps=6 _sc_clump_r=4
 _fish_min=7 _fish_max=14 _fish_edge=2
-_rooms={{w=8,h=4,tiles=split"63,63,63,63,255,255,255,255,63,47,63,63,255,255,255,255,63,63,63,63,255,255,63,255,255,255,255,255,255,255,63,63",items={},scatter=41},{w=11,h=3,tiles=split"255,63,63,255,255,63,63,63,255,255,255,255,63,63,255,255,63,47,63,63,255,255,255,255,255,255,255,63,63,63,63,255,255",items={},scatter=10},{w=6,h=4,tiles=split"63,255,255,255,255,255,63,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=6,h=4,tiles=split"255,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63",items={},scatter=10},{w=5,h=3,tiles=split"255,255,63,63,63,255,58,63,47,63,58,58,63,63,63",items={},scatter=10},{w=5,h=4,tiles=split"255,255,255,255,58,255,58,58,58,58,58,58,47,63,255,255,63,63,63,255",items={},scatter=10},{w=4,h=3,tiles=split"58,63,63,63,63,63,47,58,255,63,63,58",items={},scatter=10},{w=6,h=3,tiles=split"58,63,63,63,255,58,255,63,47,63,63,255,255,63,63,63,255,255",items={},scatter=10},{w=10,h=8,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,58,58,58,255,255,255,255,255,255,255,58,47,63,255,255,255,255,63,255,255,63,63,63,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=11,h=9,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,63,255,255,255,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,63,47,63,255,255,255,255,255,255,63,63,63,63,255,255,255,255,255,255,63,63,63,63,255,255,255,255,255,255,63,63,63,255,255,255,255,255,255,255,255,63,63,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=8}}
+_rooms={{w=9,h=6,tiles=split"255,255,62,62,62,255,255,255,255,255,62,62,62,62,255,255,255,255,255,62,62,255,255,255,255,255,255,255,255,255,255,255,255,61,61,61,255,255,255,255,255,61,61,61,255,255,255,255,255,255,255,255,255,255",items={},scatter=41},{w=11,h=3,tiles=split"62,62,62,255,255,255,255,255,255,255,255,255,62,61,61,255,255,255,255,255,62,62,255,255,255,61,61,61,255,255,62,62,62",items={},scatter=10},{w=6,h=4,tiles=split"255,255,61,61,62,62,62,62,61,45,62,62,62,62,61,61,61,255,255,255,255,255,255,255",items={},scatter=10},{w=6,h=4,tiles=split"255,255,255,255,62,62,255,255,255,62,62,62,255,255,62,62,62,255,62,255,62,62,255,255",items={},scatter=10},{w=9,h=3,tiles=split"255,255,255,255,255,255,255,62,62,61,255,255,255,255,58,62,62,62,255,255,255,255,58,58,255,255,255",items={},scatter=10},{w=10,h=6,tiles=split"255,255,255,255,255,255,255,58,255,255,61,255,255,255,58,58,58,58,255,255,255,255,255,58,58,62,62,255,255,255,255,255,255,62,62,62,62,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=10},{w=7,h=5,tiles=split"58,62,62,62,255,255,255,255,62,45,58,255,255,255,255,62,62,58,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,61",items={},scatter=10},{w=6,h=3,tiles=split"58,62,62,58,255,58,62,62,45,62,62,62,255,62,62,62,255,255",items={},scatter=10},{w=10,h=8,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,62,255,255,255,255,62,62,255,255,62,62,62,255,255,62,62,62,58,58,58,255,255,255,255,255,255,255,58,45,62,62,255,255,255,255,255,62,62,62,62,62,255,255,255,255,255,255,255,255,255,255,255,255,61,255,255,255,255,255,255,255,255,255",items={},scatter=5},{w=11,h=9,tiles=split"255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,62,62,62,255,255,255,255,255,255,255,62,62,62,62,62,255,255,255,255,255,255,62,62,62,62,62,255,255,255,62,62,62,62,62,255,255,255,255,255,255,62,45,62,62,255,255,255,255,255,255,255,62,62,62,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255",items={},scatter=8}}
 _rmpl_base={}
+
 
 
 
@@ -186,8 +188,26 @@ function _roll_rooms()
   return elig[#elig]
  end
 
+ local function _ensure_one_room()
+  local has=false
+  for j=1,#_rmpl do
+   if _rmpl_on[j] then has=true break end
+  end
+  if has or #_rooms==0 then return end
+  local fri=(#elig>0 and _pick_room()) or 1
+  local frm=_rooms[fri]
+  if not frm then return end
+  local tx=mid(_world_edge,flr((WORLD_TILES_W-frm.w)/2),WORLD_TILES_W-frm.w-_world_edge)
+  local ty=mid(_world_edge,flr((WORLD_TILES_H-frm.h)/2),WORLD_TILES_H-frm.h-_world_edge)
+  add(_rmpl,{fri,tx,ty,100})
+  add(_rmpl_on,true)
+ end
+
  local ri=_pick_room()
- if not ri then return end
+ if not ri then
+  _ensure_one_room()
+  return
+ end
  local rm=_rooms[ri]
 
  for att=1,80 do
@@ -226,6 +246,7 @@ function _roll_rooms()
    end
   end
  end
+ _ensure_one_room()
 end
 
 function _cidx(nm)
@@ -443,7 +464,6 @@ loading=false
 menu_opts=split"new game,credits"
 
 function _init()
- -- splash screen
  for i=0,100 do
   cls(0)
   po("spilledspaghet\n@mielsmiels",10,98,7,0)
@@ -497,14 +517,17 @@ function start_game(is_load)
   dset(0,0) dset(1,0) dset(2,0) dset(3,0)
   dset(4,0) dset(5,0) dset(7,0) dset(8,0)
   for i=16,34 do dset(i,0) end
+
+
+ fade(0,-100,30)
+ _tmr_add(30,function()   
   gen_world()
   apply_rooms()
   save_map_to_file()
   dset(1, world_seed)
   dset(6,2)
-
- fade(0,-100,30)
- _tmr_add(30,function() load("fishing.p8") end)
+  load("fishing.p8") 
+end)
 end
 
 function _update60()

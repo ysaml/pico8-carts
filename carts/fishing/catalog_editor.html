@@ -661,6 +661,7 @@ function typePickerHTML(it,i){
 function ensureItemTypeDefaults(it,type){
  it.craft=it.craft||[];
  if(it.irreversible===undefined) it.irreversible=true;
+ if(it.randomSpawn===undefined) it.randomSpawn=false;
  if(type==='T'){it.filter=it.filter||1;it.action=it.action||1;}
  if(type==='B'){it.stackable=it.stackable||false;it.behavior=it.behavior||'c';it.arg1=it.arg1||'';it.arg2=it.arg2||'';}
  if(type===''){it.category=it.category||'m';it.cropFruit=it.cropFruit||'';}
@@ -733,7 +734,9 @@ function parseItemRowsRaw(raw){
   const d=row.split(',');
   const nm=(d[0]||'').trim();
   const tab=(d[8]||'').trim();
-  if(nm)map[nm]=tab;
+  const spawn=(d[9]||'').trim().toLowerCase();
+  const randomSpawn=spawn==='1'||spawn==='true'||spawn==='random'||spawn==='spawn'||spawn==='other';
+  if(nm)map[nm]={tab,randomSpawn};
  });
  return map;
 }
@@ -753,12 +756,15 @@ function applyCraftRowsRaw(raw){
  });
 }
 
-function applyRecipeTabsFromItemRows(raw){
+function applyItemRowsMeta(raw){
  const map=parseItemRowsRaw(raw);
  items.forEach(it=>{
-  const tab=map[it.name];
+  const row=map[it.name]||{};
+  const tab=row.tab;
   if(tab&&RECIPE_TAB_LABELS[tab])it.recipeTab=tab;
   else if(!it.recipeTab)it.recipeTab=defaultRecipeTab(it);
+  if(row.randomSpawn!==undefined)it.randomSpawn=!!row.randomSpawn;
+  if(it.randomSpawn===undefined)it.randomSpawn=false;
  });
 }
 
@@ -1024,6 +1030,7 @@ function detailsHTML(it,i){
  }
  // generic item
  return `<label>Category: <select onchange="items[${i}].category=this.value;renderItems()">${optList(CAT_LABELS,it.category)}</select></label>
+ <label><input type="checkbox" ${it.randomSpawn?'checked':''} onchange="items[${i}].randomSpawn=this.checked"> Random spawn</label>
  ${it.category==='c'?`<label>Fruit: <select onchange="items[${i}].cropFruit=this.value;ensureName(this.value)">${fruitSelectOpts(it.cropFruit)}</select></label>`:''}`;
 }
 
@@ -1247,7 +1254,7 @@ function buildDefsRaw(){
 function buildItemRowsRaw(){
  return items.map(it=>{
   const type=itemType(it);
-  let fl=0,cat='',tgt='',filt='',act='',loot='',tab='';
+  let fl=0,cat='',tgt='',filt='',act='',loot='',tab='',stag='';
   if(type==='T'){
    fl|=2;
    filt=it.filter||'';
@@ -1263,9 +1270,10 @@ function buildItemRowsRaw(){
   }else{
    fl|=1;
    cat=it.category||'m';
+    stag=it.randomSpawn?'1':'';
   }
   if(isCraftableForTabs(it))tab=it.recipeTab||defaultRecipeTab(it);
-  return [it.name,it.spr,fl,cat,tgt,filt,act,loot,tab].join(',');
+    return [it.name,it.spr,fl,cat,tgt,filt,act,loot,tab,stag].join(',');
  }).join('|');
 }
 
@@ -1323,39 +1331,33 @@ function buildCatalogLua(){
  let out=`catalog_names_raw="${namesStr}"\n_catalog_defs_base="${defsStr}"\ncatalog_item_rows_raw="${itemRowsStr}"\ncatalog_craft_rows_raw="${craftRowsStr}"\ncatalog_util_rows_raw="${utilRowsStr}"\ncatalog_editor_meta_raw="${editorMetaRaw}"`;
  out+='\n';
  out+=`crop_stage_names=split"small,medium,large"
-catalog_names,catalog_ids,catalog_item_rows,_wall_map,_mach_map,_loot_map={},{},{},{},{},{}
+_wall_map,_mach_map,_loot_map,_spawn_pool={},{},{},{}
 crop_defs={}
 _catalog_ready=false
-function crop_stage(t0,g)return end
-function crop_state(t0,d)local s=mid(1,1+flr((t-t0)/200),3)return crop_stage_names[s],s>=3 end
 function catalog_rebuild()
- catalog_names=split(catalog_names_raw)
- catalog_ids,_wall_map,_mach_map,_loot_map={},{},{},{}
- catalog_item_rows=split2d(catalog_item_rows_raw)
- crop_defs={}
- for i=1,#catalog_names do catalog_ids[catalog_names[i]]=i end
- for d in all(catalog_item_rows) do
-  local f,sp=tonum(d[3])or 0,tonum(d[2])or 0
-  local cat=d[4]or""
-  if(band(f,4)>0 or cat=="w")_wall_map[sp]=d[1]
-  if(cat=="u" or band(f,8)>0)_mach_map[sp]=d[1]
-  if(d[8] and d[8]!="")_loot_map[sp]=d[1]
+ local wm,mm,lm,tp,cd={},{},{},{},{}
+ for d in all(split2d(catalog_item_rows_raw)) do
+  local n,f,s,c,g=d[1],tonum(d[3])or 0,tonum(d[2])or 0,d[4]or"",d[10]or""
+  if(band(f,4)>0 or c=="w")wm[s]=n
+  if(c=="u" or band(f,8)>0)mm[s]=n
+  if((d[8]or"")!="")lm[s]=n
+  if(g==1 or g=="1")add(tp,n)
  end
  for r in all(split(_catalog_defs_base,"|")) do
   local d=split(r,",")
-  local nm,cat,fruit=d[1],d[3],d[4]
-  if(cat=="c" and nm and nm!="")crop_defs[nm]={fruit=fruit or ""}
+  if(d[3]=="c")cd[d[1]]={fruit=d[4]or""}
  end
+ _wall_map,_mach_map,_loot_map,_spawn_pool,crop_defs=wm,mm,lm,tp,cd
  _catalog_ready=true
 end
 function catalog_ensure()if(not _catalog_ready)catalog_rebuild()end
 function catalog_export()return{names_raw=catalog_names_raw,defs_raw=_catalog_defs_base,item_rows_raw=catalog_item_rows_raw,craft_rows_raw=catalog_craft_rows_raw,util_rows_raw=catalog_util_rows_raw}end
 function catalog_import(names_raw,defs_raw,item_rows_raw,craft_rows_raw,util_rows_raw)
- if(names_raw)catalog_names_raw=names_raw
- if(defs_raw)_catalog_defs_base=defs_raw
- if(item_rows_raw)catalog_item_rows_raw=item_rows_raw
- if(craft_rows_raw)catalog_craft_rows_raw=craft_rows_raw
- if(util_rows_raw)catalog_util_rows_raw=util_rows_raw
+ catalog_names_raw=names_raw or catalog_names_raw
+ _catalog_defs_base=defs_raw or _catalog_defs_base
+ catalog_item_rows_raw=item_rows_raw or catalog_item_rows_raw
+ catalog_craft_rows_raw=craft_rows_raw or catalog_craft_rows_raw
+ catalog_util_rows_raw=util_rows_raw or catalog_util_rows_raw
  catalog_rebuild()
 end
 `;
@@ -1423,7 +1425,7 @@ function parseCatalogLua(text){
  if(craftRowsMatch)applyCraftRowsRaw(craftRowsMatch[1]);
 
  const itemRowsMatch=text.match(/catalog_item_rows_raw\s*=\s*"([^"]*)"/);
- if(itemRowsMatch)applyRecipeTabsFromItemRows(itemRowsMatch[1]);
+ if(itemRowsMatch)applyItemRowsMeta(itemRowsMatch[1]);
 
  const editorMetaMatch=text.match(/catalog_editor_meta_raw\s*=\s*"([^"]*)"/);
  if(editorMetaMatch) parseEditorMetaRaw(editorMetaMatch[1]);

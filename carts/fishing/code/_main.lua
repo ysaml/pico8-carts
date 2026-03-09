@@ -6,8 +6,20 @@ function _init()
     shake, t = 0, 0
     init_game()
     fade()
-    menuitem(1, "exit to menu", function() load("menu.p8") end )
+    menuitem(1,"exit to menu", menu)
 end
+function menu() 
+    fade(0,-100,30) 
+    tmr = 30
+    while tmr > 0 do 
+        tmr -= 1
+        _update60()
+        _draw()
+        flip()
+    end 
+    cls()
+    load("menu.p8") 
+end 
 
 function init_game()
     init_inv()
@@ -28,7 +40,7 @@ function init_game()
     end
 
     inv.open, inv.placing, inv.swap_from, inv.cd = false, false, 0, 0
-    pl = create_pl(64, 64)
+    pl = create_pl(64, 12)
     game_state = "playing"
 end
 
@@ -36,10 +48,6 @@ local _upd={
     playing=function()if(inv)upd_inv()t+=1 end
 }
 
-function _spawn_trash()
- local pool=split"plastic,paper,can,stick"
- return pool[1+flr(rnd(#pool))]
-end
 
 function _update60()
     for obj in all(objs.to_update) do
@@ -49,7 +57,7 @@ function _update60()
     local f = _upd[game_state]
     if (f) f()
     if t%200==0 and #objs.trsh<36 then
-        spawn_o(mid(12,rnd'128',116),mid(12,rnd'128',116),_spawn_trash())
+        spawn_o(mid(12,rnd'128',116),mid(12,rnd'128',116),rnd(_spawn_pool))
     end
 end
 

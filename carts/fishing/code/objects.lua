@@ -59,7 +59,7 @@ end
 
 function spawn_o(x,y,ingr,z)
  local s=create_obj(x,y)
- s.z,s.vz,s.ang,s.buffer,s.name=z or -65,0.8,0,-1,ingr
+ s.z,s.vz,s.ang,s.buffer,s.name,s.uses=z or -65,0.8,0,-1,ingr,0
  s.isfood=itms[ingr] and itms[ingr].cat=="f"
  s.update=function(s)
   if not s.flr then
@@ -101,7 +101,7 @@ function create_fish(x,y,n,rcd)
  f.update=function(f)
   f.z=abs(sin(t/128+f.animt))*2
   f.ecd,f.rcd=max(0,f.ecd-1),max(0,f.rcd-.5)
-  f.hunger,f.happy=max(0,f.hunger-rnd'.05'),max(0,f.happy-#objs.en*.01)
+  f.hunger,f.happy=max(0,f.hunger-rnd'.1'),max(0,f.happy-#objs.en*.01)
   if f.hunger>70 and f.happy>70 and f.rcd==0 and #objs.en<20 then
    f.rcd=1000
    create_fish(f.x+rnd(8)-4,f.y+rnd(8)-4,"fish_"..#objs.en+1)
@@ -114,6 +114,7 @@ function create_fish(x,y,n,rcd)
         local d=dist_sq(f.x,f.y,i.x,i.y)
         if d<best then
           best,tar=d,i
+          f.tx,f.ty=tar.x,tar.y
           if d<22 and f.ecd==0 then f:eaten() i.use(i) end
         end
       end
@@ -122,15 +123,12 @@ function create_fish(x,y,n,rcd)
   else 
     f.tar=nil 
   end
-
-  if f.tar then
-   f.tx,f.ty=f.tar.x,f.tar.y
-  elseif not f.ty or not f.tx or rnd()<.1 then
+  if not f.ty or not f.tx or rnd()<.1 then
     fish_pick_wander(f,50)
   end
 
   move_to(f,f.tx,f.ty)
-  local w=sin(t/90+f.wseed)*.05
+  local w=sin(t/90+f.wseed)*.015
   f.vx+=w f.vy+=cos(t/90+f.wseed)*.015
   f.vx,f.vy=mid(-f.spd,f.vx,f.spd),mid(-f.spd,f.vy,f.spd)
 
@@ -173,6 +171,8 @@ function fish_pick_wander(f,r)
  end
  f.tx,f.ty=8+rnd'112',8+rnd'112'
 end
+
+function crop_state(t0)local s=mid(1,1+flr((t-t0)/800),3)return crop_stage_names[s],s>2 end
 
 function create_crop(x,y,name,t0)
  local def=crop_defs[name]

@@ -60,6 +60,7 @@ function init_inv()
   open=false,slots={},cur=1,
   placing=false,pslot=0,cd=0,swap_from=0,
   eq=1,eqn="net",
+  last_inv=11,
   mobj=nil,mslots={},mrunning=false,mtimer=0,
   lobj=nil,lslots={},
   tab=1,tabs=split"farming,tools,machines",
@@ -142,8 +143,9 @@ function _inv_have()
  return have
 end
 
-function _can_craft(def,have)
+function _can_craft(nm,def,have)
  if(not def or not def.craft)return false
+ if(def.tool and(have[nm]or 0)>0)return false
  for q in all(def.craft)do
   if((have[q[1]]or 0)<q[2])return false
  end
@@ -179,7 +181,7 @@ function craft_item()
  if(not nm)return sfx(10)
  local d=itms[nm]
  if(not d or not d.craft)return sfx(10)
- if(not _can_craft(d,_inv_have()))return sfx(10)
+ if(not _can_craft(nm,d,_inv_have()))return sfx(10)
  for q in all(d.craft)do _inv_take(q[1],q[2])end
  if inv_add(nm,1)then
   inv.ccd=8
@@ -283,6 +285,10 @@ function upd_inv_menu()
  local ic=inv.cur
  local rs=_tab_recipes(inv.tab)
  local mo,lo=inv.mobj,inv.lobj
+ local lic=inv.last_inv or 11
+ local lcol=(lic-1)%5
+ local mslot=lcol<=1 and 26 or(lcol==2 and 27 or 28)
+ local islot=mslot==26 and 11 or(mslot==27 and 13 or 15)
  
   if(btnp'0')sfx'0'
   if(btnp'1')sfx'0'
@@ -297,10 +303,11 @@ function upd_inv_menu()
   if btnp'3' then
     sfx'1'
    if row<2 then row+=1
-   elseif mo or lo then inv.cur=26
+   elseif lo then inv.cur=26+col
+   elseif mo then inv.cur=col<=1 and 26 or(col==2 and 27 or 28)
    else inv.cur=16 end
   end
-  if(inv.cur<=15)inv.cur=row*5+col+1
+  if(inv.cur<=15)inv.cur=row*5+col+1 inv.last_inv=inv.cur
 
  elseif ic==16 then
   -- craft list: L/R = prev/next tab, U = scroll up or back to inv, D = scroll down or to machine
@@ -308,11 +315,12 @@ function upd_inv_menu()
   if btnp'1' then inv.tab=inv.tab<#inv.tabs and inv.tab+1 or 1;inv.csel=1 end
   if btnp'2' then
    if inv.csel>1 then inv.csel-=1
-   else inv.cur=11 end
+   else inv.cur=inv.last_inv or 11 end
   end
   if btnp'3' then
    if inv.csel<#rs then inv.csel+=1
-   elseif mo or lo then inv.cur=26 end
+   elseif lo then inv.cur=26+lcol
+   elseif mo then inv.cur=mslot end
   end
 
  elseif ic>=26 then
@@ -320,11 +328,16 @@ function upd_inv_menu()
    local col=ic-26
    if(btnp'0')col=(col+4)%5
    if(btnp'1')col=(col+1)%5
-   inv.cur=btnp'2'and 11+col or col+26  -- back to inv row 3
+    if(btnp'2')then
+     inv.cur=11+col
+     inv.last_inv=inv.cur
+    else
+     inv.cur=col+26
+    end  -- back to inv row 3
   else -- machine: slots 26=in 27=run 28=out
    if(btnp'0'and ic>26)inv.cur=ic-1
    if(btnp'1'and ic<28)inv.cur=ic+1
-   if(btnp'2')inv.cur=ic==26 and 11 or 15
+   if(btnp'2')inv.cur=islot inv.last_inv=inv.cur
   end
  end
 
@@ -499,7 +512,7 @@ function draw_inv_menu()
  print("happy",sx,sy+8,6)
  rectfill(sx,sy+16,sx+flr(ha*.34),sy+17,11)
  rect(sx,sy+15,sx+33,sy+18,5)
- print("fed",sx,sy+21,6)
+ print("hunger",sx,sy+21,6)
  rectfill(sx,sy+29,sx+flr(hu*.34),sy+30,10)
  rect(sx,sy+28,sx+33,sy+31,5)
 
@@ -536,7 +549,7 @@ function draw_inv_menu()
     local nm=rs[ri]
     if(not nm)break
     local d=itms[nm]
-   local can=d and _can_craft(d,have)
+  local can=d and _can_craft(nm,d,have)
     local ry=cl0+(i-1)*rh
     local sel=(ri==inv.csel and ic==16)
 
@@ -548,12 +561,9 @@ function draw_inv_menu()
     -- top line: result sprite + result name
     local rx=20   -- px0+4 = 18
     if d then
-     if can then spr(d.spr,rx,ry+1)
-     else
       spr(d.spr,rx,ry+1)
-     end
     end
-    print(nm,rx+10,ry+2,sel and(can and 7 or 13)or(can and 6 or 5))
+    print(nm,rx+10,ry+2,sel and(can and 7 or 5)or(can and 6 or 2))
 
     -- bottom line: ingredient sprites + ×count
     local ix2=rx+12
@@ -565,7 +575,7 @@ function draw_inv_menu()
        else
         spr(qi.spr,ix2,ry+9)
        end
-       print(q[2],ix2+9,ry+11,can and 5 or 1)
+       print(q[2],ix2+9,ry+11,sel and(can and 7 or 5)or(can and 6 or 2))
        ix2+=15
       end
      end
@@ -651,7 +661,7 @@ function draw_inv_menu()
  -- ── tooltip bar ──
  local snm=rs[inv.csel]
  local sd=snm and itms[snm]
- local canc=sd and _can_craft(sd,have)
+ local canc=sd and _can_craft(snm,sd,have)
  local ts
  if inv.swap_from>0 and inv.swap_from!=inv.cur then 
     ts="🅾️swap ❎back"

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelp Farm: Deep Launch Strategy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #020b18; }
+    .pixel { font-family: 'Press Start 2P', monospace; }
+    .task-row { transition: all 0.2s ease; cursor: pointer; }
+    .task-row:hover { background: rgba(0,229,200,0.06) !important; transform: translateX(3px); }
+    .phase-tab { transition: all 0.2s ease; cursor: pointer; }
+    .phase-tab:hover { opacity: 1 !important; }
+    .bubble { position: fixed; border-radius: 50%; background: radial-gradient(circle at 30% 30%, rgba(0,229,200,0.3), rgba(0,229,200,0.05)); border: 1px solid rgba(0,229,200,0.2); pointer-events: none; animation: rise linear infinite; }
+    @keyframes rise { 0% { transform: translateY(100vh) scale(1); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 0.4; } 100% { transform: translateY(-120px) scale(0.5); opacity: 0; } }
+    .glow { text-shadow: 0 0 20px currentColor, 0 0 40px currentColor; }
+    .progress-bar { transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+    .filter-btn { cursor: pointer; transition: all 0.15s; }
+    .filter-btn:hover { opacity: 1 !important; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,229,200,0.3); border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const phases = [
+      {
+        id: "pre", label: "🌱 Pre-Launch", subtitle: "4–6 weeks out", color: "#00e5c8",
+        tasks: [
+          { id: "p1", text: "Post devlog screenshots on the PICO-8 BBS (lexaloffle.com/bbs)", channel: "Community", priority: "high" },
+          { id: "p2", text: "Create an itch.io page with a GIF of gameplay & wishlist button", channel: "Distribution", priority: "high" },
+          { id: "p3", text: "Submit to a cozy/farming game jam to build early exposure", channel: "Events", priority: "high" },
+          { id: "p4", text: "Post progress clips to r/pico8 and r/indiegaming on Reddit", channel: "Reddit", priority: "medium" },
+          { id: "p5", text: "Make a 15–30s gameplay TikTok/Reels — cozy game content goes viral easily", channel: "Social", priority: "medium" },
+          { id: "p6", text: "Reach out to 3–5 cozy game Discord servers and introduce the game", channel: "Discord", priority: "medium" },
+          { id: "p7", text: "Record a speedrun or 'how it was made in PICO-8' YouTube Short", channel: "YouTube", priority: "low" },
+          { id: "p8", text: "Build an email list via a free itch.io demo or zine", channel: "Email", priority: "low" },
+        ]
+      },
+      {
+        id: "launch", label: "🚀 Launch Day", subtitle: "Day of release", color: "#7df9a0",
+        tasks: [
+          { id: "l1", text: "Publish on itch.io — set a price (even $1–3 builds legitimacy)", channel: "Distribution", priority: "high" },
+          { id: "l2", text: "Post launch thread on PICO-8 BBS with full cart embed", channel: "Community", priority: "high" },
+          { id: "l3", text: "Tweet/post with #pico8 #indiegame #cozygames hashtags + gameplay GIF", channel: "Social", priority: "high" },
+          { id: "l4", text: "Post to r/pico8, r/cozygames, r/indiegaming simultaneously", channel: "Reddit", priority: "high" },
+          { id: "l5", text: "Email your list (even if small!) with a personal launch note", channel: "Email", priority: "medium" },
+          { id: "l6", text: "Ping Discord servers you joined during pre-launch", channel: "Discord", priority: "medium" },
+          { id: "l7", text: "Submit to itch.io collections & 'cozy games' curated pages", channel: "Distribution", priority: "medium" },
+        ]
+      },
+      {
+        id: "post", label: "🌊 Post-Launch", subtitle: "Weeks 1–4 after", color: "#a78bfa",
+        tasks: [
+          { id: "a1", text: "Respond to every comment/review on itch.io to build community", channel: "Community", priority: "high" },
+          { id: "a2", text: "Post a 'making of' devlog — kelp farming mechanics, art, sound design", channel: "Content", priority: "high" },
+          { id: "a3", text: "Send a copy to micro-influencers in cozy/indie game space for coverage", channel: "PR", priority: "medium" },
+          { id: "a4", text: "Submit to PICO-8 game roundups (itch.io collections, newsletters)", channel: "PR", priority: "medium" },
+          { id: "a5", text: "Release a free update or DLC (new kelp variety, area) to re-ignite buzz", channel: "Product", priority: "medium" },
+          { id: "a6", text: "Post player screenshots/reactions as social proof content", channel: "Social", priority: "low" },
+          { id: "a7", text: "Consider a itch.io sale during a major game sale event", channel: "Distribution", priority: "low" },
+        ]
+      }
+    ];
+
+    const channelColors = {
+      Community: "#00e5c8", Distribution: "#7df9a0", Events: "#fbbf24",
+      Reddit: "#fb923c", Social: "#f472b6", Discord: "#818cf8",
+      YouTube: "#ef4444", Email: "#94a3b8", Content: "#34d399",
+      PR: "#c084fc", Product: "#7df9a0",
+    };
+
+    const priorityBadge = {
+      high:   { label: "HIGH", bg: "rgba(239,68,68,0.2)",    color: "#f87171", border: "#f87171" },
+      medium: { label: "MID",  bg: "rgba(251,191,36,0.15)",  color: "#fbbf24", border: "#fbbf24" },
+      low:    { label: "LOW",  bg: "rgba(148,163,184,0.1)",  color: "#94a3b8", border: "#94a3b8" },
+    };
+
+    const bubbles = Array.from({ length: 18 }, (_, i) => ({
+      left: `${5 + (i * 5.5) % 90}%`,
+      size: 4 + (i * 3) % 10,
+      duration: 6 + (i * 1.3) % 8,
+      delay: (i * 0.7) % 5,
+    }));
+
+    function App() {
+      const [checked, setChecked] = useState({});
+      const [activePhase, setActivePhase] = useState("pre");
+      const [filter, setFilter] = useState("all");
+
+      const toggle = (id) => setChecked(c => ({ ...c, [id]: !c[id] }));
+
+      const allTasks = phases.flatMap(p => p.tasks);
+      const totalDone = allTasks.filter(t => checked[t.id]).length;
+      const totalAll = allTasks.length;
+      const pct = Math.round((totalDone / totalAll) * 100);
+
+      const currentPhase = phases.find(p => p.id === activePhase);
+      const filteredTasks = currentPhase.tasks.filter(t =>
+        filter === "all" ? true : t.priority === filter
+      );
+
+      return (
+        <div style={{
+          minHeight: "100vh",
+          background: "linear-gradient(180deg, #020b18 0%, #041528 40%, #061e38 100%)",
+          fontFamily: "'Georgia', serif",
+          color: "#c8e6f5",
+          position: "relative",
+          overflow: "hidden",
+        }}>
+          {bubbles.map((b, i) => (
+            <div key={i} className="bubble" style={{
+              left: b.left, bottom: "-60px",
+              width: b.size, height: b.size,
+              animationDuration: `${b.duration}s`,
+              animationDelay: `${b.delay}s`,
+            }} />
+          ))}
+
+          <div style={{
+            position: "fixed", bottom: 0, left: 0, right: 0, height: "80px",
+            background: "linear-gradient(0deg, rgba(0,50,30,0.6) 0%, transparent 100%)",
+            pointerEvents: "none", zIndex: 0,
+          }} />
+
+          <div style={{ maxWidth: "780px", margin: "0 auto", padding: "40px 24px 80px", position: "relative", zIndex: 1 }}>
+
+            {/* Header */}
+            <div style={{ textAlign: "center", marginBottom: "40px" }}>
+              <div className="pixel glow" style={{ fontSize: "9px", color: "#00e5c8", letterSpacing: "2px", marginBottom: "14px", lineHeight: "1.8" }}>
+                🌊 KELP FARM: DEEP LAUNCH 🌊
+              </div>
+              <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "13px", color: "rgba(200,230,245,0.5)", fontWeight: 300, letterSpacing: "3px", textTransform: "uppercase" }}>
+                Go-To-Market Strategy · PICO-8 Edition
+              </div>
+
+              <div style={{ marginTop: "28px", background: "rgba(255,255,255,0.04)", borderRadius: "12px", padding: "18px 24px", border: "1px solid rgba(0,229,200,0.12)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                  <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "12px", color: "rgba(200,230,245,0.6)", fontWeight: 400 }}>Launch Readiness</span>
+                  <span className="pixel" style={{ fontSize: "8px", color: "#00e5c8" }}>{totalDone}/{totalAll}</span>
+                </div>
+                <div style={{ height: "6px", background: "rgba(0,229,200,0.1)", borderRadius: "3px", overflow: "hidden" }}>
+                  <div className="progress-bar" style={{ height: "100%", width: `${pct}%`, background: "linear-gradient(90deg, #00e5c8, #7df9a0)", borderRadius: "3px", boxShadow: "0 0 10px rgba(0,229,200,0.5)" }} />
+                </div>
+                <div style={{ textAlign: "right", marginTop: "6px", fontFamily: "'DM Sans', sans-serif", fontSize: "11px", color: pct > 60 ? "#7df9a0" : "rgba(200,230,245,0.4)" }}>{pct}% ready</div>
+              </div>
+            </div>
+
+            {/* Phase Tabs */}
+            <div style={{ display: "flex", gap: "8px", marginBottom: "24px" }}>
+              {phases.map(p => {
+                const done = p.tasks.filter(t => checked[t.id]).length;
+                const isActive = activePhase === p.id;
+                const rgb = p.color === "#00e5c8" ? "0,229,200" : p.color === "#7df9a0" ? "125,249,160" : "167,139,250";
+                return (
+                  <div key={p.id} className="phase-tab" onClick={() => setActivePhase(p.id)} style={{
+                    flex: 1, padding: "12px 8px", borderRadius: "10px", textAlign: "center",
+                    background: isActive ? `rgba(${rgb},0.12)` : "rgba(255,255,255,0.03)",
+                    border: `1px solid ${isActive ? p.color : "rgba(255,255,255,0.06)"}`,
+                    opacity: isActive ? 1 : 0.6,
+                    boxShadow: isActive ? `0 0 16px rgba(${rgb},0.15)` : "none",
+                  }}>
+                    <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "11px", fontWeight: 500, color: isActive ? p.color : "#c8e6f5", marginBottom: "4px" }}>{p.label}</div>
+                    <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "10px", color: "rgba(200,230,245,0.4)" }}>{p.subtitle}</div>
+                    <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "10px", color: p.color, marginTop: "6px" }}>{done}/{p.tasks.length} done</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Filter */}
+            <div style={{ display: "flex", gap: "6px", marginBottom: "18px", alignItems: "center" }}>
+              <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "11px", color: "rgba(200,230,245,0.4)", marginRight: "4px" }}>Filter:</span>
+              {["all", "high", "medium", "low"].map(f => (
+                <div key={f} className="filter-btn" onClick={() => setFilter(f)} style={{
+                  padding: "4px 12px", borderRadius: "20px", fontSize: "11px", fontFamily: "'DM Sans', sans-serif",
+                  background: filter === f ? "rgba(0,229,200,0.15)" : "rgba(255,255,255,0.04)",
+                  border: `1px solid ${filter === f ? "rgba(0,229,200,0.5)" : "rgba(255,255,255,0.08)"}`,
+                  color: filter === f ? "#00e5c8" : "rgba(200,230,245,0.5)",
+                  opacity: filter === f ? 1 : 0.7,
+                }}>
+                  {f === "all" ? "All" : f.charAt(0).toUpperCase() + f.slice(1)}
+                </div>
+              ))}
+            </div>
+
+            {/* Task List */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {filteredTasks.map(task => {
+                const done = checked[task.id];
+                const badge = priorityBadge[task.priority];
+                const chColor = channelColors[task.channel] || "#94a3b8";
+                return (
+                  <div key={task.id} className="task-row" onClick={() => toggle(task.id)} style={{
+                    display: "flex", alignItems: "flex-start", gap: "14px",
+                    padding: "14px 16px", borderRadius: "10px",
+                    background: done ? "rgba(0,229,200,0.05)" : "rgba(255,255,255,0.03)",
+                    border: `1px solid ${done ? "rgba(0,229,200,0.2)" : "rgba(255,255,255,0.06)"}`,
+                    opacity: done ? 0.65 : 1,
+                  }}>
+                    <div style={{
+                      width: "18px", height: "18px", borderRadius: "4px", flexShrink: 0, marginTop: "1px",
+                      border: `2px solid ${done ? "#00e5c8" : "rgba(200,230,245,0.25)"}`,
+                      background: done ? "rgba(0,229,200,0.2)" : "transparent",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      boxShadow: done ? "0 0 8px rgba(0,229,200,0.3)" : "none",
+                    }}>
+                      {done && <span style={{ color: "#00e5c8", fontSize: "10px", lineHeight: 1 }}>✓</span>}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{
+                        fontFamily: "'DM Sans', sans-serif", fontSize: "13.5px", fontWeight: 400,
+                        color: done ? "rgba(200,230,245,0.4)" : "#c8e6f5",
+                        textDecoration: done ? "line-through" : "none",
+                        lineHeight: "1.5",
+                      }}>{task.text}</div>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "5px", flexShrink: 0 }}>
+                      <span style={{
+                        fontSize: "9px", padding: "2px 7px", borderRadius: "4px", fontFamily: "'DM Sans', sans-serif",
+                        background: "rgba(255,255,255,0.08)", color: chColor, border: `1px solid ${chColor}40`,
+                      }}>{task.channel}</span>
+                      <span style={{
+                        fontSize: "8px", padding: "2px 7px", borderRadius: "4px", fontFamily: "'DM Sans', sans-serif",
+                        background: badge.bg, color: badge.color, border: `1px solid ${badge.border}40`,
+                      }}>{badge.label}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Insight Box */}
+            <div style={{
+              marginTop: "32px", padding: "20px 24px", borderRadius: "12px",
+              background: "rgba(0,229,200,0.04)", border: "1px solid rgba(0,229,200,0.15)",
+              borderLeft: "3px solid #00e5c8",
+            }}>
+              <div className="pixel" style={{ fontSize: "7px", color: "#00e5c8", marginBottom: "10px" }}>💡 TOP INSIGHT</div>
+              <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "13px", lineHeight: "1.7", color: "rgba(200,230,245,0.8)" }}>
+                <strong style={{ color: "#7df9a0" }}>The PICO-8 BBS + itch.io combo is your biggest lever.</strong> The PICO-8 community is tight-knit and actively hunts for new carts. A good BBS post can drive hundreds of plays in days. Pair that with a cozy game jam entry and you'll have organic word-of-mouth before you even "launch."
+              </div>
+            </div>
+
+            <div style={{ textAlign: "center", marginTop: "36px", fontFamily: "'DM Sans', sans-serif", fontSize: "11px", color: "rgba(200,230,245,0.2)", letterSpacing: "2px" }}>
+              🪸 DIVE DEEP · LAUNCH WELL · GROW SLOW 🪸
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
