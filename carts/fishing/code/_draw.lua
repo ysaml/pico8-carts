@@ -29,6 +29,7 @@ function draw_anim(x,y,char,state,t,xflip)
  local s,dt
  if ai then
   s,dt=ai[state],ai.dt or 1
+    if(not s and state=="only" and itms[char])s={itms[char].spr}
   if(not s)s=ai.only or ai.small or ai.medium or ai.large
   if not s then
    for k,v in pairs(ai)do

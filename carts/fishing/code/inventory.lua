@@ -24,7 +24,7 @@ local _fltrs={
  function(i)local d=itms[i.name]return d and d.block end,
  function(i)
   local d=itms[i.name]
-  return d and not d.tool and not d.util and i.flr and not crop_defs[i.name]
+  return d and not d.tool and not d.util and i.flr and(not crop_defs[i.name]or i.item_drop)
  end,
 }
 
@@ -163,7 +163,6 @@ function craft_item()
  if(not(d and d.craft and _can_craft(nm,d,_inv_have())))return sfx(10)
  for q in all(d.craft)do _inv_take(q[1],q[2])end
  if(not inv_add(nm,1))return sfx(10)
- progress_try("craft",nm)
  inv.ccd=8
  sfx(3)
  if(inv.csel>#rs and #rs>0)inv.csel=#rs
@@ -182,7 +181,58 @@ local function _mach_close()
 end
 
 loot_data={}
+planter_tiles={}
 function _loot_key(tx,ty)return tx..","..ty end
+
+local _planter_offs={{0,-1},{1,0},{0,1},{-1,0},{1,-1},{1,1},{-1,1},{-1,-1}}
+
+local function _planter_slot(ls)
+ for i=1,5 do
+  local s=ls[i]
+  if(s and s.name=="kelp_seed" and s.n>0)then
+   return i,s
+  end
+ end
+end
+
+local function _can_plant_at(tx,ty)
+ if(tx<0 or tx>15 or ty<0 or ty>15)return false
+ if(fc(tx,ty))return false
+ return not item_at_grid(tx*8+4,ty*8+4)
+end
+
+local function _planter_try(tx,ty)
+ local ls=loot_data[_loot_key(tx,ty)]
+ if(not ls)return false
+ local si,s=_planter_slot(ls)
+ if(not si)return false
+ local st=1+flr(rnd(#_planter_offs))
+ for i=0,#_planter_offs-1 do
+  local o=_planter_offs[((st+i-1)%#_planter_offs)+1]
+  local px,py=tx+o[1],ty+o[2]
+  if(_can_plant_at(px,py))then
+   create_crop(px*8+4,py*8+4,"kelp_seed")
+   s.n-=1
+   if(s.n<=0)ls[si]=nil
+   create_smoke(px*8+4,py*8+4,1.5)
+   return true
+  end
+ end
+ return false
+end
+
+function upd_auto_planters()
+ if(t%30!=0)return
+ for key in pairs(planter_tiles)do
+  local p=split(key,",")
+  local tx,ty=tonum(p[1])or-1,tonum(p[2])or-1
+  if(tx<0 or tx>15 or ty<0 or ty>15 or _mach_map[mget(tx,ty)]!="planter")then
+   planter_tiles[key]=nil
+  else
+   _planter_try(tx,ty)
+  end
+ end
+end
 
 local function _loot_close()
  if(not inv.lobj)return
@@ -208,19 +258,14 @@ function open_loot(tx,ty,lname)
  inv.lobj={name=lname,tx=tx,ty=ty}
  local key=_loot_key(tx,ty)
  if not loot_data[key]then
-  local l,d={},itms[lname]
-  if d and d.loot then
-   local i=1
-   for nm in all(split(d.loot,","))do
-    if(i>5)break
-  local di=itms[nm]
-  if(di)l[i]=_mk_slot(nm,di,1)i+=1
-   end
-  end
-  if lname=="chest"and not l[1]then
-   l={_mk_slot("plastic",itms.plastic,2),
-      _mk_slot("paper",itms.paper,2),
-      _mk_slot("can",itms.can,1)}
+  local l={}
+  if lname=="chest"then
+   l={_mk_slot("plastic",itms.plastic,1),
+      _mk_slot("paper",itms.paper,1),
+      _mk_slot("can",itms.can,1),
+      _mk_slot("kelp_seed",itms.kelp_seed,1),
+      _mk_slot("fish_1",itms.fish_1,1)
+    }
   end
   loot_data[key]=l
  end
@@ -233,6 +278,7 @@ end
 function upd_inv()
  inv.cd=max(0,inv.cd-1)
  inv.ccd=max(0,inv.ccd-1)
+ upd_auto_planters()
  if inv.mrunning then
   inv.mtimer+=1
   if inv.mtimer>=60 then
@@ -268,10 +314,8 @@ function upd_inv_menu()
  local lcol=(lic-1)%5
  local mslot=lcol<=1 and 26 or(lcol==2 and 27 or 28)
  local islot=mslot==26 and 11 or(mslot==27 and 13 or 15)
-  if(btnp'0')sfx'0'
-  if(btnp'1')sfx'0'
-  if(btnp'2') sfx'1'
-  if (btnp'3')sfx'1'
+ if(btnp'0' or btnp'1')sfx'0'
+ if(btnp'2' or btnp'3')sfx'1'
  -- ── movement ──
  if ic<=15 then
   local col,row=(ic-1)%5,flr((ic-1)/5)
@@ -382,7 +426,6 @@ function upd_inv_place()
    if not item_at_grid(gx+4,gy+4)then
     if inv_place(s.name,gx+4,gy+4)then
      s.n-=1 set_uslot(inv.pslot,s.n>0 and s or nil)sfx(3)
-       progress_try("plant",s.name)
     else sfx(10)end
    else sfx(10)end
   end
@@ -394,18 +437,24 @@ end
 upd_inv_tool=function()
  if(not btnp'4'or btn'5')return
  local tx,ty=_faced_txty()
+ local key=_loot_key(tx,ty)
+ if(planter_tiles[key])return open_loot(tx,ty,"planter")
  local sp=mget(tx,ty)
  local n=_mach_map[sp]
  if(n)return open_mach(tx,ty,n)
  n=_loot_map[sp]
  if(n)return open_loot(tx,ty,n)
- local it=inv_tool()
- if(not it)return
- if(it.name=="hammer")then
+ local ts=inv_tool()
+ if(not ts)return
+ if(ts.name=="bubble_wand")then
+  if(bubble_wand_burst()>0)sfx(7)
+  return
+ end
+ if(ts.name=="hammer")then
   if(break_wall_at_facing())sfx(7)
   return
  end
- local def=itms[it.name]
+ local def=itms[ts.name]
  if(def and def.filter)then
   local hit=find_tool_target(def.filter)
   if(hit)def.act(hit)create_smoke(hit.x,hit.y,2)sfx(7)
@@ -446,32 +495,17 @@ end
 
 function draw_inv_menu()
  inv_tool()
- local ic,sf,mo,lo,rs,have,acc,cx,cy=inv.cur,inv.swap_from,inv.mobj,inv.lobj,_tab_recipes(inv.tab),_inv_have(),_tcol[inv.tab]
+ local ic,sf,mo,lo=inv.cur,inv.swap_from,inv.mobj,inv.lobj
+ local rs,have,acc=_tab_recipes(inv.tab),_inv_have(),_tcol[inv.tab]
+ local cx,cy
+ rectfill(14,9,113,(mo or lo)and 76 or 119,0)
 
- -- panel: compact height when machine/loot open, full height for crafting
- local py1=(mo or lo)and 76 or 119
- rectfill(14,9,113,py1,0)
-
- -- ── inventory grid ──  (ox=19 iy0=14 sz=11)
- local sl=inv.slots
  for i=1,15 do
   local c,r=(i-1)%5,flr((i-1)/5)
   local ix,iy=19+c*11,14+r*11
-
-  -- slot square: colour depends on state
-  local bc=5
-  if(i==inv.eq)bc=9           -- equipped: orange border
-  if(i==sf)   bc=blink_col()  -- swap source: blink
-  _sq(ix,iy,bc)
-
-  -- cursor ring (1px outside the slot box)
-  if i==ic then
-   rect(ix-1,iy-1,ix+10,iy+10,7)
-   cx,cy=ix,iy
-  end
-
-  -- item sprite + stack count inside the square
-  _dslot(sl[i],ix+1,iy+1,5,5)
+  _sq(ix,iy,i==sf and blink_col()or(i==inv.eq and 9 or 5))
+  if(i==ic)rect(ix-1,iy-1,ix+10,iy+10,7)cx,cy=ix,iy
+  _dslot(inv.slots[i],ix+1,iy+1,5,5)
  end
 
  -- ── fish stats (right of inventory grid) ──
@@ -480,173 +514,90 @@ function draw_inv_menu()
  print("fish #"..n,sx,sy,12)
  print("happy",sx,sy+8,6)
  rectfill(sx,sy+16,sx+flr(ha*.34),sy+17,11)
- rect(sx,sy+15,sx+33,sy+18,5)
  print("hunger",sx,sy+21,6)
  rectfill(sx,sy+29,sx+flr(hu*.34),sy+30,10)
- rect(sx,sy+28,sx+33,sy+31,5)
 
  -- ── tabs (only when no machine/loot open) ──
  if not mo and not lo then
   local tw=13
   for i=1,3 do
-   local tx=18+(i-1)*tw   -- px0+4 = 18
-   local ty=51
-   local on=(i==inv.tab)
-  local ac=_tcol[i]
-   if on and ic==16 then
-     rectfill(tx+1,ty+1,tx+tw-2,ty+9,1)   -- tab_h-1 = 9
-     line(tx+1,ty+9,tx+tw-2,ty+9,ac)
-    print(inv.ticons[i],tx+3,ty+2,ac)
-   else
-    rect(tx+1,ty+1,tx+tw-2,ty+9,1)
-    print(inv.ticons[i],tx+3,ty+3,5)
-   end
-  end
- end
-
- -- ── craft list ──  (cl0=64 rh=16 vis=3)
- local cl0,rh,vis=64,17,3
-
- if not mo and not lo then
-
-  if #rs==0 then
-    print("no recipes",19,cl0+4,5)
-  else
-   local scroll=max(0,inv.csel-vis)
-   for i=1,vis do
-    local ri=i+scroll
-    local nm=rs[ri]
-    if(not nm)break
-    local d=itms[nm]
-  local can=d and _can_craft(nm,d,have)
-    local ry=cl0+(i-1)*rh
-    local sel=(ri==inv.csel and ic==16)
-
-    -- row background
-    if sel then
-      rectfill(18,ry,109,ry+rh,1)   -- px0=14, px1=113
-    end
-
-    -- top line: result sprite + result name
-    local rx=20   -- px0+4 = 18
-    if d then
-      spr(d.spr,rx,ry+1)
-    end
-    local rc=sel and(can and 7 or 0)or(can and 6 or 1)
-    print(nm .. (can and " *" or ""),rx+10,ry+2,rc)
-
-    -- bottom line: ingredient sprites + ×count
-    local ix2=rx+12
-    if d and d.craft then
-     for q in all(d.craft)do
-      local qi=itms[q[1]]
-      if qi then
-       spr(qi.spr,ix2,ry+9)
-      print(q[2],ix2+9,ry+11,rc)
-       ix2+=15
-      end
-     end
-    end
-
-    -- -- arrow + result again (right-justified) only when selected
-    -- if sel and d then
-    --   local ax=101   -- px1-12 = 101
-    --  print(">",ax-4,ry+11,acc)
-    --  spr(d.spr,ax+1,ry+9)
-    -- end
-   end
-
-   -- scrollbar in right gutter  (px1-3=110, px1-4=109, px1-2=111)
-   if #rs>vis then
-    local sh=vis*rh
-    local sp=flr((inv.csel-1)/max(1,#rs-1)*(sh-4))
-       line(109,cl0,109,cl0+sh-1,1)
-       rectfill(108,cl0+sp,110,cl0+sp+3,7)
-   end
+   local tx=18+(i-1)*13
+   local on=i==inv.tab
+   local c=on and _tcol[i]or 5
+   rect(tx+1,52,tx+11,60,1)
+   if(on and ic==16)line(tx+1,60,tx+11,60,c)
+   print(inv.ticons[i],tx+3,on and ic==16 and 53 or 54,c)
   end
 
+  if(#rs==0)print("no recipes",19,68,5)
+  local cl0,rh,vis=64,17,3
+  local sc=max(0,inv.csel-vis)
+  for i=1,vis do
+   local ri=i+sc
+   local nm=rs[ri]
+   if(not nm)break
+local d,can,sel,ry=itms[nm],d and _can_craft(nm,d,have),ri==inv.csel and ic==16,cl0+(i-1)*rh
+   local rc=sel and(can and 7 or 0)or(can and 6 or 1)
+   if(sel)rectfill(18,ry,109,ry+rh,1)
+   if(d)spr(d.spr,20,ry+1)
+   print(nm..(can and" *"or""),30,ry+2,rc)
+   if(d and d.craft)then
+    local x=32
+    for q in all(d.craft)do
+     local qi=itms[q[1]]
+     if(qi)spr(qi.spr,x,ry+9)print(q[2],x+9,ry+11,rc)x+=15
+    end
+   end
+  end
+  if(#rs>vis)then
+   local sh=vis*rh
+   local sp=flr((inv.csel-1)/max(1,#rs-1)*(sh-4))
+   line(109,cl0,109,cl0+sh-1,1)
+   rectfill(108,cl0+sp,110,cl0+sp+3,7)
+  end
  elseif mo then
-  -- ── machine panel (compact) ──
-  local mid=63
-  local my=53   -- sits just below inventory grid
-  local nw=#mo.name*4
-  print(mo.name,mid-flr(nw/2),my+13,5)
-
+  local my,mid=53,63
+  print(mo.name,mid-flr(#mo.name*2),66,5)
   local s1,s2=inv.mslots[1],inv.mslots[2]
-  local ix_i=mid-24
-  local ix_p=mid-6
-  local ix_o=mid+14
-
-  -- input slot
+  local ix_i,ix_p,ix_o=39,57,77
   _sq(ix_i,my,sf==26 and blink_col()or 5)
-  if(26==ic)rect(ix_i-1,my-1,ix_i+10,my+10,7)cx,cy=ix_i,my
+  if(ic==26)rect(ix_i-1,my-1,ix_i+10,my+10,7)cx,cy=ix_i,my
   _dslot(s1,ix_i+1,my+1,5,5)
-
-  -- process button / progress bar
-  local r=s1 and _mrcp(s1.name)
-  if inv.mrunning then
+  if(inv.mrunning)then
    local fill=flr(inv.mtimer/60*11)
-   rectfill(ix_p,my,ix_p+12,my+9,0)
    rect(ix_p,my,ix_p+12,my+9,5)
    if(fill>0)rectfill(ix_p+1,my+1,ix_p+fill,my+8,acc)
-   local dot=flr(t/4)%3
-   for d=0,2 do pset(ix_p+3+d*3,my+4,d<=dot and 7 or 3)end
-   if(27==ic)rect(ix_p-1,my-1,ix_p+13,my+10,7)cx,cy=ix_p,my
   else
+   local r=s1 and _mrcp(s1.name)
    rectfill(ix_p,my,ix_p+12,my+9,r and 1 or 0)
    rect(ix_p,my,ix_p+12,my+9,r and acc or 8)
    print(r and"\x86"or"-",ix_p+4,my+2,r and acc or 5)
-   if(27==sf)rect(ix_p-2,my-2,ix_p+14,my+11,blink_col())
-   if(27==ic)rect(ix_p-1,my-1,ix_p+13,my+10,7)cx,cy=ix_p,my
+   if(ic==27)rect(ix_p-1,my-1,ix_p+13,my+10,7)cx,cy=ix_p,my
   end
-
-  -- output slot
   _sq(ix_o,my,sf==28 and blink_col()or 9)
-  if(28==ic)rect(ix_o-1,my-1,ix_o+10,my+10,7)cx,cy=ix_o,my
+  if(ic==28)rect(ix_o-1,my-1,ix_o+10,my+10,7)cx,cy=ix_o,my
   _dslot(s2,ix_o+1,my+1,5,5)
-
  elseif lo then
-  -- ── loot panel (compact) ──
-  local mid=63
   local my=52
-  local nw=#lo.name*4
-  print(lo.name,mid-flr(nw/2),my+13,5)
+  print(lo.name,63-flr(#lo.name*2),65,5)
   for i=1,5 do
    local ix,ci=36+(i-1)*11,i+25
    _sq(ix,my,sf==ci and blink_col()or 5)
-   if ci==ic then rect(ix-1,my-1,ix+10,my+10,7)cx,cy=ix,my end
-  _dslot(inv.lslots[i],ix+1,my+1,5,5)
+   if(ci==ic)rect(ix-1,my-1,ix+10,my+10,7)cx,cy=ix,my
+   _dslot(inv.lslots[i],ix+1,my+1,5,5)
   end
  end
 
- -- ── swap ghost: floats near cursor ──
- if sf>0 and cx and cy then
+ if(sf>0 and cx and cy)then
   local hs=get_uslot(sf)
   if(hs)_dslot(hs,cx+6,cy-6,4,4)
  end
 
- -- ── tooltip bar ──
  local snm,us=rs[inv.csel],get_uslot(inv.cur)
- local sd=snm and itms[snm]
- local canc=sd and _can_craft(snm,sd,have)
- local ts
- if inv.swap_from>0 and inv.swap_from!=inv.cur then 
-    ts="🅾️ swap ❎ back"
- elseif inv.cur==16 then
-  if not snm then ts="no recipes"
-  elseif canc then ts="🅾️ craft "..snm
-  else ts="missing mats"
-  end
- elseif mo and inv.cur==27 then 
-    ts=inv.mrunning and"processing..."or"🅾️ run"
- elseif mo and inv.cur==28 and inv.mslots[2] then 
-    ts="🅾️ take"
- elseif us then
-  if inv.swap_from>0 and inv.swap_from==inv.cur and inv.cur<=15 then ts=us.tool and"🅾️ equip"or"🅾️ place"
-  else ts=us.name
-  end
- end
- if(ts)po(ts)
+ if(us and inv.cur!=16)po(us.name)
+ if(inv.cur==16 and snm)po(_can_craft(snm,itms[snm],have)and"🅾️ craft "..snm or"missing materials")
+ if(mo and inv.cur==27)po(inv.mrunning and"processing..."or"🅾️ run")
+ if(mo and inv.cur==28 and inv.mslots[2])po"🅾️ take"
 end
 
 function blink_col()
@@ -662,9 +613,9 @@ end
 function break_wall_at_facing()
  local tx,ty=_faced_txty()
  local sp=mget(tx,ty)
- local nm=_wall_map[sp]or _mach_map[sp]or _loot_map[sp]
- if(not nm)return false
  local key=_loot_key(tx,ty)
+ local nm=(planter_tiles[key]and"planter")or _wall_map[sp]or _mach_map[sp]or _loot_map[sp]
+ if(not nm)return false
  if loot_data[key]then
   for i=1,5 do
    local s=loot_data[key][i]
@@ -672,6 +623,7 @@ function break_wall_at_facing()
   end
   loot_data[key]=nil
  end
+ planter_tiles[key]=nil
  mset(tx,ty,17)
  spawn_o(tx*8+4,ty*8+4,nm)
  create_smoke(tx*8+4,ty*8+4,3)
@@ -690,6 +642,29 @@ function find_tool_target(filter)
   end
  end
  return best
+end
+
+function _bubble_hit(i)
+ local d=itms[i.name]
+ if(crop_defs[i.name])return i.can_pick
+ return d and not d.tool and not d.util and i.flr and i.item_drop
+end
+
+function bubble_wand_burst()
+ local ftx=flr(pl_x/8)*8+pl.facedx*8+4
+ local fty=flr(pl_y/8)*8+pl.facedy*8+4
+ local hits,n={},0
+ for ingr in all(objs.ingr)do
+  local dx,dy=ingr.x-ftx,ingr.y-fty
+  if(abs(dx)<=8 and abs(dy)<=8 and _bubble_hit(ingr))add(hits,ingr)
+ end
+ for h in all(hits)do
+  local ok=false
+  if(crop_defs[h.name]and h.can_pick)h.use(h)ok=true
+  if(not ok)ok=collect_item(h)
+  if(ok)n+=1 create_smoke(h.x,h.y,2)
+ end
+ return n
 end
 
 function item_at_grid(gx,gy)
@@ -716,6 +691,12 @@ function inv_place(name,x,y)
   local tx,ty=flr(x/8),flr(y/8)
   if(fget(mget(tx,ty),0))return false
   mset(tx,ty,def.spr)
+  if(name=="chest")loot_data[_loot_key(tx,ty)]={}
+  if(name=="planter")then
+   local key=_loot_key(tx,ty)
+   loot_data[key]=loot_data[key]or{}
+   planter_tiles[key]=true
+  end
   return true
  elseif crop_defs[name]then
   create_crop(x,y,name)return true
@@ -731,12 +712,22 @@ end
 function draw_held_tool()
  local tx,ty=_faced_txty()
  local sp=mget(tx,ty)
- local m,w=_mach_map[sp]or _loot_map[sp],_wall_map[sp]
+ local key=_loot_key(tx,ty)
+ local m,w=(planter_tiles[key]and"planter")or _mach_map[sp]or _loot_map[sp],_wall_map[sp]
  if(m)rect(tx*8,ty*8,tx*8+7,ty*8+7,blink_col())
  local ht=inv_tool()
  if(not ht)return
  local def=itms[ht.name]
  spr_outline(ht.spr,pl.faceleft and pl_x+2 or pl_x-9,pl_y-8+sin(t*.02)*1.5,pl.faceleft)
+ if(ht.name=="bubble_wand")then
+  local ftx=flr(pl_x/8)*8+pl.facedx*8+4
+  local fty=flr(pl_y/8)*8+pl.facedy*8+4
+  for ingr in all(objs.ingr)do
+   local dx,dy=ingr.x-ftx,ingr.y-fty
+   if(abs(dx)<=8 and abs(dy)<=8 and _bubble_hit(ingr))rect(ingr.x-4,ingr.y-4,ingr.x+3,ingr.y+3,blink_col())
+  end
+  return
+ end
  if def and def.filter then
   local hit=find_tool_target(def.filter)
   if(hit)rect(hit.x-4,hit.y-4,hit.x+3,hit.y+3,blink_col())
