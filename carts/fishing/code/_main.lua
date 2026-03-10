@@ -26,12 +26,12 @@ function init_game()
   last_inv=11,
   mobj=nil,mslots={},mrunning=false,mtimer=0,
   lobj=nil,lslots={},
-  tab=1,tabs=split"farming,tools,machines",
-  ticons=split"♥,★,◆",
+  tab=1,tabs=split"farming,tools,machines,furniture",
+  ticons=split"웃,★,◆,⌂",
   csel=1, -- craft list selection index
   ccd=0
  }
- inv_add"net" inv_add"kelp_seed" inv_add("stick",2) inv_add("bubble_wand",1 )
+ inv_add"net" inv_add"kelp_seed" inv_add("stick",2)  inv_add("planter")
 -- load map data into mget/mset cache
  reload(0x3200,0x3200,256,"mapdata.p8")
  for y=0,15 do

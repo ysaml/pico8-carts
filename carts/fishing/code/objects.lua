@@ -83,7 +83,9 @@ end
  return s
 end
 
-function create_fish(x,y,n,rcd)
+function create_fish(x,y,n,rcd,count)
+  for i=1,count or 1 do
+    
  local f=create_obj(x,y)
  f.name,f.hunger,f.happy,f.ecd,f.rcd,f.stk,f.cm=n,100,50,0,rcd or 1000,0,true
  f.spd,f.turn,f.wseed=.4+rnd(.2),.12+rnd(.05),rnd(1)
@@ -106,7 +108,7 @@ function create_fish(x,y,n,rcd)
    sfx'5'
   end
   if f.hunger==0 then
-   f.happy-=.005
+   f.happy-=.01
    if(f.happy<0)delete_registered(f)spawn_o(f.x,f.y,"fish_dead",-1)return
   end
   -- start feeding when hungry, stop only when full
@@ -142,6 +144,7 @@ function create_fish(x,y,n,rcd)
   if(abs(f.vx)>.05)f.faceleft=f.vx<0
  end
  register_to_regs(f)
+  end
 end
 
 function move_to(f,tx,ty)
@@ -172,10 +175,8 @@ function create_crop(x,y,name,t0)
   k.uses+=1
   if k.uses>=3 then 
     k.t0,k.uses=t,0
-    spawn_o(k.x,k.y,"kelp_leaf",-14) 
-    spawn_o(k.x,k.y,"kelp_seed",-14)
-    if(rnd'1'<.5)spawn_o(k.x,k.y,"kelp_leaf",-14)
-    if(rnd'1'<.5)spawn_o(k.x,k.y,"kelp_seed",-14)
+    spawn_o(k.x,k.y,"kelp_leaf",-14,rndrange(5,7)) 
+    spawn_o(k.x,k.y,"kelp_seed",-14,rndrange(5,7))
     delete_registered(k)
   end
   k.shake=20

@@ -19,13 +19,11 @@ function cmap(o)
  return fc(x1,y1)or fc(x1,y2)or fc(x2,y2)or fc(x2,y1)
 end
 function fc(x,y)
- if(x<0 or x>15 or y<0 or y>15)return false
- return fget(mget(x,y),0)
+ return x|y>=0 and x<16 and y<16 and fget(mget(x,y),0)
 end
 
-function rndrange(low,high)
- if(not high)high,low=low,-low
- return rnd(high-low)+low
+function rndrange(a,b)
+ return b and rnd(b-a)+a or rnd(a*2)-a
 end
 
 function register_to_regs(o)

@@ -4,7 +4,7 @@ function _mk_slot(nm,d,n)return{name=nm,spr=d.spr,n=n,tool=d.tool,stack=d.stack}
 
 -- ── catalog ───────────────────────────────────────
 itms,itms_order={},{}
-local _tcol={11,9,12}
+local _tcol={11,9,12,13}
 
 local _acts={
  function(h) -- collect / use-loot
@@ -55,16 +55,26 @@ for d in all(split2d(catalog_util_rows_raw or""))do
  end
 end
 -- ── slot accessors ────────────────────────────────
+local _loot_caps={
+ shelf=3,
+ chest=6,
+ trashbin=3,
+ planter=1
+}
+local function _loot_cap(name)
+ return mid(3,_loot_caps[name] or 5,6)
+end
+
 function get_uslot(i)
  if(i<=15)return inv.slots[i]
- if(i>=26 and i<=30 and inv.lobj)return inv.lslots[i-25]
+ if(inv.lobj and i>=26 and i<=25+(inv.lcap or 5))return inv.lslots[i-25]
  if(not inv.mobj)return
  return i==26 and inv.mslots[1]or(i==28 and inv.mslots[2])
 end
 
 function set_uslot(i,v)
  if(i<=15)inv.slots[i]=v return
- if(i>=26 and i<=30 and inv.lobj)then inv.lslots[i-25]=v return end
+ if(inv.lobj and i>=26 and i<=25+(inv.lcap or 5))then inv.lslots[i-25]=v return end
  if(not inv.mobj)return
  if(i==26)inv.mslots[1]=v
  if(i==28)inv.mslots[2]=v
@@ -128,7 +138,7 @@ function _inv_have()
 end
 
 function _can_craft(nm,def,have)
- if(not(def and def.craft)or(def.tool and(have[nm]or 0)>0))return false
+ if(not(def and def.craft))return false
  for q in all(def.craft)do if((have[q[1]]or 0)<q[2])return false end
  return true
 end
@@ -238,8 +248,8 @@ local function _loot_close()
  if(not inv.lobj)return
  local key=_loot_key(inv.lobj.tx,inv.lobj.ty)
  loot_data[key]={}
- if(inv.lobj.name!="trashbin")for i=1,5 do local s=inv.lslots[i]if(s)loot_data[key][i]=s end
- inv.lobj,inv.lslots=nil,{}
+ if(inv.lobj.name!="trashbin")for i=1,(inv.lcap or 5) do local s=inv.lslots[i]if(s)loot_data[key][i]=s end
+ inv.lobj,inv.lslots,inv.lcap=nil,{},nil
 end
 
 function _close_inv()
@@ -256,21 +266,11 @@ end
 
 function open_loot(tx,ty,lname)
  inv.lobj={name=lname,tx=tx,ty=ty}
+ inv.lcap=_loot_cap(lname)
  local key=_loot_key(tx,ty)
- if not loot_data[key]then
-  local l={}
-  if lname=="chest"then
-   l={_mk_slot("plastic",itms.plastic,1),
-      _mk_slot("paper",itms.paper,1),
-      _mk_slot("can",itms.can,1),
-      _mk_slot("kelp_seed",itms.kelp_seed,1),
-      _mk_slot("fish_1",itms.fish_1,1)
-    }
-  end
-  loot_data[key]=l
- end
+ if not loot_data[key]then loot_data[key]={} end
  inv.lslots={}
- for i=1,5 do inv.lslots[i]=loot_data[key][i]end
+ for i=1,inv.lcap do inv.lslots[i]=loot_data[key][i] end
  inv.swap_from,inv.cur,inv.open=0,26,true
 end
 
@@ -436,6 +436,24 @@ end
 
 upd_inv_tool=function()
  if(not btnp'4'or btn'5')return
+ local ts=inv_tool()
+ if(ts)then
+  if(ts.name=="glove")then
+  if(glove_burst()>0)then sfx(7)return end
+  end
+  if(ts.name=="hammer")then
+  if(break_wall_at_facing())then sfx(7)return end
+  end
+  local def=itms[ts.name]
+  if(def and def.filter)then
+   local hit=find_tool_target(def.filter)
+    if(hit)then def.act(hit)create_smoke(hit.x,hit.y,2)sfx(7)return end
+  end
+  if(def and not def.tool)then
+   inv.placing,inv.pslot=true,inv.eq
+  return
+  end
+ end
  local tx,ty=_faced_txty()
  local key=_loot_key(tx,ty)
  if(planter_tiles[key])return open_loot(tx,ty,"planter")
@@ -444,23 +462,6 @@ upd_inv_tool=function()
  if(n)return open_mach(tx,ty,n)
  n=_loot_map[sp]
  if(n)return open_loot(tx,ty,n)
- local ts=inv_tool()
- if(not ts)return
- if(ts.name=="bubble_wand")then
-  if(bubble_wand_burst()>0)sfx(7)
-  return
- end
- if(ts.name=="hammer")then
-  if(break_wall_at_facing())sfx(7)
-  return
- end
- local def=itms[ts.name]
- if(def and def.filter)then
-  local hit=find_tool_target(def.filter)
-  if(hit)def.act(hit)create_smoke(hit.x,hit.y,2)sfx(7)
- elseif(def and not def.tool)then
-  inv.placing,inv.pslot=true,inv.eq
- end
 end
 
 -- ── draw ─────────────────────────────────────────
@@ -510,17 +511,16 @@ function draw_inv_menu()
 
  -- ── fish stats (right of inventory grid) ──
  local n,ha,hu=_fish_stats()
- local sx,sy=75,14
- print("fish #"..n,sx,sy,12)
- print("happy",sx,sy+8,6)
- rectfill(sx,sy+16,sx+flr(ha*.34),sy+17,11)
- print("hunger",sx,sy+21,6)
- rectfill(sx,sy+29,sx+flr(hu*.34),sy+30,10)
+ print("fish #"..n,75,14,12)
+ print("happy",75,14+8,6)
+ rectfill(75,14+16,75+flr(ha*.34),14+17,11)
+ print("hunger",75,14+21,6)
+ rectfill(75,14+29,75+flr(hu*.34),14+30,10)
 
  -- ── tabs (only when no machine/loot open) ──
  if not mo and not lo then
   local tw=13
-  for i=1,3 do
+  for i=1,4 do
    local tx=18+(i-1)*13
    local on=i==inv.tab
    local c=on and _tcol[i]or 5
@@ -536,7 +536,8 @@ function draw_inv_menu()
    local ri=i+sc
    local nm=rs[ri]
    if(not nm)break
-local d,can,sel,ry=itms[nm],d and _can_craft(nm,d,have),ri==inv.csel and ic==16,cl0+(i-1)*rh
+   local d=itms[nm]
+    local can,sel,ry=_can_craft(nm,d,have),ri==inv.csel and ic==16,cl0+(i-1)*rh
    local rc=sel and(can and 7 or 0)or(can and 6 or 1)
    if(sel)rectfill(18,ry,109,ry+rh,1)
    if(d)spr(d.spr,20,ry+1)
@@ -650,7 +651,7 @@ function _bubble_hit(i)
  return d and not d.tool and not d.util and i.flr and i.item_drop
 end
 
-function bubble_wand_burst()
+function glove_burst()
  local ftx=flr(pl_x/8)*8+pl.facedx*8+4
  local fty=flr(pl_y/8)*8+pl.facedy*8+4
  local hits,n={},0
@@ -687,9 +688,9 @@ end
 
 function inv_place(name,x,y)
  local def=itms[name]
+local tx,ty=flr(x/8),flr(y/8)
+if(fget(mget(tx,ty),0))return false
  if def and(def.cat=="w"or def.util or def.loot)then
-  local tx,ty=flr(x/8),flr(y/8)
-  if(fget(mget(tx,ty),0))return false
   mset(tx,ty,def.spr)
   if(name=="chest")loot_data[_loot_key(tx,ty)]={}
   if(name=="planter")then
@@ -719,7 +720,7 @@ function draw_held_tool()
  if(not ht)return
  local def=itms[ht.name]
  spr_outline(ht.spr,pl.faceleft and pl_x+2 or pl_x-9,pl_y-8+sin(t*.02)*1.5,pl.faceleft)
- if(ht.name=="bubble_wand")then
+ if(ht.name=="glove")then
   local ftx=flr(pl_x/8)*8+pl.facedx*8+4
   local fty=flr(pl_y/8)*8+pl.facedy*8+4
   for ingr in all(objs.ingr)do

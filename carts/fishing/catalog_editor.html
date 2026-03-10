@@ -2,249 +2,1244 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Catalog Editor</title>
+<title>Kelper — Catalog Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#1d2b53;--bg2:#1a1a2e;--fg:#fff1e8;--accent:#ff77a8;--accent2:#ffccaa;--green:#00e436;
---blue:#29adff;--dark:#0d0d1a;--input-bg:#16213e;--border:#3a3f5c;--red:#ff004d;--yellow:#fff024;}
-*{box-sizing:border-box;margin:0;padding:0;}
-body{font:14px 'Segoe UI',system-ui,sans-serif;background:var(--bg2);color:var(--fg);padding:16px;}
-h1{color:var(--accent);margin-bottom:4px;font-size:22px;}
-h2{color:var(--accent2);margin:16px 0 8px;font-size:16px;border-bottom:1px solid var(--border);padding-bottom:4px;}
-.subtitle{color:#7e7e8e;font-size:12px;margin-bottom:12px;}
-.tabs{display:flex;gap:4px;margin-bottom:12px;}
-.tab{padding:6px 14px;background:var(--dark);border:1px solid var(--border);border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;color:var(--fg);font-size:13px;}
-.tab.active{background:var(--bg);color:var(--accent);border-color:var(--accent);}
-.panel{display:none;background:var(--bg);border:1px solid var(--border);border-radius:0 6px 6px 6px;padding:16px;}
-.panel.active{display:block;}
-table{width:100%;border-collapse:collapse;font-size:12px;}
-th{background:var(--dark);color:var(--accent2);padding:6px 4px;text-align:left;position:sticky;top:0;z-index:1;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;}
-td{padding:4px;border-bottom:1px solid var(--border);vertical-align:middle;}
-tr:hover td{background:rgba(255,255,255,.03);}
-input,select,textarea{background:var(--input-bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font:inherit;font-size:12px;width:100%;}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);}
-input[type="number"]{width:60px;}
-input[type="checkbox"]{width:auto;}
-select{width:100%;min-width:60px;}
-.btn{padding:6px 14px;border:1px solid var(--border);border-radius:4px;cursor:pointer;font:inherit;font-size:12px;background:var(--dark);color:var(--fg);transition:.15s;}
-.btn:hover{border-color:var(--accent);color:var(--accent);}
-.btn-add{border-color:var(--green);color:var(--green);}
-.btn-add:hover{background:var(--green);color:var(--dark);}
-.btn-del{border-color:var(--red);color:var(--red);font-size:11px;padding:3px 8px;}
-.btn-del:hover{background:var(--red);color:#fff;}
-.btn-export{border-color:var(--blue);color:var(--blue);}
-.btn-export:hover{background:var(--blue);color:var(--dark);}
-.btn-row{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;}
-.export-area{width:100%;min-height:160px;font:12px 'Consolas','Courier New',monospace;background:var(--dark);color:var(--green);margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:4px;white-space:pre-wrap;word-break:break-all;}
-.ingr-row-old{display:none;}
-.badge{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.5px;}
-.badge-T{background:#5f574f;color:#ffa300;}.badge-B{background:#1d2b53;color:#29adff;}
-.badge-I{background:#002200;color:#00e436;}.badge-U{background:#2b1d53;color:#ff77a8;}
-.spr-preview{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;margin-right:4px;display:inline-block;background:var(--dark);border:1px solid var(--border);border-radius:2px;}
-.help{color:#7e7e8e;font-size:11px;margin:4px 0;}
-.name-list{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;}
-.name-chip{padding:3px 10px;background:var(--dark);border:1px solid var(--border);border-radius:12px;font-size:11px;cursor:grab;display:flex;align-items:center;gap:6px;}
-.name-chip .idx{color:var(--accent);font-weight:600;min-width:16px;}
-.name-chip:hover{border-color:var(--accent);}
-.scroll-table{max-height:60vh;overflow-y:auto;}
-.item-palette{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;}
-.item-palette .drag-chip{padding:3px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:12px;font-size:11px;cursor:grab;color:var(--fg);user-select:none;transition:.15s;}
-.item-palette .drag-chip:hover{border-color:var(--accent);color:var(--accent);}
-.item-palette .drag-chip.dragging{opacity:.5;border-color:var(--green);}
-.ingr-drop-zone{min-height:28px;border:2px dashed transparent;border-radius:4px;transition:.15s;padding:2px;}
-.ingr-drop-zone.drag-over{border-color:var(--green);background:rgba(0,228,54,.08);}
-.proc-drop-zone{display:inline-block;border:2px dashed transparent;border-radius:4px;transition:.15s;padding:1px;}
-.proc-drop-zone.drag-over{border-color:var(--green);background:rgba(0,228,54,.08);}
-.proc-drop-zone select{pointer-events:auto;}
-.ingr-row select{width:100px;}
-.ingr-row{display:flex;gap:4px;align-items:center;margin:2px 0;}
-.copied{color:var(--green) !important;border-color:var(--green) !important;}
-.warn{color:var(--yellow);font-size:12px;margin:4px 0;}
-.warnings-box{margin:10px 0;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;}
-.warnings-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
-.warnings-title{color:var(--accent2);font-size:12px;font-weight:600;}
-.warnings-opts{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#c2c3c7;}
-.warnings-list{margin:0;padding-left:16px;font-size:11px;color:var(--yellow);}
-.warnings-list.ok{color:var(--green);list-style:none;padding-left:0;}
-.craft-opt{margin:3px 0;font-size:11px;color:#c2c3c7;display:flex;align-items:center;gap:6px;}
-#status{position:fixed;bottom:16px;right:16px;padding:8px 16px;border-radius:6px;font-size:12px;opacity:0;transition:.3s;pointer-events:none;z-index:100;}
-#status.show{opacity:1;}
-#status.ok{background:var(--green);color:var(--dark);}
-#status.err{background:var(--red);color:#fff;}
-canvas.spr-thumb{width:24px;height:24px;image-rendering:pixelated;cursor:pointer;border:1px solid var(--border);border-radius:2px;display:block;background:var(--dark);flex-shrink:0;}
-canvas.spr-thumb:hover{border-color:var(--accent);}
-.spr-cell{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;}
-.btn-sheet{border-color:#c2c3c7;color:#c2c3c7;}
-.btn-sheet:hover{background:#c2c3c7;color:var(--dark);}
-#spr-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;align-items:center;justify-content:center;}
-#spr-modal-overlay.open{display:flex;}
-#spr-modal{background:var(--bg);border:1px solid var(--accent);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;}
-#spr-modal-title{color:var(--accent);font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:20px;}
-#spr-picker-canvas{image-rendering:pixelated;cursor:crosshair;display:block;border:1px solid var(--border);border-radius:4px;}
-#spr-modal-info{color:var(--accent2);font-size:11px;min-height:16px;}
-.type-tabs{display:flex;gap:3px;margin-bottom:8px;flex-wrap:wrap;}
-.type-tab{padding:4px 12px;background:var(--dark);border:1px solid var(--border);border-radius:14px;cursor:pointer;font-size:11px;color:#7e7e8e;transition:.15s;user-select:none;}
-.type-tab:hover{border-color:var(--accent);color:var(--accent);}
-.type-tab.active{color:var(--dark);font-weight:700;}
-.type-tab[data-type="all"].active{background:var(--fg);border-color:var(--fg);}
-.type-tab[data-type="T"].active{background:#ffa300;border-color:#ffa300;}
-.type-tab[data-type="B"].active{background:#29adff;border-color:#29adff;}
-.type-tab[data-type="U"].active{background:#ff77a8;border-color:#ff77a8;}
-.type-tab[data-type=""].active{background:#00e436;border-color:#00e436;}
-.type-count{opacity:.7;font-size:10px;margin-left:3px;}
-.type-pill-list{display:flex;gap:4px;flex-wrap:wrap;min-width:150px;}
-.type-pill{padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:var(--dark);color:#7e7e8e;font-size:10px;cursor:pointer;transition:.15s;}
-.type-pill:hover{border-color:var(--accent);color:var(--accent);}
-.type-pill.active{color:var(--dark);font-weight:700;}
-.type-pill[data-type="T"].active{background:#ffa300;border-color:#ffa300;}
-.type-pill[data-type="B"].active{background:#29adff;border-color:#29adff;}
-.type-pill[data-type="U"].active{background:#ff77a8;border-color:#ff77a8;}
-.type-pill[data-type=""].active{background:#00e436;border-color:#00e436;}
-#tree-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;align-items:flex-start;justify-content:center;padding:24px;overflow-y:auto;}
-#tree-modal-overlay.open{display:flex;}
-#tree-modal{background:var(--bg);border:1px solid var(--accent);border-radius:8px;padding:18px;min-width:460px;max-width:800px;width:100%;}
-#tree-modal-title{color:var(--accent);font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
-.tree-section{margin-bottom:6px;}
-.tree-root{display:flex;align-items:center;gap:6px;padding:5px 8px;background:var(--dark);border:1px solid var(--border);border-radius:5px;cursor:pointer;user-select:none;font-size:12px;font-weight:600;}
-.tree-root:hover{border-color:var(--accent);}
-.tree-root .tr-name{color:var(--fg);}
-.tree-root .tr-badge{font-size:10px;padding:1px 6px;border-radius:3px;margin-left:4px;}
-.tree-children{margin-left:20px;padding-left:10px;border-left:1px solid var(--border);margin-top:2px;margin-bottom:4px;}
-.tree-leaf{display:flex;align-items:center;gap:6px;padding:3px 6px;font-size:11px;color:var(--accent2);}
-.tree-leaf .tl-count{color:var(--accent);font-weight:600;min-width:24px;text-align:right;}
-.tree-leaf .tl-arrow{color:#3a3f5c;}
-.tree-toggle{color:var(--accent);font-size:10px;min-width:12px;}
-.tree-cycle{color:var(--red);font-size:10px;font-style:italic;}
-.tree-no-recipe{color:#3a3f5c;font-size:10px;font-style:italic;padding:2px 6px;display:block;}
-.btn-tree{border-color:#83769c;color:#83769c;}
-.btn-tree:hover{background:#83769c;color:var(--dark);}
-#sheet-drop-zone.drop-active{border-color:var(--green);background:rgba(0,228,54,.1);}
-.drop-note{margin-left:auto;font-size:11px;color:#7e7e8e;white-space:nowrap;}
-#sheet-drop-zone.drop-active .drop-note{color:var(--green);}
+/* ═══════════════════════════════════════════════
+   KELPER CATALOG EDITOR — VISUAL REDESIGN
+   PICO-8 inspired tool aesthetic
+═══════════════════════════════════════════════ */
 
+:root {
+  /* Core palette */
+  --bg0: #080c14;
+  --bg1: #0f1520;
+  --bg2: #151d2e;
+  --bg3: #1a2540;
+  --surface: #1e2a40;
+  --surface2: #243250;
+  --border: #2a3856;
+  --border2: #354872;
+  --fg: #e8dfd4;
+  --fg2: #9aabbf;
+  --fg3: #5a7090;
+
+  /* Type accent colors */
+  --T: #ffa300;   /* Tool - amber */
+  --B: #29adff;   /* Block - blue */
+  --U: #ff77a8;   /* Utility - pink */
+  --I: #00e436;   /* Item - green */
+
+  /* Status */
+  --red: #ff004d;
+  --yellow: #ffec27;
+  --green: #00e436;
+  --accent: #ff77a8;
+  --accent2: #ffccaa;
+
+  /* Typography */
+  --font-mono: 'Space Mono', monospace;
+  --font-pixel: 'Silkscreen', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg0);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* Scanline texture overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,.06) 2px,
+    rgba(0,0,0,.06) 4px
+  );
+}
+
+/* ── App shell ── */
+#app {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ── */
+#header {
+  background: var(--bg1);
+  border-bottom: 2px solid var(--border);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 52px;
+  flex-shrink: 0;
+}
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 20px;
+  border-right: 1px solid var(--border);
+  margin-right: 16px;
+}
+.header-logo-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+.header-logo-text {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: .5px;
+  line-height: 1.2;
+}
+.header-logo-sub {
+  font-size: 8px;
+  color: var(--fg3);
+  font-family: var(--font-pixel);
+  text-transform: uppercase;
+}
+.header-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.header-spacer { flex: 1; }
+.header-file-info {
+  font-size: 10px;
+  color: var(--fg3);
+  padding: 3px 8px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#browser-warn {
+  font-size: 10px;
+  color: var(--yellow);
+  padding: 4px 10px;
+  background: rgba(255,236,39,.06);
+  border: 1px solid rgba(255,236,39,.3);
+  border-radius: 3px;
+}
+
+/* ── Buttons ── */
+.btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 5px 11px;
+  border-radius: 3px;
+  border: 1px solid var(--border2);
+  background: var(--bg2);
+  color: var(--fg2);
+  cursor: pointer;
+  transition: all .12s;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn:hover { border-color: var(--fg2); color: var(--fg); background: var(--bg3); }
+.btn:active { transform: translateY(1px); }
+.btn-sm { font-size: 10px; padding: 3px 8px; }
+
+.btn-primary { border-color: var(--blue); color: var(--B); }
+.btn-primary:hover { background: var(--B); color: var(--bg0); border-color: var(--B); }
+
+.btn-success { border-color: var(--green); color: var(--I); }
+.btn-success:hover { background: var(--I); color: var(--bg0); border-color: var(--I); }
+
+.btn-danger { border-color: transparent; color: var(--fg3); background: transparent; padding: 3px 7px; font-size: 11px; }
+.btn-danger:hover { border-color: var(--red); color: var(--red); background: rgba(255,0,77,.08); }
+
+.btn-ghost { border-color: transparent; background: transparent; color: var(--fg3); }
+.btn-ghost:hover { border-color: var(--border2); color: var(--fg); background: var(--bg2); }
+
+.btn-accent { border-color: var(--accent); color: var(--accent); }
+.btn-accent:hover { background: var(--accent); color: var(--bg0); }
+
+.btn-T { border-color: rgba(255,163,0,.4); color: var(--T); }
+.btn-T:hover { background: var(--T); color: var(--bg0); border-color: var(--T); }
+.btn-B { border-color: rgba(41,173,255,.4); color: var(--B); }
+.btn-B:hover { background: var(--B); color: var(--bg0); border-color: var(--B); }
+.btn-U { border-color: rgba(255,119,168,.4); color: var(--U); }
+.btn-U:hover { background: var(--U); color: var(--bg0); border-color: var(--U); }
+.btn-I { border-color: rgba(0,228,54,.4); color: var(--I); }
+.btn-I:hover { background: var(--I); color: var(--bg0); border-color: var(--I); }
+
+/* ── Drop zone ── */
+#sheet-drop-zone { transition: .15s; }
+#sheet-drop-zone.drop-active { background: rgba(0,228,54,.06) !important; }
+#sheet-drop-zone.drop-active .drop-hint { color: var(--green) !important; }
+
+/* ── Main content area ── */
+#main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ── Section bar (recent files) ── */
+#recent-bar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-size: 10px;
+  color: var(--fg3);
+  flex-wrap: wrap;
+}
+
+/* ── Tabs ── */
+.tab-bar {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 0;
+  border-bottom: 2px solid var(--border);
+}
+.tab {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 18px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+  color: var(--fg3);
+  letter-spacing: .3px;
+  transition: .12s;
+  position: relative;
+  bottom: -2px;
+}
+.tab:hover { color: var(--fg); background: var(--bg2); }
+.tab.active {
+  background: var(--bg2);
+  color: var(--accent);
+  border-color: var(--border);
+  border-bottom-color: var(--bg2);
+}
+.panel { display: none; background: var(--bg2); border: 1px solid var(--border); border-top: none; border-radius: 0 4px 4px 4px; padding: 16px; }
+.panel.active { display: block; }
+
+/* ── Type filter bar ── */
+.filter-bar {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.type-tab {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  background: var(--bg1);
+  color: var(--fg3);
+  cursor: pointer;
+  transition: .12s;
+  user-select: none;
+  letter-spacing: .3px;
+}
+.type-tab:hover { border-color: var(--fg2); color: var(--fg); }
+.type-tab.active { color: var(--bg0); font-weight: 700; }
+.type-tab[data-type="all"].active { background: var(--fg); border-color: var(--fg); }
+.type-tab[data-type="T"].active { background: var(--T); border-color: var(--T); }
+.type-tab[data-type="B"].active { background: var(--B); border-color: var(--B); }
+.type-tab[data-type="U"].active { background: var(--U); border-color: var(--U); }
+.type-tab[data-type=""].active { background: var(--I); border-color: var(--I); }
+.type-count { opacity: .6; font-size: 9px; margin-left: 3px; }
+
+/* Search */
+.search-wrap {
+  margin-left: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-wrap input {
+  background: var(--bg1);
+  color: var(--fg);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 4px 10px 4px 28px;
+  font: 11px var(--font-mono);
+  width: 150px;
+  transition: .15s;
+}
+.search-wrap input:focus { outline: none; border-color: var(--accent); width: 200px; background: var(--bg2); }
+.search-wrap::before { content: '⌕'; position: absolute; left: 9px; font-size: 13px; color: var(--fg3); pointer-events: none; }
+
+/* ── Item list (expandable rows) ── */
+.item-list { display: flex; flex-direction: column; gap: 2px; }
+.item-card {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  transition: border-color .1s;
+}
+.item-card:hover { border-color: var(--border2); }
+.item-card.expanded { border-color: var(--border2); }
+.item-card.itype-T { border-left: 3px solid var(--T); }
+.item-card.itype-B { border-left: 3px solid var(--B); }
+.item-card.itype-U { border-left: 3px solid var(--U); }
+.item-card.itype-I { border-left: 3px solid var(--I); }
+.item-card.dead-end { border-left: 3px solid var(--red); background: rgba(255,0,77,.1); }
+
+/* Card header row — always visible */
+.item-card-header {
+  display: grid;
+  grid-template-columns: 18px 36px 1fr auto auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: background .1s;
+}
+.item-card-header:hover { background: rgba(255,255,255,.02); }
+.item-toggle {
+  font-size: 10px;
+  color: var(--fg3);
+  width: 10px;
+  text-align: center;
+  transition: transform .15s;
+  flex-shrink: 0;
+}
+.item-card.expanded .item-toggle { transform: rotate(90deg); }
+canvas.spr-thumb {
+  width: 32px; height: 32px;
+  image-rendering: pixelated;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  background: var(--bg0);
+  flex-shrink: 0;
+  transition: border-color .1s, transform .1s;
+  display: block;
+}
+canvas.spr-thumb:hover { border-color: var(--accent); transform: scale(1.15); }
+.item-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.item-name-text {
+  font: 700 12px/1 var(--font-mono);
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item-name-field {
+  display: none;
+  background: var(--bg0);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: var(--fg);
+  font: 700 12px/1 var(--font-mono);
+  padding: 2px 6px;
+  width: 100%;
+  outline: none;
+}
+.item-name-field.editing { display: block; }
+.item-name-text.editing { display: none; }
+.btn-edit-name {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--fg3);
+  font-size: 11px;
+  padding: 2px 3px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  transition: color .1s;
+  line-height: 1;
+}
+.btn-edit-name:hover { color: var(--accent); }
+
+/* Type pills */
+.type-pill-list { display: flex; gap: 3px; }
+.type-pill {
+  font: 10px var(--font-mono);
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--fg3);
+  cursor: pointer;
+  transition: .1s;
+  letter-spacing: .3px;
+}
+.type-pill:hover { border-color: var(--fg2); color: var(--fg); }
+.type-pill.active { color: var(--bg0); border-color: transparent; }
+.type-pill[data-type="T"].active { background: var(--T); }
+.type-pill[data-type="B"].active { background: var(--B); }
+.type-pill[data-type="U"].active { background: var(--U); }
+.type-pill[data-type=""].active { background: var(--I); }
+
+/* Card summary badges */
+.item-summary {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 10px;
+  color: var(--fg3);
+}
+.summary-badge {
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  font-family: var(--font-mono);
+}
+.sb-T { background: rgba(255,163,0,.15); color: var(--T); border: 1px solid rgba(255,163,0,.25); }
+.sb-B { background: rgba(41,173,255,.15); color: var(--B); border: 1px solid rgba(41,173,255,.25); }
+.sb-U { background: rgba(255,119,168,.15); color: var(--U); border: 1px solid rgba(255,119,168,.25); }
+.sb-I { background: rgba(0,228,54,.1); color: var(--I); border: 1px solid rgba(0,228,54,.2); }
+
+/* Card body — the expanded editor */
+.item-card-body {
+  display: none;
+  border-top: 1px solid var(--border);
+  background: var(--bg2);
+  padding: 12px 12px 14px 12px;
+  animation: slideDown .15s ease;
+}
+.item-card.expanded .item-card-body { display: block; }
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .editor-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .editor-grid { grid-template-columns: 1fr; }
+}
+
+.editor-section {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px;
+}
+.editor-section-title {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--fg3);
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.editor-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.field-row:last-child { margin-bottom: 0; }
+.field-label {
+  font-size: 9px;
+  color: var(--fg3);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  min-width: 52px;
+  flex-shrink: 0;
+}
+
+/* Inputs */
+input, select, textarea {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--bg0);
+  color: var(--fg);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  padding: 4px 6px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg1);
+}
+input[type="number"] { width: 54px; }
+input[type="checkbox"] { width: auto; accent-color: var(--accent); cursor: pointer; }
+select { cursor: pointer; }
+
+/* Sprite cell in body */
+.spr-editor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.spr-editor canvas.spr-thumb {
+  width: 48px; height: 48px;
+}
+.spr-editor-num { display: flex; flex-direction: column; gap: 4px; }
+.spr-editor-hint { font-size: 9px; color: var(--fg3); }
+
+/* Ingredient list */
+.ingr-drop-zone {
+  min-height: 30px;
+  border: 1px dashed var(--border2);
+  border-radius: 4px;
+  padding: 4px;
+  transition: .12s;
+}
+.ingr-drop-zone.drag-over {
+  border-color: var(--green);
+  background: rgba(0,228,54,.06);
+}
+.ingr-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 4px;
+  border-radius: 3px;
+  margin-bottom: 3px;
+  background: var(--bg0);
+  border: 1px solid var(--border);
+}
+.ingr-row:last-child { margin-bottom: 0; }
+.ingr-count-badge {
+  background: var(--surface2);
+  color: var(--accent);
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  min-width: 26px;
+  text-align: center;
+}
+.ingr-row select { flex: 1; font-size: 10px; padding: 2px 4px; }
+.ingr-empty { font-size: 10px; color: var(--fg3); text-align: center; padding: 6px; font-style: italic; }
+
+/* Process recipes */
+.proc-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  background: var(--bg0);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  margin-bottom: 3px;
+}
+.proc-drop-zone { display: inline-block; border: 1px dashed transparent; border-radius: 3px; transition: .1s; }
+.proc-drop-zone.drag-over { border-color: var(--green); background: rgba(0,228,54,.06); }
+.proc-arrow { color: var(--fg3); font-size: 11px; }
+
+/* Checkbox label */
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--fg2);
+  cursor: pointer;
+}
+
+/* ── Palette ── */
+.palette-toggle-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 10px;
+  color: var(--fg3);
+  transition: color .1s;
+}
+.palette-toggle-bar:hover { color: var(--fg2); }
+.palette-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 8px;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  min-height: 36px;
+  max-height: 72px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.palette-wrap.collapsed { display: none; }
+.drag-chip {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 2px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--border2);
+  background: var(--bg2);
+  color: var(--fg2);
+  cursor: grab;
+  user-select: none;
+  transition: .1s;
+  white-space: nowrap;
+}
+.drag-chip:hover { border-color: var(--fg2); color: var(--fg); }
+.drag-chip.dragging { opacity: .3; }
+.drag-chip.dc-T { border-color: rgba(255,163,0,.3); }
+.drag-chip.dc-B { border-color: rgba(41,173,255,.3); }
+.drag-chip.dc-U { border-color: rgba(255,119,168,.3); }
+.drag-chip.dc-I { border-color: rgba(0,228,54,.2); }
+
+/* ── Warnings box ── */
+.warnings-box {
+  padding: 10px 12px;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+.warnings-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.warnings-title {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--accent2);
+  letter-spacing: .5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.warnings-opts { display: flex; gap: 12px; font-size: 10px; color: var(--fg3); flex-wrap: wrap; }
+.warnings-list { padding-left: 14px; font-size: 10px; color: var(--yellow); line-height: 1.6; }
+.warnings-list.ok { color: var(--green); list-style: none; padding-left: 0; }
+
+/* Add button row */
+.add-bar { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+
+/* ── Empty state ── */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--fg3);
+  font-size: 11px;
+}
+.empty-state .es-icon { font-size: 32px; display: block; margin-bottom: 10px; }
+
+/* ── Name registry ── */
+.name-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0; }
+.name-chip {
+  padding: 3px 9px;
+  background: var(--bg1);
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: .1s;
+}
+.name-chip:hover { border-color: var(--accent); }
+.name-chip .idx {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 9px;
+  min-width: 16px;
+}
+
+/* ── Toast ── */
+#status {
+  position: fixed; bottom: 20px; right: 20px;
+  padding: 8px 16px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 999;
+  transition: opacity .2s;
+  letter-spacing: .3px;
+}
+#status.show { opacity: 1; }
+#status.ok { background: var(--green); color: var(--bg0); }
+#status.err { background: var(--red); color: #fff; }
+
+/* ── Modals ── */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,.88);
+  backdrop-filter: blur(4px);
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--bg1);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,.8);
+  width: 100%;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--bg0);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.modal-title {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: .5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal-body { padding: 16px; }
+
+/* Sprite picker modal */
+#spr-modal-overlay .modal { max-width: 560px; }
+#spr-picker-canvas {
+  image-rendering: pixelated;
+  cursor: crosshair;
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  width: 100%;
+  max-width: 512px;
+}
+#spr-modal-info { font-size: 10px; color: var(--fg3); margin-bottom: 8px; }
+
+/* ═══════════════════════════════════════════════
+   CRAFT TREE — Visual redesign
+═══════════════════════════════════════════════ */
+
+#tree-modal-overlay .modal { max-width: 900px; }
+
+.tree-controls {
+  padding: 10px 16px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tree-filter-group { display: flex; gap: 3px; }
+.tree-filter-btn {
+  font: 10px var(--font-mono);
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--border2);
+  background: var(--bg1);
+  color: var(--fg3);
+  cursor: pointer;
+  transition: .1s;
+  letter-spacing: .3px;
+}
+.tree-filter-btn:hover { border-color: var(--fg2); color: var(--fg); }
+.tree-filter-btn.active { color: var(--bg0); border-color: transparent; }
+.tree-filter-btn[data-tf="all"].active { background: var(--fg); }
+.tree-filter-btn[data-tf="T"].active { background: var(--T); }
+.tree-filter-btn[data-tf="B"].active { background: var(--B); }
+.tree-filter-btn[data-tf="U"].active { background: var(--U); }
+.tree-filter-btn[data-tf=""].active { background: var(--I); }
+.tree-search-wrap { position: relative; display: flex; align-items: center; }
+.tree-search-wrap input {
+  background: var(--bg1);
+  color: var(--fg);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 4px 10px 4px 26px;
+  font: 10px var(--font-mono);
+  width: 160px;
+}
+.tree-search-wrap input:focus { outline: none; border-color: var(--accent); }
+.tree-search-wrap::before { content: '⌕'; position: absolute; left: 8px; font-size: 13px; color: var(--fg3); pointer-events: none; }
+#tree-item-count { font-size: 9px; color: var(--fg3); }
+
+/* Tree body */
+#tree-modal-body { padding: 16px; max-height: 70vh; overflow-y: auto; }
+
+/* Group section */
+.tree-group { margin-bottom: 20px; }
+.tree-group-header {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  color: var(--fg3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tree-group-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.tree-group-header.lbl-T { color: var(--T); }
+.tree-group-header.lbl-B { color: var(--B); }
+.tree-group-header.lbl-U { color: var(--U); }
+.tree-group-header.lbl-I { color: var(--I); }
+
+.tree-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+/* Individual recipe card */
+.ct-card {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  transition: border-color .1s;
+}
+.ct-card:hover { border-color: var(--border2); }
+.ct-card.ct-T { border-top: 2px solid var(--T); }
+.ct-card.ct-B { border-top: 2px solid var(--B); }
+.ct-card.ct-U { border-top: 2px solid var(--U); }
+.ct-card.ct-I { border-top: 2px solid var(--I); }
+
+.ct-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  user-select: none;
+  background: var(--bg0);
+}
+.ct-card-header:hover { background: rgba(255,255,255,.03); }
+.ct-toggle { font-size: 10px; color: var(--fg3); transition: transform .15s; flex-shrink: 0; }
+.ct-card.open .ct-toggle { transform: rotate(90deg); }
+.ct-item-name { font-size: 12px; font-weight: 700; color: var(--fg); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-type-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  letter-spacing: .4px;
+  flex-shrink: 0;
+}
+.ct-type-badge.T { background: rgba(255,163,0,.18); color: var(--T); }
+.ct-type-badge.B { background: rgba(41,173,255,.18); color: var(--B); }
+.ct-type-badge.U { background: rgba(255,119,168,.18); color: var(--U); }
+.ct-type-badge.I { background: rgba(0,228,54,.12); color: var(--I); }
+.ct-tab-tag {
+  font-size: 8px;
+  color: var(--fg3);
+  background: var(--bg2);
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  letter-spacing: .3px;
+  flex-shrink: 0;
+}
+canvas.ct-spr {
+  image-rendering: pixelated;
+  border-radius: 2px;
+  background: var(--bg2);
+  flex-shrink: 0;
+}
+
+.ct-card-body { display: none; padding: 10px; border-top: 1px solid var(--border); }
+.ct-card.open .ct-card-body { display: block; }
+
+.ct-section-label {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: var(--fg3);
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  margin-bottom: 8px;
+}
+
+/* Ingredient row in tree */
+.ct-ingr-list { display: flex; flex-direction: column; gap: 4px; }
+.ct-ingr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  transition: border-color .1s;
+}
+.ct-ingr:hover { border-color: var(--border2); }
+.ct-ingr-count {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  min-width: 26px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.ct-ingr-count.cT { background: rgba(255,163,0,.2); color: var(--T); }
+.ct-ingr-count.cB { background: rgba(41,173,255,.2); color: var(--B); }
+.ct-ingr-count.cU { background: rgba(255,119,168,.2); color: var(--U); }
+.ct-ingr-count.cI { background: rgba(0,228,54,.15); color: var(--I); }
+.ct-ingr-count.c_ { background: var(--bg0); color: var(--accent2); }
+.ct-ingr-name { font-size: 11px; font-weight: 700; color: var(--fg); flex: 1; }
+.ct-ingr-type { font-size: 8px; color: var(--fg3); }
+
+/* Sub-recipe expand */
+.ct-sub {
+  margin-top: 3px;
+  margin-left: 14px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border);
+}
+.ct-sub-ingrs { display: flex; flex-direction: column; gap: 3px; padding-top: 3px; }
+.ct-sub-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--fg2);
+  padding: 2px 6px;
+}
+.ct-sub-count { color: var(--accent2); font-weight: 700; min-width: 20px; }
+.ct-cycle { color: var(--red); font-style: italic; font-size: 9px; }
+
+/* Machine processes */
+.ct-processes { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.ct-proc-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: var(--bg0);
+  border-radius: 3px;
+  margin-bottom: 3px;
+  font-size: 10px;
+}
+.ct-proc-in { color: var(--fg2); }
+.ct-proc-arrow { color: var(--fg3); }
+.ct-proc-out { color: var(--green); font-weight: 700; }
+.ct-proc-cnt { color: var(--accent2); font-size: 9px; }
+
+.ct-no-recipe { font-size: 10px; color: var(--fg3); font-style: italic; padding: 4px 0; }
+
+/* ── Fish tab ── */
+.scroll-table { max-height: 60vh; overflow-y: auto; border-radius: 4px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; }
+th {
+  background: var(--bg0);
+  color: var(--fg3);
+  padding: 7px 10px;
+  text-align: left;
+  position: sticky; top: 0; z-index: 1;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  border-bottom: 1px solid var(--border);
+}
+td { padding: 6px 10px; border-bottom: 1px solid rgba(42,56,86,.5); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,.015); }
+
+/* ── Misc ── */
+.help { font-size: 10px; color: var(--fg3); margin: 0 0 10px; line-height: 1.6; }
+.help b { color: var(--fg2); }
+.warn { font-size: 10px; color: var(--yellow); margin: 4px 0; }
+.craft-opt { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--fg2); }
+.drop-hint { font-size: 10px; color: var(--fg3); margin-left: auto; white-space: nowrap; }
+.pill-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+
+/* Misc scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg0); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--fg3); }
 </style>
 </head>
 <body>
+<div id="app">
 
-<h1>🌊 Kelper: Catalog Editor</h1>
-<p class="subtitle">Edit items, tools, blocks, crop fruits, and crafting recipes. Opens and saves catalog.lua directly.</p>
-<div id="browser-warn" style="display:none;padding:8px 12px;margin-bottom:8px;background:#2b1000;border:1px solid var(--yellow);border-radius:6px;color:var(--yellow);font-size:12px;">
- ⚠ Your browser does not support the Clipboard API. Copy to Clipboard may not work.
-</div>
-
-<div class="btn-row" id="sheet-drop-zone" style="margin-bottom:12px;padding:8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;">
- <button class="btn btn-export" onclick="openCatalogFile()" id="btn-open">Open catalog.lua</button>
- <button class="btn btn-sheet" onclick="loadSpritesheetFile()" id="btn-sheet">Load Spritesheet (.p8)</button>
- <button class="btn" onclick="loadCatalogFromClipboard()" id="btn-paste">Paste catalog.lua</button>
- <button class="btn btn-add" onclick="copyToClipboard()" id="btn-copy">Copy to Clipboard</button>
- <button class="btn btn-tree" onclick="openCraftTree()">🌿 Craft Tree</button>
- <span class="drop-note">or drag &amp; drop spritesheet / catalog.lua here</span>
-</div>
-<div id="recent-bar" class="btn-row" style="display:none;margin-bottom:12px;padding:6px 8px;background:var(--dark);border:1px solid var(--border);border-radius:6px;align-items:center;font-size:11px;color:#7e7e8e;">
- ↻ Recent:
- <span id="recent-catalog-wrap" style="display:none;"><button class="btn" onclick="reloadHandle('catalog')" style="font-size:11px;padding:3px 10px;">🔄 <span id="recent-catalog-name"></span></button></span>
- <span id="recent-sheet-wrap" style="display:none;"><button class="btn" onclick="reloadHandle('sheet')" style="font-size:11px;padding:3px 10px;">🔄 <span id="recent-sheet-name"></span></button></span>
-</div>
-
-<div class="tabs">
- <div class="tab active" data-panel="items">Items &amp; Defs</div>
- <div class="tab" data-panel="fishes">Fishes</div>
- <div class="tab" data-panel="names">Name Registry</div>
-</div>
-
-<!-- ═══════ ITEMS TAB ═══════ -->
-<div class="panel active" id="p-items">
- <p class="help">Each row is one item definition. <b>Types</b>: T=tool, B=block, U=utility machine.
-  Items without a type are generic pickups (collectible by net, stackable). Craftable items have recipe ingredients.
-  Tools have filter+action+craft recipe. Blocks have behavior. Utility machines have a crafting recipe + processing recipes (input → output) and are placed as map tiles. For crops, set item <b>Category = c</b> and choose a <b>Fruit</b>.</p>
- <div class="type-tabs" id="type-tabs">
-  <span class="type-tab active" data-type="all" onclick="setItemTypeFilter('all')">All</span>
-  <span class="type-tab" data-type="T" onclick="setItemTypeFilter('T')">T — Tools</span>
-  <span class="type-tab" data-type="B" onclick="setItemTypeFilter('B')">B — Blocks</span>
-  <span class="type-tab" data-type="U" onclick="setItemTypeFilter('U')">U — Utility</span>
-  <span class="type-tab" data-type="" onclick="setItemTypeFilter('')">Items</span>
- </div>
- <div class="btn-row" id="item-add-btns">
-  <button class="btn btn-add" onclick="addItem('T')">+ Tool</button>
-  <button class="btn btn-add" onclick="addItem('B')">+ Block</button>
-  <button class="btn btn-add" onclick="addItem('U')">+ Utility</button>
-  <button class="btn btn-add" onclick="addItem('')">+ Item</button>
- </div>
- <p class="help">Drag items from the palette below into a craft recipe's drop zone, or use the dropdowns.</p>
- <div class="item-palette" id="item-palette"></div>
- <div id="warnings-box" class="warnings-box">
-  <div class="warnings-head">
-   <span class="warnings-title">⚠ Craft Warnings</span>
-   <div class="warnings-opts">
-    <label><input type="checkbox" checked onchange="setWarningOption('duplicateItemNames',this.checked)"> duplicate item names</label>
-    <label><input type="checkbox" checked onchange="setWarningOption('reverseForIrreversible',this.checked)"> non-duplicable loop risk</label>
-   </div>
+<!-- ═══ HEADER ═══ -->
+<header id="header" id="sheet-drop-zone">
+  <div class="header-logo">
+    <span class="header-logo-icon">🌊</span>
+    <div>
+      <div class="header-logo-text">KELPER</div>
+      <div class="header-logo-sub">Catalog Editor</div>
+    </div>
   </div>
-  <ul id="warnings-list" class="warnings-list"></ul>
- </div>
- <div class="scroll-table">
- <table>
-  <thead><tr>
-   <th>Name</th><th>Spr</th><th>Type</th><th>Details</th><th>Craft / Ingredients</th><th></th>
-  </tr></thead>
-  <tbody id="items-body"></tbody>
- </table>
- </div>
+
+  <div class="header-actions" id="sheet-drop-zone">
+    <button class="btn btn-primary" onclick="openCatalogFile()">📂 Open .lua</button>
+    <button class="btn" onclick="loadSpritesheetFile()" style="border-color:var(--border2);color:#83769c">🎨 Spritesheet</button>
+    <span class="pill-sep"></span>
+    <button class="btn" onclick="loadCatalogFromClipboard()" id="btn-paste">📋 Paste</button>
+    <button class="btn btn-success" onclick="copyToClipboard()" id="btn-copy">⬆ Copy</button>
+    <span class="pill-sep"></span>
+    <button class="btn btn-accent" onclick="openCraftTree()">🌿 Craft Tree</button>
+    <span class="drop-hint">or drop files here</span>
+  </div>
+
+  <div class="header-spacer"></div>
+  <span id="file-info-badge" class="header-file-info" style="display:none"></span>
+  <div id="browser-warn" style="display:none">⚠ Clipboard API unavailable</div>
+</header>
+
+<!-- ═══ MAIN ═══ -->
+<div id="main">
+
+  <div id="recent-bar">
+    ↻ Recent:
+    <span id="recent-catalog-wrap" style="display:none"><button class="btn btn-sm" onclick="reloadHandle('catalog')">🔄 <span id="recent-catalog-name"></span></button></span>
+    <span id="recent-sheet-wrap" style="display:none"><button class="btn btn-sm" onclick="reloadHandle('sheet')">🔄 <span id="recent-sheet-name"></span></button></span>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-bar">
+    <div class="tab active" data-panel="items">Items &amp; Defs</div>
+    <div class="tab" data-panel="fishes">Fishes</div>
+    <div class="tab" data-panel="names">Name Registry</div>
+  </div>
+
+  <!-- ════ ITEMS PANEL ════ -->
+  <div class="panel active" id="p-items">
+
+    <!-- Filter + search bar -->
+    <div class="filter-bar" id="type-tabs">
+      <span class="type-tab active" data-type="all" onclick="setItemTypeFilter('all')">All</span>
+      <span class="type-tab" data-type="T" onclick="setItemTypeFilter('T')">T — Tools</span>
+      <span class="type-tab" data-type="B" onclick="setItemTypeFilter('B')">B — Blocks</span>
+      <span class="type-tab" data-type="U" onclick="setItemTypeFilter('U')">U — Utility</span>
+      <span class="type-tab" data-type="" onclick="setItemTypeFilter('')">Items</span>
+      <div class="search-wrap"><input id="item-search" placeholder="Search…" oninput="setItemSearch(this.value)"></div>
+    </div>
+
+    <!-- Add buttons -->
+    <div class="add-bar" id="item-add-btns">
+      <button class="btn btn-sm btn-T" onclick="addItem('T')">+ Tool</button>
+      <button class="btn btn-sm btn-B" onclick="addItem('B')">+ Block</button>
+      <button class="btn btn-sm btn-U" onclick="addItem('U')">+ Utility</button>
+      <button class="btn btn-sm btn-I" onclick="addItem('')">+ Item</button>
+    </div>
+
+    <!-- Ingredient palette -->
+    <div class="palette-toggle-bar" onclick="togglePalette()">
+      <span id="palette-toggle-icon">▾</span>
+      <span style="font-family:var(--font-pixel);font-size:8px;letter-spacing:.5px">INGREDIENT PALETTE</span>
+      <span style="color:var(--fg3);font-size:9px;font-weight:400"> — drag chips onto recipe fields</span>
+    </div>
+    <div class="palette-wrap" id="item-palette"></div>
+
+    <!-- Warnings -->
+    <div class="warnings-box">
+      <div class="warnings-head">
+        <span class="warnings-title">⚠ CRAFT WARNINGS</span>
+        <div class="warnings-opts">
+          <label class="check-label"><input type="checkbox" checked onchange="setWarningOption('duplicateItemNames',this.checked)"> duplicate names</label>
+          <label class="check-label"><input type="checkbox" checked onchange="setWarningOption('reverseForIrreversible',this.checked)"> loop risk</label>
+        </div>
+      </div>
+      <ul id="warnings-list" class="warnings-list"></ul>
+    </div>
+
+    <!-- Item list -->
+    <div class="item-list" id="items-body"></div>
+  </div>
+
+  <!-- ════ FISHES PANEL ════ -->
+  <div class="panel" id="p-fishes">
+    <p class="help">Fish entries are regular items whose names start with <b>fish_</b>.</p>
+    <div class="add-bar">
+      <button class="btn btn-success btn-sm" onclick="addFishItem()">+ Fish</button>
+    </div>
+    <div class="scroll-table">
+      <table>
+        <thead><tr>
+          <th>Name</th><th>Sprite</th><th>Category</th><th>Craft</th><th></th>
+        </tr></thead>
+        <tbody id="fishes-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ════ NAMES PANEL ════ -->
+  <div class="panel" id="p-names">
+    <p class="help">Ordered name registry — the <b>index = ID on disk</b>. Don't reorder existing names if you have save files.</p>
+    <div class="add-bar">
+      <button class="btn btn-sm" onclick="syncNamesFromItems()">Sync from Items</button>
+    </div>
+    <div id="names-list" class="name-list"></div>
+    <div class="add-bar" style="margin-top:10px">
+      <input id="new-name-input" placeholder="new_item_name" style="width:160px">
+      <button class="btn btn-success btn-sm" onclick="addName()">+ Add Name</button>
+    </div>
+    <p class="warn" id="names-warn"></p>
+  </div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ═══ CRAFT TREE MODAL ═══ -->
+<div class="modal-overlay" id="tree-modal-overlay">
+  <div class="modal" id="tree-modal">
+    <div class="modal-header">
+      <div class="modal-title">🌿 CRAFT TREE <span id="tree-item-count"></span></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn btn-sm" onclick="expandAllCraftTree()">Expand all</button>
+        <button class="btn btn-sm" onclick="collapseAllCraftTree()">Collapse all</button>
+        <button class="btn btn-danger" onclick="closeCraftTree()" style="border:1px solid var(--border2);color:var(--fg3)">✕</button>
+      </div>
+    </div>
+    <div class="tree-controls">
+      <div class="tree-filter-group" id="tree-type-filters">
+        <button class="tree-filter-btn active" data-tf="all" onclick="setTreeTypeFilter('all')">All</button>
+        <button class="tree-filter-btn" data-tf="T" onclick="setTreeTypeFilter('T')">Tools</button>
+        <button class="tree-filter-btn" data-tf="B" onclick="setTreeTypeFilter('B')">Blocks</button>
+        <button class="tree-filter-btn" data-tf="U" onclick="setTreeTypeFilter('U')">Utility</button>
+        <button class="tree-filter-btn" data-tf="" onclick="setTreeTypeFilter('')">Items</button>
+      </div>
+      <div class="tree-search-wrap">
+        <input id="tree-search-input" placeholder="Search…" oninput="filterCraftTree(this.value)">
+      </div>
+    </div>
+    <div id="tree-modal-body"></div>
+  </div>
 </div>
 
-<!-- ═══════ FISHES TAB ═══════ -->
-<div class="panel" id="p-fishes">
- <p class="help">Fish entries are regular items with names that start with <b>fish_</b>. Manage them here.</p>
- <div class="btn-row">
-  <button class="btn btn-add" onclick="addFishItem()">+ Fish</button>
- </div>
- <div class="scroll-table">
- <table>
-  <thead><tr>
-   <th>Name</th><th>Spr</th><th>Category</th><th>Craft / Ingredients</th><th></th>
-  </tr></thead>
-  <tbody id="fishes-body"></tbody>
- </table>
- </div>
+<!-- ═══ SPRITE PICKER MODAL ═══ -->
+<div class="modal-overlay" id="spr-modal-overlay">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title">🎨 PICK SPRITE</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="spr-modal-info" style="font-size:10px;color:var(--fg3)">Hover to preview · Click to select</div>
+        <button class="btn btn-danger" onclick="closeSprPicker()" style="border:1px solid var(--border2);color:var(--fg3)">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <canvas id="spr-picker-canvas" width="512" height="512"></canvas>
+    </div>
+  </div>
 </div>
 
-<!-- ═══════ NAMES TAB ═══════ -->
-<div class="panel" id="p-names">
- <p class="help">Ordered name registry used for save/load serialization. <b>The index here is the ID stored on disk</b>, so don't reorder existing names if you have save files. New items should be appended at the end.</p>
- <div class="btn-row">
-  <button class="btn" onclick="syncNamesFromItems()">Sync from Items (append missing)</button>
- </div>
- <div id="names-list" class="name-list"></div>
- <div class="btn-row" style="margin-top:10px">
-  <input id="new-name-input" placeholder="new_item_name" style="width:160px">
-  <button class="btn btn-add" onclick="addName()">+ Add Name</button>
- </div>
- <p class="warn" id="names-warn"></p>
-</div>
-
-<!-- Craft Tree modal -->
-<div id="tree-modal-overlay">
- <div id="tree-modal">
-  <div id="tree-modal-title">🌿 Craft Tree <button class="btn btn-del" onclick="closeCraftTree()">✕ close</button></div>
-  <div id="tree-modal-body"></div>
- </div>
-</div>
-
-<!-- hidden 128×128 master spritesheet canvas -->
+<!-- hidden spritesheet canvas -->
 <canvas id="spr-sheet-canvas" width="128" height="128" style="display:none"></canvas>
-
-<!-- Sprite picker modal -->
-<div id="spr-modal-overlay">
- <div id="spr-modal">
-  <div id="spr-modal-title">Pick Sprite <button class="btn btn-del" onclick="closeSprPicker()">✕ close</button></div>
-  <div id="spr-modal-info">Hover to preview · Click to select</div>
-  <canvas id="spr-picker-canvas" width="512" height="512"></canvas>
- </div>
-</div>
-
 <div id="status"></div>
 
 <script>
-// ── IndexedDB File Handle Persistence ──
+function updateNameReferences(oldName, newName) {
+    // Update in items[].craft[].name
+    items.forEach(it => {
+        if (it.craft) {
+            it.craft.forEach(c => {
+                if (c.name === oldName) c.name = newName;
+            });
+        }
+    });
+    // Update in items[].arg1
+    items.forEach(it => {
+        if (it.arg1 === oldName) it.arg1 = newName;
+    });
+    // Update in items[].cropFruit
+    items.forEach(it => {
+        if (it.cropFruit === oldName) it.cropFruit = newName;
+    });
+    // Update in items[].recipes[].inp and .out
+    items.forEach(it => {
+        if (it.recipes) {
+            it.recipes.forEach(r => {
+                if (r.inp === oldName) r.inp = newName;
+                if (r.out === oldName) r.out = newName;
+            });
+        }
+    });
+}
+
+function removeUnusedNames() {
+    const usedNames = new Set();
+    items.forEach(it => {
+        usedNames.add(it.name);
+        if (it.craft) it.craft.forEach(c => { if (c.name) usedNames.add(c.name); });
+        if (it.arg1) usedNames.add(it.arg1);
+        if (it.cropFruit) usedNames.add(it.cropFruit);
+        if (it.recipes) it.recipes.forEach(r => { if (r.inp) usedNames.add(r.inp); if (r.out) usedNames.add(r.out); });
+    });
+    names = names.filter(n => usedNames.has(n));
+}
+
+function setItemName(i, newName) {
+    const oldName = items[i].name;
+    const trimmed = (newName || '').trim();
+    if (trimmed && trimmed !== oldName) {
+        items[i].name = trimmed;
+        updateNameReferences(oldName, trimmed);
+        removeUnusedNames();
+        ensureName(trimmed);
+        renderAll();
+    }
+}
 const DBNAME = 'cateditor_recent';
 const DBVER = 1;
 function _openDB() {
@@ -312,7 +1307,7 @@ async function initRecentBar() {
    anyFound = true;
   }
  }
- if (anyFound) bar.style.display = '';
+ if (anyFound) bar.style.display = 'flex';
 }
 
 function _loadImageSheet(file) {
@@ -332,27 +1327,24 @@ function _loadImageSheet(file) {
 }
 
 // ── Data Model ──
-let items = [];   // {name,spr,type,filter,action,stackable,behavior,arg1,arg2,category,cropFruit,craft:[{name,count}]}
-let names = [];   // string[]
+let items = [];
+let names = [];
 let _fileHandle = null;
 let _loadedFileName = 'catalog.lua';
-const warningOptions = {
- duplicateItemNames:true,
- reverseForIrreversible:true
-};
+const warningOptions = { duplicateItemNames:true, reverseForIrreversible:true };
 
-// ── Spritesheet ──────────────────────────────────────
+// ── Spritesheet ──
 const PICO8_PAL = [
  '#000000','#1d2b53','#7e2553','#008751',
  '#ab5236','#5f574f','#c2c3c7','#fff1e8',
  '#ff004d','#ffa300','#ffec27','#00e436',
  '#29adff','#83769c','#ff77a8','#ffccaa'
 ];
-let _gfxPixels = null;   // Uint8Array 128*128, palette index per pixel
-let _sheetCanvas = null; // hidden 128×128 canvas
-let _sheetCtx   = null;
-let _openPickerFor = -1; // item index currently being edited
-let _pickerHover   = -1;
+let _gfxPixels = null;
+let _sheetCanvas = null;
+let _sheetCtx = null;
+let _openPickerFor = -1;
+let _pickerHover = -1;
 
 function parseGfxSection(text){
  const lines = text.split('\n');
@@ -379,19 +1371,17 @@ function parseGfxSection(text){
  }
  _sheetCtx.putImageData(img,0,0);
 }
-
 function _ensureSheetCanvas(){
  if(!_sheetCanvas){
   _sheetCanvas = document.getElementById('spr-sheet-canvas');
   _sheetCtx = _sheetCanvas.getContext('2d');
  }
 }
-
 function drawSpriteToCanvas(canvas, sprIdx){
  const ctx = canvas.getContext('2d');
  ctx.clearRect(0,0,canvas.width,canvas.height);
  if(!_sheetCanvas || !_gfxPixels){
-  ctx.fillStyle='#0d0d1a';
+  ctx.fillStyle='#080c14';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   return;
  }
@@ -399,7 +1389,6 @@ function drawSpriteToCanvas(canvas, sprIdx){
  ctx.imageSmoothingEnabled = false;
  ctx.drawImage(_sheetCanvas, col*8, row*8, 8, 8, 0, 0, canvas.width, canvas.height);
 }
-
 function refreshAllThumbs(){
  document.querySelectorAll('canvas.spr-thumb').forEach(cv=>{
   drawSpriteToCanvas(cv, +cv.dataset.spr||0);
@@ -423,239 +1412,140 @@ async function loadSpritesheetFile(){
     inp.onchange=async()=>{
      const file=inp.files[0];
      if(!file){reject(new DOMException('','AbortError'));return;}
-     try{
-  await loadSpritesheetFromFile(file);
-  resolve();
-     }catch(err){
-  reject(err);
-     }
+     try{ await loadSpritesheetFromFile(file); resolve(); }catch(err){ reject(err); }
     };
     inp.click();
    });
   }
   toast('Spritesheet loaded','ok');
- }catch(e){
-  if(e.name!=='AbortError') toast('Failed: '+e.message,'err');
- }
+ }catch(e){ if(e.name!=='AbortError') toast('Failed: '+e.message,'err'); }
 }
-
 async function loadSpritesheetFromFile(file){
  const fileName=(file && file.name ? file.name : '').toLowerCase();
- if(fileName.endsWith('.p8')){
-  parseGfxSection(await file.text());
-  refreshAllThumbs();
-  return;
- }
- try{
-  await _loadImageSheet(file);
-  refreshAllThumbs();
-  return;
- }catch(_imgErr){
+ if(fileName.endsWith('.p8')){ parseGfxSection(await file.text()); refreshAllThumbs(); return; }
+ try{ await _loadImageSheet(file); refreshAllThumbs(); return; }catch(_imgErr){
   const text=await file.text();
-  if(text && text.includes('__gfx__')){
-   parseGfxSection(text);
-   refreshAllThumbs();
-   return;
-  }
+  if(text && text.includes('__gfx__')){ parseGfxSection(text); refreshAllThumbs(); return; }
  }
  throw new Error('Unsupported spritesheet format. Use .p8, .png, or .gif');
 }
-
 async function loadCatalogFromFile(file){
  const text=await file.text();
  if(!text || !text.trim()) throw new Error('Catalog file is empty');
  if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text))){
   throw new Error('Dropped file does not look like catalog.lua');
  }
- parseCatalogLua(text);
- _fileHandle=null;
- _loadedFileName=file.name||'catalog.lua';
+ parseCatalogLua(text); _fileHandle=null; _loadedFileName=file.name||'catalog.lua';
  renderAll();
 }
 
 function initSheetDropZone(){
  const zone=document.getElementById('sheet-drop-zone');
  if(!zone)return;
-
  const setActive=(on)=>zone.classList.toggle('drop-active',on);
-
- zone.addEventListener('dragover',e=>{
-  if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')){
-   e.preventDefault();
-   setActive(true);
-  }
- });
-
- zone.addEventListener('dragleave',e=>{
-  if(!zone.contains(e.relatedTarget)) setActive(false);
- });
-
+ zone.addEventListener('dragover',e=>{ if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ e.preventDefault(); setActive(true); } });
+ zone.addEventListener('dragleave',e=>{ if(!zone.contains(e.relatedTarget)) setActive(false); });
  zone.addEventListener('drop',async e=>{
-  e.preventDefault();
-  setActive(false);
+  e.preventDefault(); setActive(false);
   const file=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  if(!file){
-   toast('No file dropped','err');
-   return;
-  }
+  if(!file){ toast('No file dropped','err'); return; }
   try{
-    const nm=((file.name||'').toLowerCase());
-    if(nm.endsWith('.lua')){
-     await loadCatalogFromFile(file);
-     toast('Catalog loaded: '+file.name,'ok');
-    }else{
-     await loadSpritesheetFromFile(file);
-     toast('Spritesheet loaded: '+file.name,'ok');
-    }
-  }catch(err){
-   toast('Failed: '+err.message,'err');
-  }
+   const nm=((file.name||'').toLowerCase());
+   if(nm.endsWith('.lua')){ await loadCatalogFromFile(file); toast('Catalog loaded: '+file.name,'ok'); }
+   else{ await loadSpritesheetFromFile(file); toast('Spritesheet loaded: '+file.name,'ok'); }
+  }catch(err){ toast('Failed: '+err.message,'err'); }
  });
-
- document.addEventListener('dragover',e=>{
-  if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
- });
-
- document.addEventListener('drop',e=>{
-  if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length && !zone.contains(e.target)){
-   e.preventDefault();
-  }
- });
+ document.addEventListener('dragover',e=>{ if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+ document.addEventListener('drop',e=>{ if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length && !zone.contains(e.target)) e.preventDefault(); });
 }
 
 function openSprPicker(itemIdx){
- _openPickerFor=itemIdx;
- _pickerHover=-1;
+ _openPickerFor=itemIdx; _pickerHover=-1;
  document.getElementById('spr-modal-overlay').classList.add('open');
  document.getElementById('spr-modal-info').textContent='Hover to preview · Click to select';
  renderPickerCanvas(items[itemIdx].spr,-1);
 }
-
-function closeSprPicker(){
- document.getElementById('spr-modal-overlay').classList.remove('open');
- _openPickerFor=-1;
-}
+function closeSprPicker(){ document.getElementById('spr-modal-overlay').classList.remove('open'); _openPickerFor=-1; }
 
 function renderPickerCanvas(selectedIdx, hoverIdx){
  const cv=document.getElementById('spr-picker-canvas');
  const ctx=cv.getContext('2d');
- const CELL=32; // 8px * 4 scale
+ const CELL=32;
  ctx.clearRect(0,0,512,512);
- ctx.fillStyle='#0d0d1a';
- ctx.fillRect(0,0,512,512);
- // spritesheet
+ ctx.fillStyle='#080c14'; ctx.fillRect(0,0,512,512);
  _ensureSheetCanvas();
- if(_gfxPixels){
-  ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(_sheetCanvas,0,0,128,128,0,0,512,512);
- }
- // grid
- ctx.strokeStyle='rgba(255,255,255,0.12)';
- ctx.lineWidth=0.5;
+ if(_gfxPixels){ ctx.imageSmoothingEnabled=false; ctx.drawImage(_sheetCanvas,0,0,128,128,0,0,512,512); }
+ ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=0.5;
  for(let i=0;i<=16;i++){
   ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,512);ctx.stroke();
   ctx.beginPath();ctx.moveTo(0,i*CELL);ctx.lineTo(512,i*CELL);ctx.stroke();
  }
- // sprite numbers
- ctx.textBaseline='top';
- ctx.font='bold 5px monospace';
+ ctx.textBaseline='top'; ctx.font='bold 5px monospace';
  for(let s=0;s<256;s++){
   const cx=(s%16)*CELL, cy=Math.floor(s/16)*CELL;
-  ctx.fillStyle='rgba(0,0,0,0.75)';
-  ctx.fillText(s,cx+1.5,cy+1.5);
-  ctx.fillStyle='rgba(255,255,255,0.9)';
-  ctx.fillText(s,cx+1,cy+1);
+  ctx.fillStyle='rgba(0,0,0,0.7)'; ctx.fillText(s,cx+1.5,cy+1.5);
+  ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.fillText(s,cx+1,cy+1);
  }
- // hover highlight
  if(hoverIdx>=0 && hoverIdx!==selectedIdx){
   const hx=(hoverIdx%16)*CELL, hy=Math.floor(hoverIdx/16)*CELL;
-  ctx.strokeStyle='rgba(255,255,255,0.8)';
-  ctx.lineWidth=1;
+  ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.lineWidth=1;
   ctx.strokeRect(hx+0.5,hy+0.5,CELL-1,CELL-1);
  }
- // selected highlight
  if(selectedIdx>=0){
   const sx=(selectedIdx%16)*CELL, sy=Math.floor(selectedIdx/16)*CELL;
-  ctx.strokeStyle='#ff77a8';
-  ctx.lineWidth=2;
+  ctx.strokeStyle='#ff77a8'; ctx.lineWidth=2;
   ctx.strokeRect(sx+1,sy+1,CELL-2,CELL-2);
  }
 }
-
 function selectSprite(idx){
  if(_openPickerFor<0)return;
  items[_openPickerFor].spr=idx;
- const row=document.querySelector('#items-body tr[data-item-idx="'+_openPickerFor+'"]');
- if(row){
-  const numInp=row.querySelector('input.spr-num');
+ // update expanded card if open
+ const card=document.querySelector('.item-card[data-item-idx="'+_openPickerFor+'"]');
+ if(card){
+  const numInp=card.querySelector('input.spr-num');
   if(numInp) numInp.value=idx;
-  const thumb=row.querySelector('canvas.spr-thumb');
-  if(thumb){thumb.dataset.spr=idx;drawSpriteToCanvas(thumb,idx);}
+  card.querySelectorAll('canvas.spr-thumb').forEach(cv=>{cv.dataset.spr=idx;drawSpriteToCanvas(cv,idx);});
  }
  closeSprPicker();
 }
-
 function initPickerEvents(){
- const cv=document.getElementById('spr-picker-canvas');
- const CELL=32;
+ const cv=document.getElementById('spr-picker-canvas'); const CELL=32;
  cv.onmousemove=e=>{
-  const r=cv.getBoundingClientRect();
-  const scaleX=cv.width/r.width, scaleY=cv.height/r.height;
+  const r=cv.getBoundingClientRect(); const scaleX=cv.width/r.width, scaleY=cv.height/r.height;
   const x=(e.clientX-r.left)*scaleX, y=(e.clientY-r.top)*scaleY;
   const idx=Math.min(255,Math.max(0,Math.floor(y/CELL)*16+Math.floor(x/CELL)));
-  if(idx!==_pickerHover){
-   _pickerHover=idx;
-   const sel=_openPickerFor>=0?items[_openPickerFor].spr:-1;
-   renderPickerCanvas(sel,idx);
-   document.getElementById('spr-modal-info').textContent=`Sprite ${idx} (row ${Math.floor(idx/16)}, col ${idx%16}) · Click to select`;
-  }
+  if(idx!==_pickerHover){ _pickerHover=idx; const sel=_openPickerFor>=0?items[_openPickerFor].spr:-1; renderPickerCanvas(sel,idx); document.getElementById('spr-modal-info').textContent=`Sprite ${idx} (row ${Math.floor(idx/16)}, col ${idx%16}) · click to select`; }
  };
- cv.onmouseleave=()=>{
-  _pickerHover=-1;
-  const sel=_openPickerFor>=0?items[_openPickerFor].spr:-1;
-  renderPickerCanvas(sel,-1);
-  document.getElementById('spr-modal-info').textContent='Hover to preview · Click to select';
- };
+ cv.onmouseleave=()=>{ _pickerHover=-1; const sel=_openPickerFor>=0?items[_openPickerFor].spr:-1; renderPickerCanvas(sel,-1); document.getElementById('spr-modal-info').textContent='Hover to preview · Click to select'; };
  cv.onclick=e=>{
-  const r=cv.getBoundingClientRect();
-  const scaleX=cv.width/r.width, scaleY=cv.height/r.height;
+  const r=cv.getBoundingClientRect(); const scaleX=cv.width/r.width, scaleY=cv.height/r.height;
   const x=(e.clientX-r.left)*scaleX, y=(e.clientY-r.top)*scaleY;
-  const idx=Math.min(255,Math.max(0,Math.floor(y/CELL)*16+Math.floor(x/CELL)));
-  selectSprite(idx);
+  selectSprite(Math.min(255,Math.max(0,Math.floor(y/CELL)*16+Math.floor(x/CELL))));
  };
- document.getElementById('spr-modal-overlay').onclick=e=>{
-  if(e.target===document.getElementById('spr-modal-overlay')) closeSprPicker();
- };
+ document.getElementById('spr-modal-overlay').onclick=e=>{ if(e.target===document.getElementById('spr-modal-overlay')) closeSprPicker(); };
 }
-// ─────────────────────────────────────────────────────
 
+// ── Labels / constants ──
 const TYPE_LABELS = {T:'Tool',B:'Block',U:'Utility Machine','':'Item'};
 const FILTER_LABELS = {1:'Crop harvest',2:'Block',3:'Net pickup'};
 const ACTION_LABELS = {1:'Collect',2:'Scissors (cut)',3:'Break'};
 const BEHAVIOR_LABELS = {c:'Craft from',d:'Drops items',l:'Loot container'};
 const CAT_LABELS = {f:'Food',m:'Material',t:'Trash',c:'Crop'};
-const RECIPE_TAB_LABELS = {farming:'Farming',tools:'Tools',machines:'Machines'};
+const RECIPE_TAB_LABELS = {farming:'Farming',tools:'Tools',machines:'Machines',furniture:'Furniture'};
+const _TYPE_ORDER = ['T','B','U',''];
 
 function itemType(it){ const t=it.type||''; return t==='w'?'B':t; }
-function isFishName(name){return (name||'').toLowerCase().startsWith('fish_');}
-function isFishItem(it){return itemType(it)===''&&isFishName(it.name);}
-
-function defaultRecipeTab(it){
- const type=itemType(it);
- if(type==='U')return'machines';
- if(type==='T'||type==='B')return'tools';
- return'farming';
-}
-
-function isCraftableForTabs(it){
- const type=itemType(it);
- return type==='T'||type==='U'||type===''||(type==='B'&&(it.behavior==='c'||it.behavior==='d'||(it.craft&&it.craft.length>0)));
-}
+function isFishName(name){ return (name||'').toLowerCase().startsWith('fish_'); }
+function isFishItem(it){ return itemType(it)===''&&isFishName(it.name); }
+function defaultRecipeTab(it){ const type=itemType(it); if(type==='U')return'machines'; if(type==='T'||type==='B')return'tools'; return'farming'; }
+function isCraftableForTabs(it){ const type=itemType(it); return type==='T'||type==='U'||type===''||(type==='B'&&(it.behavior==='c'||it.behavior==='d'||(it.craft&&it.craft.length>0))); }
+function _typeClass(tp){ return tp==='T'?'T':tp==='B'?'B':tp==='U'?'U':'I'; }
 
 function typePickerHTML(it,i){
  const cur=itemType(it);
  const types=[['T','Tool'],['B','Block'],['U','Machine'],['','Item']];
- return `<div class="type-pill-list">${types.map(([k,v])=>`<button type="button" class="type-pill ${cur===k?'active':''}" data-type="${k}" onclick="changeType(${i},'${k}')">${v}</button>`).join('')}</div>`;
+ return `<div class="type-pill-list" onclick="event.stopPropagation()">${types.map(([k,v])=>`<button type="button" class="type-pill ${cur===k?'active':''}" data-type="${k}" onclick="changeType(${i},'${k}')">${v}</button>`).join('')}</div>`;
 }
 
 function ensureItemTypeDefaults(it,type){
@@ -685,43 +1575,21 @@ function parseDefsRaw(raw){
  const out=[];
  for(const entry of raw.split('|')){
   const d=entry.split(',');
-  const tp=d[2]||'';
-  const isWall=(tp==='w');
-  const isTyped=['T','B','U'].includes(tp);
+  const tp=d[2]||''; const isWall=(tp==='w'); const isTyped=['T','B','U'].includes(tp);
   const type=isWall?'B':(isTyped?tp:'');
   const it={name:d[0],spr:+d[1],type,craft:[]};
-  if(type==='T'){
-   it.filter=+d[3]; it.action=+d[4];
-   for(let i=5;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
-  }else if(type==='B'){
-   if(isWall){
-    // wall items: name,spr,w,ingredient,count → Block with behavior=c
-    it.stackable=false; it.behavior='c';
-    it.arg1=d[3]||''; it.arg2=d[4]||'';
-    if(it.arg1) it.craft=[{name:it.arg1,count:+it.arg2}];
-   }else{
-    if(d[3]==='crop'||d[3]==='wall'||d[3]==='rock'){
-     it.stackable=d[4]==='s'; it.behavior=d[5]; it.arg1=d[6]||''; it.arg2=d[7]||'';
-    }else{
-     it.stackable=d[3]==='s'; it.behavior=d[4]; it.arg1=d[5]||''; it.arg2=d[6]||'';
-    }
+  if(type==='T'){ it.filter=+d[3]; it.action=+d[4]; for(let i=5;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]}); }
+  else if(type==='B'){
+   if(isWall){ it.stackable=false; it.behavior='c'; it.arg1=d[3]||''; it.arg2=d[4]||''; if(it.arg1) it.craft=[{name:it.arg1,count:+it.arg2}]; }
+   else{
+    if(d[3]==='crop'||d[3]==='wall'||d[3]==='rock'){ it.stackable=d[4]==='s'; it.behavior=d[5]; it.arg1=d[6]||''; it.arg2=d[7]||''; }
+    else{ it.stackable=d[3]==='s'; it.behavior=d[4]; it.arg1=d[5]||''; it.arg2=d[6]||''; }
     if(it.behavior==='c'||it.behavior==='d') it.craft=[{name:it.arg1,count:+it.arg2}];
    }
-  }else if(type==='U'){
-   const nc=+d[3]||0;
-   it.craft=[];
-   for(let i=4;i<4+nc*2;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
-   it.recipes=[];
-   const rs=4+nc*2;
-   for(let i=rs;i<d.length;i+=3) it.recipes.push({inp:d[i],out:d[i+1],count:+d[i+2]});
-  }else{
-   // generic item: d[2]=category, optional craft pairs d[3+]
-   it.category=d[2]||'m';
-    it.cropFruit=it.category==='c'?(d[3]||''):'';
-    if(it.category!=='c') for(let i=3;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]});
   }
-  it.irreversible=true;
-  it.recipeTab=defaultRecipeTab(it);
+  else if(type==='U'){ const nc=+d[3]||0; it.craft=[]; for(let i=4;i<4+nc*2;i+=2) it.craft.push({name:d[i],count:+d[i+1]}); it.recipes=[]; const rs=4+nc*2; for(let i=rs;i<d.length;i+=3) it.recipes.push({inp:d[i],out:d[i+1],count:+d[i+2]}); }
+  else{ it.category=d[2]||'m'; it.cropFruit=it.category==='c'?(d[3]||''):''; if(it.category!=='c') for(let i=3;i<d.length;i+=2) it.craft.push({name:d[i],count:+d[i+1]}); }
+  it.irreversible=true; it.recipeTab=defaultRecipeTab(it);
   out.push(it);
  }
  return out;
@@ -730,604 +1598,517 @@ function parseDefsRaw(raw){
 function parseItemRowsRaw(raw){
  const map={};
  if(!raw)return map;
- raw.split('|').forEach(row=>{
-  const d=row.split(',');
-  const nm=(d[0]||'').trim();
-  const tab=(d[8]||'').trim();
-  const spawn=(d[9]||'').trim().toLowerCase();
-  const randomSpawn=spawn==='1'||spawn==='true'||spawn==='random'||spawn==='spawn'||spawn==='other';
-  if(nm)map[nm]={tab,randomSpawn};
- });
+ raw.split('|').forEach(row=>{ const d=row.split(','); const nm=(d[0]||'').trim(); const tab=(d[8]||'').trim(); const spawn=(d[9]||'').trim().toLowerCase(); const randomSpawn=spawn==='1'||spawn==='true'||spawn==='random'||spawn==='spawn'||spawn==='other'; if(nm)map[nm]={tab,randomSpawn}; });
  return map;
 }
 
 function applyCraftRowsRaw(raw){
  if(!raw)return;
  items.forEach(it=>it.craft=[]);
- raw.split('|').forEach(row=>{
-  const d=row.split(',');
-  const nm=(d[0]||'').trim();
-  if(!nm)return;
-  const it=items.find(x=>x.name===nm);
-  if(!it)return;
-  const ing=(d[1]||'').trim();
-  const cnt=Math.max(1,+d[2]||1);
-  it.craft.push({name:ing,count:cnt});
- });
+ raw.split('|').forEach(row=>{ const d=row.split(','); const nm=(d[0]||'').trim(); if(!nm)return; const it=items.find(x=>x.name===nm); if(!it)return; const ing=(d[1]||'').trim(); const cnt=Math.max(1,+d[2]||1); it.craft.push({name:ing,count:cnt}); });
 }
 
 function applyItemRowsMeta(raw){
  const map=parseItemRowsRaw(raw);
- items.forEach(it=>{
-  const row=map[it.name]||{};
-  const tab=row.tab;
-  if(tab&&RECIPE_TAB_LABELS[tab])it.recipeTab=tab;
-  else if(!it.recipeTab)it.recipeTab=defaultRecipeTab(it);
-  if(row.randomSpawn!==undefined)it.randomSpawn=!!row.randomSpawn;
-  if(it.randomSpawn===undefined)it.randomSpawn=false;
- });
+ items.forEach(it=>{ const row=map[it.name]||{}; const tab=row.tab; if(tab&&RECIPE_TAB_LABELS[tab])it.recipeTab=tab; else if(!it.recipeTab)it.recipeTab=defaultRecipeTab(it); if(row.randomSpawn!==undefined)it.randomSpawn=!!row.randomSpawn; if(it.randomSpawn===undefined)it.randomSpawn=false; });
 }
 
-const _TYPE_ORDER=['T','B','U',''];
-let _itemTypeFilter='all';
-
-function setItemTypeFilter(type){
- _itemTypeFilter=type;
- renderItems();
+// ── Filter state ──
+let _itemTypeFilter = 'all';
+let _itemSearch = '';
+function setItemTypeFilter(type){ _itemTypeFilter=type; renderItems(); }
+function setItemSearch(v){ _itemSearch=v.toLowerCase(); renderItems(); }
+function togglePalette(){
+ const p=document.getElementById('item-palette');
+ const ic=document.getElementById('palette-toggle-icon');
+ const collapsed=p.classList.toggle('collapsed');
+ ic.textContent=collapsed?'▸':'▾';
 }
 
 // ── Render ──
 function renderItems(){
- // update type-tab counts
  const counts={'T':0,'B':0,'U':0,'':0};
- items.forEach(it=>{const tp=itemType(it);if(counts[tp]!==undefined)counts[tp]++;});
- const typeLabels={T:'Tools',B:'Blocks',U:'Utility','':'Items'};
+ items.forEach(it=>{ const tp=itemType(it); if(counts[tp]!==undefined)counts[tp]++; });
  document.querySelectorAll('.type-tab[data-type]').forEach(tab=>{
-  const t=tab.dataset.type;
+  const t=tab.dataset.type; const labels={T:'Tools',B:'Blocks',U:'Utility','':'Items'};
   if(t==='all') tab.innerHTML='All <span class="type-count">('+items.length+')</span>';
-  else tab.innerHTML=(t||'⬡')+' &mdash; '+typeLabels[t]+' <span class="type-count">('+counts[t]+')</span>';
+  else tab.innerHTML=(t||'⬡')+' — '+labels[t]+' <span class="type-count">('+counts[t]+')</span>';
   tab.classList.toggle('active',t===_itemTypeFilter);
  });
- const filtered=_itemTypeFilter==='all'?items:items.filter(it=>itemType(it)===_itemTypeFilter);
+
+ let filtered=_itemTypeFilter==='all'?items:items.filter(it=>itemType(it)===_itemTypeFilter);
+ if(_itemSearch) filtered=filtered.filter(it=>(it.name||'').toLowerCase().includes(_itemSearch));
  const idxMap=filtered.map(it=>items.indexOf(it));
- const tb=document.getElementById('items-body'); tb.innerHTML='';
+
+ const container=document.getElementById('items-body');
+ // save which item indices are currently expanded
+ const openSet=new Set();
+ container.querySelectorAll('.item-card.expanded[data-item-idx]').forEach(c=>openSet.add(+c.dataset.itemIdx));
+ container.innerHTML='';
+
+ if(!filtered.length){
+  container.innerHTML=`<div class="empty-state"><span class="es-icon">🔍</span>No items match.</div>`;
+  refreshAllThumbs(); renderPalette(); renderWarnings(); return;
+ }
+
+ const typeClass={T:'itype-T',B:'itype-B',U:'itype-U','':'itype-I'};
  filtered.forEach((it,fi)=>{
   const i=idxMap[fi];
-  const tr=document.createElement('tr');
-  tr.dataset.itemIdx=i;
-  tr.innerHTML=`
-   <td><input value="${it.name}" onchange="items[${i}].name=this.value;ensureName(this.value);renderItems()"></td>
-   <td><div class="spr-cell"><canvas class="spr-thumb" data-spr="${it.spr}" width="24" height="24" onclick="openSprPicker(${i})" title="Sprite ${it.spr} — click to pick"></canvas><input type="number" class="spr-num" value="${it.spr}" min="0" max="255" style="width:48px" onchange="items[${i}].spr=+this.value;var _c=this.closest('.spr-cell').querySelector('canvas');_c.dataset.spr=this.value;drawSpriteToCanvas(_c,+this.value)"></div></td>
-    <td>${typePickerHTML(it,i)}</td>
-   <td>${detailsHTML(it,i)}</td>
-   <td>${craftHTML(it,i)}</td>
-   <td><button class="btn btn-del" onclick="items.splice(${i},1);renderItems()">✕</button></td>`;
-  tb.appendChild(tr);
+  const tp=itemType(it); const tc=typeClass[tp]||'itype-I'; const cc=_typeClass(tp);
+  const card=document.createElement('div');
+  card.className='item-card '+tc;
+    if(getItemAppearances(it.name).length===0) card.classList.add('dead-end');
+  card.dataset.itemIdx=i;
+
+  // Summary badges for closed state
+  const summaryBits=[];
+  if(tp==='T') summaryBits.push(`<span class="summary-badge sb-${cc}">${FILTER_LABELS[it.filter]||'f'+it.filter}</span>`);
+  if(tp==='B') summaryBits.push(`<span class="summary-badge sb-${cc}">${BEHAVIOR_LABELS[it.behavior]||it.behavior}</span>`);
+  if(tp==='U') summaryBits.push(`<span class="summary-badge sb-${cc}">${(it.recipes||[]).length} recipes</span>`);
+  if(tp==='') summaryBits.push(`<span class="summary-badge sb-${cc}">${CAT_LABELS[it.category]||it.category}</span>`);
+  if(it.craft && it.craft.filter(c=>c.name).length) summaryBits.push(`<span class="summary-badge" style="background:rgba(255,204,170,.08);color:var(--accent2);border:1px solid rgba(255,204,170,.2)">🔧 ${it.craft.filter(c=>c.name).length} ingr</span>`);
+
+  card.innerHTML=`
+   <div class="item-card-header" onclick="toggleCard(${i})">
+    <span class="item-toggle">▶</span>
+    <canvas class="spr-thumb" data-spr="${it.spr}" width="32" height="32" onclick="event.stopPropagation();openSprPicker(${i})" title="Click to change sprite"></canvas>
+    <div class="item-name-wrap">
+     <span class="item-name-text" id="iname-text-${i}">${it.name}</span>
+     <input class="item-name-field" id="iname-input-${i}" value="${it.name}"
+      onclick="event.stopPropagation()"
+      onblur="commitName(${i},this)" onkeydown="if(event.key==='Enter'||event.key==='Escape')this.blur()">
+     <button class="btn-edit-name" title="Edit name" onclick="event.stopPropagation();startEditName(${i})">✏</button>
+    </div>
+    <div class="item-summary">${summaryBits.join('')}</div>
+    <div onclick="event.stopPropagation()">${typePickerHTML(it,i)}</div>
+    <button class="btn btn-danger" onclick="event.stopPropagation();items.splice(${i},1);renderItems()" title="Delete">✕</button>
+   </div>
+   <div class="item-card-body">${buildEditorBody(it,i)}</div>`;
+  container.appendChild(card);
+  if(openSet.has(i)) card.classList.add('expanded');
  });
  refreshAllThumbs();
  renderPalette();
-   renderWarnings();
+ renderWarnings();
 }
 
-  function setWarningOption(key,val){
-   warningOptions[key]=!!val;
-   renderWarnings();
-  }
+function startEditName(i){
+ // close any other open name edits first
+ document.querySelectorAll('.item-name-field.editing').forEach(openInp=>{
+  const match=openInp.id.match(/iname-input-(\d+)/);
+  if(match && +match[1]!==i) commitName(+match[1],openInp);
+ });
+ const txt=document.getElementById('iname-text-'+i);
+ const inp=document.getElementById('iname-input-'+i);
+ if(!txt||!inp)return;
+ txt.classList.add('editing');
+ inp.classList.add('editing');
+ inp.focus();
+ inp.select();
+}
+function commitName(i,inp){
+ const txt=document.getElementById('iname-text-'+i);
+ if(txt) txt.classList.remove('editing');
+ inp.classList.remove('editing');
+ const v=inp.value.trim();
+ if(v){
+  setItemName(i, v);
+  if(txt)txt.textContent=v;
+ } else{
+  inp.value=items[i].name;
+ }
+}
 
-  function renderWarnings(){
-   const out=[];
-   const byName={};
-   items.forEach(it=>{
-    const nm=(it.name||'').trim();
-    if(!nm)return;
-    if(!byName[nm])byName[nm]=[];
-    byName[nm].push(it);
+function toggleCard(i){
+ const card=document.querySelector('.item-card[data-item-idx="'+i+'"]');
+ if(!card)return;
+ card.classList.toggle('expanded');
+}
+
+function getItemAppearances(name){
+ const refs=[];
+ items.forEach(it=>{
+  (it.craft||[]).forEach(c=>{
+   if(!c || c.name!=name)return;
+   refs.push({kind:'Recipe in',where:`${it.name} (×${c.count||1})`});
+  });
+ });
+ items.forEach(u=>{
+  if(itemType(u)!=='U' || !u.recipes)return;
+  u.recipes.forEach(r=>{
+   if(!r)return;
+   if(r.inp===name) refs.push({kind:'Process input',where:`${u.name} (${r.inp||'?'} → ${r.out||'?'}${r.count>1?` ×${r.count}`:''})`});
+   if(r.out===name) refs.push({kind:'Process output',where:`${u.name} (${r.inp||'?'} → ${r.out||'?'}${r.count>1?` ×${r.count}`:''})`});
+  });
+ });
+ return refs;
+}
+
+function buildEditorBody(it,i){
+ const tp=itemType(it);
+ let sprSection=`
+  <div class="editor-section">
+   <div class="editor-section-title">Sprite</div>
+   <div class="spr-editor">
+    <canvas class="spr-thumb" data-spr="${it.spr}" width="48" height="48" onclick="openSprPicker(${i})" title="Click to change sprite"></canvas>
+    <div class="spr-editor-num">
+     <input type="number" class="spr-num" value="${it.spr}" min="0" max="255" style="width:60px" onchange="items[${i}].spr=+this.value;this.closest('.item-card').querySelectorAll('canvas.spr-thumb').forEach(c=>{c.dataset.spr=this.value;drawSpriteToCanvas(c,+this.value)})">
+     <span class="spr-editor-hint">or click sprite</span>
+    </div>
+   </div>
+  </div>`;
+
+ let detailSection='';
+ if(tp==='T'){
+  detailSection=`<div class="editor-section">
+   <div class="editor-section-title">Tool Settings</div>
+   <div class="field-row"><span class="field-label">Filter</span><select onchange="items[${i}].filter=+this.value">${optList(FILTER_LABELS,it.filter)}</select></div>
+   <div class="field-row"><span class="field-label">Action</span><select onchange="items[${i}].action=+this.value">${optList(ACTION_LABELS,it.action)}</select></div>
+  </div>`;
+ } else if(tp==='B'){
+  detailSection=`<div class="editor-section">
+   <div class="editor-section-title">Block Settings</div>
+   <div class="field-row"><span class="field-label">Behavior</span><select onchange="items[${i}].behavior=this.value;renderItems()">${optList(BEHAVIOR_LABELS,it.behavior)}</select></div>
+   <div class="field-row"><label class="check-label"><input type="checkbox" ${it.stackable?'checked':''} onchange="items[${i}].stackable=this.checked"> Stackable</label></div>
+   ${it.behavior==='l'?`<div class="field-row"><span class="field-label">Loot pool</span><input value="${it.arg1||''}" onchange="items[${i}].arg1=this.value" style="flex:1"></div>`:''}
+  </div>`;
+ } else if(tp==='U'){
+  const recs=(it.recipes||[]).map((r,j)=>`<div class="proc-row">
+   <span class="proc-drop-zone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropProcessItem(event,${i},${j},'inp')"><select style="font-size:10px" onchange="items[${i}].recipes[${j}].inp=this.value">${nameSelectOpts(r.inp)}</select></span>
+   <span class="proc-arrow">→</span>
+   <span class="proc-drop-zone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropProcessItem(event,${i},${j},'out')"><select style="font-size:10px" onchange="items[${i}].recipes[${j}].out=this.value">${nameSelectOpts(r.out)}</select></span>
+   <input type="number" value="${r.count}" min="1" max="9" style="width:46px" onchange="items[${i}].recipes[${j}].count=+this.value">
+   <button class="btn btn-danger btn-sm" onclick="items[${i}].recipes.splice(${j},1);renderItems()">✕</button>
+  </div>`).join('');
+  detailSection=`<div class="editor-section">
+   <div class="editor-section-title">Processes (input → output)</div>
+   ${recs||'<div class="ingr-empty">No processes yet</div>'}
+   <button class="btn btn-sm" style="margin-top:6px" onclick="if(!items[${i}].recipes)items[${i}].recipes=[];items[${i}].recipes.push({inp:'',out:'',count:1});renderItems()">+ process</button>
+  </div>`;
+ } else {
+  detailSection=`<div class="editor-section">
+   <div class="editor-section-title">Item Settings</div>
+   <div class="field-row"><span class="field-label">Category</span><select onchange="items[${i}].category=this.value;renderItems()">${optList(CAT_LABELS,it.category)}</select></div>
+   <div class="field-row"><label class="check-label"><input type="checkbox" ${it.randomSpawn?'checked':''} onchange="items[${i}].randomSpawn=this.checked"> Random spawn</label></div>
+   ${it.category==='c'?`<div class="field-row"><span class="field-label">Fruit</span><select onchange="items[${i}].cropFruit=this.value;ensureName(this.value)">${fruitSelectOpts(it.cropFruit)}</select></div>`:''}
+  </div>`;
+ }
+
+ let craftSection='';
+ if(isCraftableForTabs(it)){
+  const ingrRows=it.craft.length?it.craft.map((c,j)=>`<div class="ingr-row">
+   <span class="ingr-count-badge">×${c.count}</span>
+   <select style="flex:1;font-size:10px" onchange="items[${i}].craft[${j}].name=this.value;scheduleAutoChecks()">${nameSelectOpts(c.name)}</select>
+   <input type="number" value="${c.count}" min="1" max="9" onchange="items[${i}].craft[${j}].count=+this.value;this.previousElementSibling.previousElementSibling.textContent='×'+this.value;scheduleAutoChecks()">
+   <button class="btn btn-danger" onclick="items[${i}].craft.splice(${j},1);renderItems()">✕</button>
+  </div>`).join(''):`<div class="ingr-empty">Drop items from palette or click + Ingredient</div>`;
+  craftSection=`<div class="editor-section">
+   <div class="editor-section-title">Craft Recipe</div>
+   <div class="field-row"><span class="field-label">Tab</span><select onchange="items[${i}].recipeTab=this.value">${optList(RECIPE_TAB_LABELS,it.recipeTab||defaultRecipeTab(it))}</select></div>
+   <div class="field-row"><label class="check-label"><input type="checkbox" ${it.irreversible!==false?'checked':''} onchange="items[${i}].irreversible=this.checked;renderWarnings()"> Non-duplicable (no loop)</label></div>
+   <div class="ingr-drop-zone" style="margin-top:6px" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropIngredient(event,${i})">${ingrRows}</div>
+   <button class="btn btn-sm btn-success" style="margin-top:6px" onclick="items[${i}].craft.push({name:'',count:1});renderItems()">+ Ingredient</button>
+  </div>`;
+ }
+
+ const refs=getItemAppearances(it.name);
+ const appearsSection=`<div class="editor-section">
+  <div class="editor-section-title">Appears In</div>
+  ${refs.length?refs.map(r=>`<div class="field-row"><span class="field-label">${r.kind}</span><span style="flex:1">${r.where}</span></div>`).join(''):'<div class="ingr-empty">No recipe/process references</div>'}
+ </div>`;
+
+ return `<div class="editor-grid">${sprSection}${detailSection}${craftSection}${appearsSection}</div>`;
+}
+
+function setWarningOption(key,val){ warningOptions[key]=!!val; renderWarnings(); }
+
+function renderWarnings(){
+ const out=[]; const byName={};
+ items.forEach(it=>{ const nm=(it.name||'').trim(); if(!nm)return; if(!byName[nm])byName[nm]=[]; byName[nm].push(it); });
+ if(warningOptions.duplicateItemNames){ Object.entries(byName).forEach(([nm,list])=>{ if(list.length>1) out.push(`Duplicate name: "${nm}" (${list.length}×)`); }); }
+ items.forEach(it=>{
+  if(!it || !it.name)return;
+  const craft=(it.craft||[]).filter(c=>c && c.name); if(!craft.length)return;
+  if(warningOptions.reverseForIrreversible && it.irreversible!==false){
+   craft.forEach(c=>{
+    const neededPerCraft=Math.max(1,+c.count||1); const ingredientName=c.name; let maxReturnPerOneOutput=0; let source='';
+    const ingredientItem=byName[ingredientName] && byName[ingredientName][0];
+    if(ingredientItem && ingredientItem.craft && ingredientItem.craft.length){ ingredientItem.craft.forEach(sc=>{ if(!sc || sc.name!==it.name)return; const needOut=Math.max(1,+sc.count||1); const ret=1/needOut; if(ret>maxReturnPerOneOutput){ maxReturnPerOneOutput=ret; source=`craft: ${ingredientName} from ${needOut} ${it.name}`; } }); }
+    items.forEach(u=>{ if(itemType(u)!=='U' || !u.recipes)return; u.recipes.forEach(r=>{ if(!r || r.inp!==it.name || r.out!==ingredientName)return; const ret=Math.max(0,+r.count||0); if(ret>maxReturnPerOneOutput){ maxReturnPerOneOutput=ret; source=`machine '${u.name}': ${it.name}→${ingredientName}×${ret}`; } }); });
+    if(maxReturnPerOneOutput>=neededPerCraft) out.push(`"${it.name}": loop risk — needs ${neededPerCraft}× ${ingredientName} but returns ${maxReturnPerOneOutput} via ${source}`);
    });
-
-   if(warningOptions.duplicateItemNames){
-    Object.entries(byName).forEach(([nm,list])=>{
-     if(list.length>1) out.push(`Duplicate item name: ${nm} (${list.length} entries)`);
-    });
-   }
-
-   items.forEach(it=>{
-    if(!it || !it.name)return;
-    const craft=(it.craft||[]).filter(c=>c && c.name);
-    if(!craft.length)return;
-
-    if(warningOptions.reverseForIrreversible && it.irreversible!==false){
-     craft.forEach(c=>{
-      const neededPerCraft=Math.max(1,+c.count||1);
-      const ingredientName=c.name;
-      let maxReturnPerOneOutput=0;
-      let source='';
-
-      const ingredientItem=byName[ingredientName] && byName[ingredientName][0];
-      if(ingredientItem && ingredientItem.craft && ingredientItem.craft.length){
-       ingredientItem.craft.forEach(sc=>{
-      if(!sc || sc.name!==it.name)return;
-      const needOut=Math.max(1,+sc.count||1);
-      const ret=1/needOut;
-      if(ret>maxReturnPerOneOutput){
-       maxReturnPerOneOutput=ret;
-       source=`craft: ${ingredientName} from ${needOut} ${it.name}`;
-      }
-       });
-      }
-
-      items.forEach(u=>{
-       if(itemType(u)!=='U' || !u.recipes)return;
-       u.recipes.forEach(r=>{
-      if(!r || r.inp!==it.name || r.out!==ingredientName)return;
-      const ret=Math.max(0,+r.count||0);
-      if(ret>maxReturnPerOneOutput){
-       maxReturnPerOneOutput=ret;
-       source=`machine '${u.name}': ${it.name} → ${ingredientName}×${ret}`;
-      }
-       });
-      });
-
-      if(maxReturnPerOneOutput>=neededPerCraft){
-       out.push(`${it.name}: non-duplicable risk — needs ${neededPerCraft} ${ingredientName}, but can return ${maxReturnPerOneOutput} via ${source}`);
-      }
-     });
-    }
-   });
-
-    if(warningOptions.reverseForIrreversible){
-     const procEdges=[];
-     items.forEach(u=>{
-      if(itemType(u)!=='U' || !u.recipes)return;
-      u.recipes.forEach(r=>{
-       if(!r || !r.inp || !r.out)return;
-       const cnt=Math.max(1,+r.count||1);
-       procEdges.push({machine:u.name,inp:r.inp,out:r.out,count:cnt});
-      });
-     });
-
-     const byInp={};
-     procEdges.forEach(e=>{
-      if(!byInp[e.inp])byInp[e.inp]=[];
-      byInp[e.inp].push(e);
-     });
-
-     const cycleWarns=new Set();
-     const starts=[...new Set(procEdges.map(e=>e.inp))];
-     const MAX_DEPTH=6;
-
-     starts.forEach(start=>{
-      const stack=[{cur:start,prod:1,path:[start],depth:0}];
-      while(stack.length){
-       const st=stack.pop();
-       if(st.depth>=MAX_DEPTH)continue;
-       const edges=byInp[st.cur]||[];
-       edges.forEach(e=>{
-        const nextProd=st.prod*e.count;
-        const nextPath=[...st.path,`${e.machine}:${e.out}×${e.count}`];
-        if(e.out===start){
-         const loopType=nextProd>1?'resource gain':'resource neutral';
-         const key=`Process loop: ${start} -> ${nextPath.slice(1).join(' -> ')} -> ${start} (${loopType}, x${nextProd})`;
-         cycleWarns.add(key);
-         return;
-        }
-        if(st.path.includes(e.out))return;
-        stack.push({cur:e.out,prod:nextProd,path:[...st.path,e.out],depth:st.depth+1});
-       });
-      }
-     });
-
-     cycleWarns.forEach(w=>out.push(w));
-    }
-
-   const list=document.getElementById('warnings-list');
-   if(!list)return;
-   if(!out.length){
-    list.classList.add('ok');
-    list.innerHTML='<li>No craft warnings detected.</li>';
-    return;
-   }
-   list.classList.remove('ok');
-   list.innerHTML=out.map(w=>`<li>${w}</li>`).join('');
   }
+ });
+ if(warningOptions.reverseForIrreversible){
+  const procEdges=[]; items.forEach(u=>{ if(itemType(u)!=='U' || !u.recipes)return; u.recipes.forEach(r=>{ if(!r || !r.inp || !r.out)return; procEdges.push({machine:u.name,inp:r.inp,out:r.out,count:Math.max(1,+r.count||1)}); }); });
+  const byInp={}; procEdges.forEach(e=>{ if(!byInp[e.inp])byInp[e.inp]=[]; byInp[e.inp].push(e); });
+  const cycleWarns=new Set(); const starts=[...new Set(procEdges.map(e=>e.inp))]; const MAX_DEPTH=6;
+  starts.forEach(start=>{ const stack=[{cur:start,prod:1,path:[start],depth:0}]; while(stack.length){ const st=stack.pop(); if(st.depth>=MAX_DEPTH)continue; const edges=byInp[st.cur]||[]; edges.forEach(e=>{ const nextProd=st.prod*e.count; const nextPath=[...st.path,`${e.machine}:${e.out}×${e.count}`]; if(e.out===start){ cycleWarns.add(`Process loop: ${start} → ${nextPath.slice(1).join(' → ')} → ${start} (${nextProd>1?'gain':'neutral'}, ×${nextProd})`); return; } if(st.path.includes(e.out))return; stack.push({cur:e.out,prod:nextProd,path:[...st.path,e.out],depth:st.depth+1}); }); } });
+  cycleWarns.forEach(w=>out.push(w));
+ }
+ const list=document.getElementById('warnings-list'); if(!list)return;
+ if(!out.length){ list.classList.add('ok'); list.innerHTML='<li>✓ No craft warnings detected.</li>'; return; }
+ list.classList.remove('ok'); list.innerHTML=out.map(w=>`<li>${w}</li>`).join('');
+}
 
-// ── Craft Tree ──
+// ══════════════════════════════════════════════
+// CRAFT TREE
+// ══════════════════════════════════════════════
+let _treeTypeFilter='all';
+let _treeSearch='';
+
 function openCraftTree(){
- const ov=document.getElementById('tree-modal-overlay');
- ov.classList.add('open');
- ov.onclick=e=>{if(e.target===ov)closeCraftTree();};
+ const ov=document.getElementById('tree-modal-overlay'); ov.classList.add('open');
+ ov.onclick=e=>{ if(e.target===ov)closeCraftTree(); };
+ document.getElementById('tree-search-input').value=''; _treeSearch=''; _treeTypeFilter='all';
+ document.querySelectorAll('.tree-filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.tf==='all'));
  renderCraftTree();
 }
-function closeCraftTree(){
- document.getElementById('tree-modal-overlay').classList.remove('open');
+function closeCraftTree(){ document.getElementById('tree-modal-overlay').classList.remove('open'); }
+function setTreeTypeFilter(tf){
+ _treeTypeFilter=tf;
+ document.querySelectorAll('.tree-filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.tf===tf));
+ renderCraftTree();
+}
+function filterCraftTree(v){ _treeSearch=v.toLowerCase(); renderCraftTree(); }
+function expandAllCraftTree(){ document.querySelectorAll('#tree-modal-body .ct-card-body').forEach(b=>b.parentElement.classList.add('open')); document.querySelectorAll('#tree-modal-body .ct-toggle').forEach(t=>t.textContent='▼'); }
+function collapseAllCraftTree(){ document.querySelectorAll('#tree-modal-body .ct-card').forEach(c=>c.classList.remove('open')); document.querySelectorAll('#tree-modal-body .ct-toggle').forEach(t=>t.textContent='▶'); }
+
+function _itemByName(name){ return items.find(it=>it.name===name)||null; }
+function _hasCraft(it){ return it&&it.craft&&it.craft.length>0&&it.craft.some(c=>c.name); }
+
+function _ingrCountClass(name){
+ const it=_itemByName(name); if(!it)return 'c_';
+ const tp=itemType(it); return 'c'+(tp||'I');
 }
 
-function _itemByName(name){return items.find(it=>it.name===name)||null;}
-function _hasCraft(it){return it&&it.craft&&it.craft.length>0&&it.craft.some(c=>c.name);}
+function getOutputItems(){
+ const outputs = new Set();
+ items.forEach(it => {
+  if (it.craft && it.craft.length > 0) outputs.add(it.name);
+  if (itemType(it) === 'U' && it.recipes) {
+   it.recipes.forEach(r => {
+    if (r.out) outputs.add(r.out);
+   });
+  }
+ });
+ return outputs;
+}
 
-function buildCraftNodeHTML(name,depth,visited){
- const it=_itemByName(name);
- if(visited.has(name)){
-  return '<div class="tree-leaf" style="margin-left:'+(depth*20)+'px"><span class="tree-cycle">↻ '+name+' (cycle)</span></div>';
- }
- const vis=new Set(visited);
- vis.add(name);
- const hasCraft=it&&_hasCraft(it);
- let h='';
- if(depth===0){
-  const badge=it?'<span class="tr-badge badge-'+(itemType(it)||'I')+'">'+(itemType(it)||'Item')+'</span>':'';
-  h+='<div class="tree-root" onclick="var c=this.nextElementSibling;if(c){c.style.display=c.style.display===\'none\'?\'block\':\'none\';}this.querySelector(\'.tree-toggle\').textContent=c&&c.style.display===\'none\'?\'▸\':\'▾\';">';
-  h+='<span class="tree-toggle">▾</span><span class="tr-name">'+name+'</span>'+badge+'</div>';
-  h+='<div class="tree-children">';
-  if(hasCraft){
-   it.craft.forEach(c=>{
-    if(!c.name)return;
-    h+='<div class="tree-leaf"><span class="tl-count">×'+c.count+'</span><span class="tl-arrow"> ◂ </span><span>'+c.name+'</span></div>';
-    if(_hasCraft(_itemByName(c.name))) h+=buildCraftNodeHTML(c.name,1,vis);
+function getProcessInputs(){
+ const processInputs = new Set();
+ items.forEach(it => {
+  if (itemType(it) === 'U' && it.recipes) {
+   it.recipes.forEach(r => {
+    if (r.inp && r.out) processInputs.add(r.inp);
    });
-  }else{
-   h+='<span class="tree-no-recipe">no recipe defined</span>';
   }
-  h+='</div>';
- }else{
-  if(hasCraft){
-   h+='<div class="tree-children" style="margin-left:'+(depth*4)+'px">';
-   it.craft.forEach(c=>{
-    if(!c.name)return;
-    h+='<div class="tree-leaf"><span class="tl-count">×'+c.count+'</span><span class="tl-arrow"> ◂ </span><span>'+c.name+'</span></div>';
-    if(_hasCraft(_itemByName(c.name))) h+=buildCraftNodeHTML(c.name,depth+1,vis);
-   });
-   h+='</div>';
-  }
+ });
+ return processInputs;
+}
+
+function _buildIngrNode(name, count, visited, depth){
+ if(visited.has(name)) return `<div class="ct-ingr"><span class="ct-ingr-count c_">×${count}</span><span style="width:16px;height:16px;background:var(--bg2);border-radius:2px;flex-shrink:0"></span><span class="ct-ingr-name ct-cycle">↻ ${name}</span></div>`;
+ const it=_itemByName(name); const tp=it?itemType(it):''; const cc=_typeClass(tp); const cci='c'+(tp||'I');
+ const hasSub=it&&_hasCraft(it)&&depth<3;
+ const vis=new Set(visited); vis.add(name);
+ let h=`<div class="ct-ingr">`;
+ h+=`<span class="ct-ingr-count ${cci}">×${count}</span>`;
+ if(it) h+=`<canvas class="ct-spr spr-thumb" data-spr="${it.spr}" width="18" height="18" style="width:18px;height:18px"></canvas>`;
+ else h+=`<span style="width:18px;height:18px;background:var(--bg0);border-radius:2px;flex-shrink:0;display:inline-block"></span>`;
+ h+=`<span class="ct-ingr-name">${name}</span>`;
+ if(tp) h+=`<span class="ct-ingr-type">${tp}</span>`;
+ h+=`</div>`;
+ if(hasSub){
+  h+=`<div class="ct-sub"><div class="ct-sub-ingrs">`;
+  it.craft.forEach(c=>{ if(!c.name)return; h+=_buildIngrNode(c.name,c.count,vis,depth+1); });
+  h+=`</div></div>`;
  }
  return h;
+}
+
+function _buildCraftCard(it){
+ const tp=itemType(it); const cc=_typeClass(tp);
+ const tab=it.recipeTab||defaultRecipeTab(it); const tabLabel=RECIPE_TAB_LABELS[tab]||tab;
+ const uid='ctcard_'+Math.random().toString(36).slice(2);
+
+ let bodyHtml='';
+ if(_hasCraft(it)){
+  bodyHtml+=`<div class="ct-section-label">Crafted from</div><div class="ct-ingr-list">`;
+  const vis=new Set([it.name]);
+  it.craft.forEach(c=>{ if(!c.name)return; bodyHtml+=_buildIngrNode(c.name,c.count,new Set(vis),1); });
+  bodyHtml+=`</div>`;
+ } else {
+  bodyHtml+=`<div class="ct-no-recipe">No craft recipe.</div>`;
+ }
+ if(tp==='U' && it.recipes && it.recipes.some(r=>r.inp||r.out)){
+  bodyHtml+=`<div class="ct-processes"><div class="ct-section-label">Processes</div>`;
+  it.recipes.forEach(r=>{ if(!r.inp && !r.out)return; bodyHtml+=`<div class="ct-proc-row"><span class="ct-proc-in">${r.inp||'?'}</span><span class="ct-proc-arrow"> → </span><span class="ct-proc-out">${r.out||'?'}</span>${r.count>1?`<span class="ct-proc-cnt">×${r.count}</span>`:''}</div>`; });
+  bodyHtml+=`</div>`;
+ }
+
+ return `<div class="ct-card ct-${cc}" id="${uid}">
+  <div class="ct-card-header" onclick="this.parentElement.classList.toggle('open');this.querySelector('.ct-toggle').textContent=this.parentElement.classList.contains('open')?'▼':'▶'">
+   <span class="ct-toggle">▶</span>
+   <canvas class="ct-spr spr-thumb" data-spr="${it.spr}" width="22" height="22" style="width:22px;height:22px"></canvas>
+   <span class="ct-item-name">${it.name}</span>
+   <span class="ct-type-badge ${cc}">${tp||'Item'}</span>
+   <span class="ct-tab-tag">${tabLabel}</span>
+  </div>
+  <div class="ct-card-body">${bodyHtml}</div>
+ </div>`;
 }
 
 function renderCraftTree(){
  const body=document.getElementById('tree-modal-body');
- const craftable=items.filter(it=>_hasCraft(it));
- craftable.sort((a,b)=>{
-  const ta=_TYPE_ORDER.indexOf(itemType(a)),tb_=_TYPE_ORDER.indexOf(itemType(b));
-  return ta!==tb_?ta-tb_:a.name.localeCompare(b.name);
- });
- if(!craftable.length){
-  body.innerHTML='<p style="color:#7e7e8e;font-size:12px;padding:8px 0">No items with craft recipes yet.</p>';
-  return;
- }
- const groups={T:[],B:[],U:[],'':[]}; 
- craftable.forEach(it=>{const tp=itemType(it);if(groups[tp])groups[tp].push(it);});
- const groupLabels={T:'Tools',B:'Blocks',U:'Utility Machines','':'Items'};
+ let craftable=items.filter(it=>_hasCraft(it)||(itemType(it)==='U'&&it.recipes&&it.recipes.some(r=>r.inp||r.out)));
+ craftable.sort((a,b)=>{ const ta=_TYPE_ORDER.indexOf(itemType(a)),tb_=_TYPE_ORDER.indexOf(itemType(b)); return ta!==tb_?ta-tb_:a.name.localeCompare(b.name); });
+ if(_treeTypeFilter!=='all') craftable=craftable.filter(it=>itemType(it)===_treeTypeFilter);
+ if(_treeSearch) craftable=craftable.filter(it=>{ if((it.name||'').toLowerCase().includes(_treeSearch))return true; return (it.craft||[]).some(c=>(c.name||'').toLowerCase().includes(_treeSearch)); });
+ document.getElementById('tree-item-count').textContent='— '+craftable.length+' item'+(craftable.length===1?'':'s');
+
+ if(!craftable.length){ body.innerHTML=`<div class="empty-state"><span class="es-icon">🌿</span>No craftable items found.</div>`; return; }
+
+ const groups={T:[],B:[],U:[],'':[]}; craftable.forEach(it=>{ const tp=itemType(it); if(groups[tp]!==undefined)groups[tp].push(it); });
+ const gLabels={T:'Tools',B:'Blocks',U:'Utility Machines','':'Items'}; const gIcons={T:'🔧',B:'🧱',U:'⚙','':'📦'};
  let h='';
  _TYPE_ORDER.forEach(type=>{
   if(!groups[type]||!groups[type].length)return;
-  h+='<h2>'+(type||'⬡')+' &mdash; '+groupLabels[type]+'</h2>';
-  groups[type].forEach(it=>{
-   h+='<div class="tree-section">'+buildCraftNodeHTML(it.name,0,new Set())+'</div>';
-  });
+  const cc=_typeClass(type);
+  h+=`<div class="tree-group"><div class="tree-group-header lbl-${cc}">${gIcons[type]} ${gLabels[type]} <span style="opacity:.5;font-size:8px">(${groups[type].length})</span></div>`;
+  h+=`<div class="tree-cards-grid">`;
+  groups[type].forEach(it=>{ h+=_buildCraftCard(it); });
+  h+=`</div></div>`;
  });
  body.innerHTML=h;
+ body.querySelectorAll('canvas.spr-thumb').forEach(cv=>drawSpriteToCanvas(cv,+cv.dataset.spr||0));
 }
 
-function detailsHTML(it,i){
- const type=itemType(it);
- if(type==='T'){
-  return `<label>Filter: <select onchange="items[${i}].filter=+this.value">${optList(FILTER_LABELS,it.filter)}</select></label>
-   <label>Action: <select onchange="items[${i}].action=+this.value">${optList(ACTION_LABELS,it.action)}</select></label>`;
- }
- if(type==='B'){
-  return `<label><input type="checkbox" ${it.stackable?'checked':''} onchange="items[${i}].stackable=this.checked"> Stackable</label>
-   <label>Behavior: <select onchange="items[${i}].behavior=this.value;renderItems()">${optList(BEHAVIOR_LABELS,it.behavior)}</select></label>
-   ${it.behavior==='l'?`<label>Loot: <input value="${it.arg1||''}" onchange="items[${i}].arg1=this.value" style="width:80px"></label>`:''}`;
- }
- if(type==='U'){
-  const recs=(it.recipes||[]).map((r,j)=>`<div style="display:flex;gap:4px;align-items:center;margin:2px 0">
-   <span class="proc-drop-zone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropProcessItem(event,${i},${j},'inp')"><select onchange="items[${i}].recipes[${j}].inp=this.value">${nameSelectOpts(r.inp)}</select></span>
-   <span>→</span>
-   <span class="proc-drop-zone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropProcessItem(event,${i},${j},'out')"><select onchange="items[${i}].recipes[${j}].out=this.value">${nameSelectOpts(r.out)}</select></span>
-   <input type="number" value="${r.count}" min="1" max="9" style="width:45px" onchange="items[${i}].recipes[${j}].count=+this.value">
-   <button class="btn btn-del" onclick="items[${i}].recipes.splice(${j},1);renderItems()">✕</button></div>`).join('');
-  return `<div style="font-size:11px;color:var(--accent2)">Processes (input → output×n) — <em>drag items here</em>:</div>${recs}
-   <button class="btn" style="font-size:10px;padding:2px 6px;margin-top:2px" onclick="if(!items[${i}].recipes)items[${i}].recipes=[];items[${i}].recipes.push({inp:'',out:'',count:1});renderItems()">+ recipe</button>`;
- }
- // generic item
- return `<label>Category: <select onchange="items[${i}].category=this.value;renderItems()">${optList(CAT_LABELS,it.category)}</select></label>
- <label><input type="checkbox" ${it.randomSpawn?'checked':''} onchange="items[${i}].randomSpawn=this.checked"> Random spawn</label>
- ${it.category==='c'?`<label>Fruit: <select onchange="items[${i}].cropFruit=this.value;ensureName(this.value)">${fruitSelectOpts(it.cropFruit)}</select></label>`:''}`;
-}
-
+// ── Detail helpers ──
 function fruitSelectOpts(cur){
- const itemNames = items
-  .filter(it => itemType(it)==='')
-  .map(it => it.name)
-  .filter(Boolean);
- const opts = [...new Set(itemNames)];
- if (cur && !opts.includes(cur)) opts.push(cur);
+ const opts=[...new Set(items.filter(it=>itemType(it)==='').map(it=>it.name).filter(Boolean))];
+ if(cur && !opts.includes(cur)) opts.push(cur);
  opts.sort((a,b)=>a.localeCompare(b));
- let h='<option value="">(select fruit item)</option>';
- opts.forEach(n=>{h+=`<option value="${n}"${n===cur?' selected':''}>${n}</option>`;});
+ let h='<option value="">(none)</option>';
+ opts.forEach(n=>{ h+=`<option value="${n}"${n===cur?' selected':''}>${n}</option>`; });
  return h;
 }
-
 function nameSelectOpts(cur){
  let h='<option value="">(select)</option>';
- names.forEach(n=>{h+=`<option value="${n}"${n===cur?' selected':''}>${n}</option>`;});
+ names.forEach(n=>{ h+=`<option value="${n}"${n===cur?' selected':''}>${n}</option>`; });
  return h;
 }
-
-function craftHTML(it,i){
- const type=itemType(it);
- if(isCraftableForTabs(it)){
-  let craftLabel=type==='U'?'Craft recipe (to make this machine):':'';
-  let h=`<div style="font-size:11px;color:var(--accent2)">${craftLabel}</div>
-  <label>Recipe Tab: <select onchange="items[${i}].recipeTab=this.value">${optList(RECIPE_TAB_LABELS,it.recipeTab||defaultRecipeTab(it))}</select></label>
-  <label class="craft-opt"><input type="checkbox" ${it.irreversible!==false?'checked':''} onchange="items[${i}].irreversible=this.checked;renderWarnings()"> Non-duplicable (prevent infinite resource loop)</label>
-  <div class="ingr-drop-zone" data-item-idx="${i}"
-   ondragover="event.preventDefault();this.classList.add('drag-over')"
-   ondragleave="this.classList.remove('drag-over')"
-   ondrop="dropIngredient(event,${i})">`;
-  h+=it.craft.map((c,j)=>`<div class="ingr-row">
-   <select onchange="items[${i}].craft[${j}].name=this.value;renderWarnings()">${nameSelectOpts(c.name)}</select>
-   <input type="number" value="${c.count}" min="1" max="9" style="width:45px" onchange="items[${i}].craft[${j}].count=+this.value;renderWarnings()">
-   <button class="btn btn-del" onclick="items[${i}].craft.splice(${j},1);renderItems()">✕</button></div>`).join('');
-  h+=`</div>`;
-  h+=`<button class="btn" style="font-size:10px;padding:2px 6px;margin-top:2px" onclick="items[${i}].craft.push({name:'',count:1});renderItems()">+ ingr</button>`;
-  return h;
- }
- return '<span style="color:#555">—</span>';
-}
-
-function optList(map,cur){
- return Object.entries(map).map(([k,v])=>`<option value="${k}"${String(k)===String(cur)?' selected':''}>${k} — ${v}</option>`).join('');
-}
+function optList(map,cur){ return Object.entries(map).map(([k,v])=>`<option value="${k}"${String(k)===String(cur)?' selected':''}>${v}</option>`).join(''); }
 
 function renderPalette(){
- const el=document.getElementById('item-palette');
- if(!el)return;
- el.innerHTML='';
- names.forEach(n=>{
-  const chip=document.createElement('span');
-  chip.className='drag-chip';
-  chip.textContent=n;
-  chip.draggable=true;
-  chip.ondragstart=e=>{e.dataTransfer.setData('text/plain',n);chip.classList.add('dragging');};
-  chip.ondragend=()=>chip.classList.remove('dragging');
-  el.appendChild(chip);
- });
+ const el=document.getElementById('item-palette'); if(!el)return; el.innerHTML='';
+ const groups={T:[],B:[],U:[],'':[]}; names.forEach(n=>{ const it=items.find(x=>x.name===n); const tp=it?itemType(it):''; (groups[tp]||groups['']).push(n); });
+ _TYPE_ORDER.forEach(tp=>{ groups[tp].forEach(n=>{ const chip=document.createElement('span'); chip.className='drag-chip dc-'+(tp||'I'); chip.textContent=n; chip.draggable=true; chip.title='Drag to add as ingredient'; chip.ondragstart=e=>{ e.dataTransfer.setData('text/plain',n); chip.classList.add('dragging'); }; chip.ondragend=()=>chip.classList.remove('dragging'); el.appendChild(chip); }); });
 }
 
 function dropIngredient(e,itemIdx){
- e.preventDefault();
- const zone=e.currentTarget;
- zone.classList.remove('drag-over');
- const name=e.dataTransfer.getData('text/plain');
- if(!name||!names.includes(name))return;
- const it=items[itemIdx];
- it.craft.push({name,count:1});
- renderItems();
+ e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+ const name=e.dataTransfer.getData('text/plain'); if(!name||!names.includes(name))return;
+ items[itemIdx].craft.push({name,count:1}); renderItems();
 }
-
 function dropProcessItem(e,itemIdx,recipeIdx,field){
- e.preventDefault();
- e.stopPropagation();
- const zone=e.currentTarget;
- zone.classList.remove('drag-over');
- const name=e.dataTransfer.getData('text/plain');
- if(!name||!names.includes(name))return;
- const it=items[itemIdx];
- if(!it.recipes)it.recipes=[];
- // If recipeIdx is valid, update existing recipe field
- if(recipeIdx>=0 && recipeIdx<it.recipes.length){
-  it.recipes[recipeIdx][field]=name;
- }else{
-  // Create new recipe with this item
-  const nr={inp:'',out:'',count:1};
-  nr[field]=name;
-  it.recipes.push(nr);
- }
+ e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('drag-over');
+ const name=e.dataTransfer.getData('text/plain'); if(!name||!names.includes(name))return;
+ const it=items[itemIdx]; if(!it.recipes)it.recipes=[];
+ if(recipeIdx>=0 && recipeIdx<it.recipes.length){ it.recipes[recipeIdx][field]=name; }
+ else{ const nr={inp:'',out:'',count:1}; nr[field]=name; it.recipes.push(nr); }
  renderItems();
 }
 
 function renderWalls(){}
 
 function renderFishes(){
- const tb=document.getElementById('fishes-body');
- if(!tb)return;
- tb.innerHTML='';
- const fishItems=items.filter(isFishItem);
- const idxMap=fishItems.map(it=>items.indexOf(it));
- if(!fishItems.length){
-  tb.innerHTML='<tr><td colspan="5" style="color:#7e7e8e">No fish items found. Add one with + Fish.</td></tr>';
-  return;
- }
+ const tb=document.getElementById('fishes-body'); if(!tb)return; tb.innerHTML='';
+ const fishItems=items.filter(isFishItem); const idxMap=fishItems.map(it=>items.indexOf(it));
+ if(!fishItems.length){ tb.innerHTML='<tr><td colspan="5" style="color:var(--fg3);text-align:center;padding:20px">No fish items. Add one with + Fish.</td></tr>'; return; }
  fishItems.forEach((it,fi)=>{
-  const i=idxMap[fi];
-  const tr=document.createElement('tr');
+  const i=idxMap[fi]; const tr=document.createElement('tr');
   tr.innerHTML=`
-   <td><input value="${it.name}" onchange="items[${i}].name=this.value;ensureName(this.value);renderAll()"></td>
-   <td><div class="spr-cell"><canvas class="spr-thumb" data-spr="${it.spr}" width="24" height="24" onclick="openSprPicker(${i})" title="Sprite ${it.spr} — click to pick"></canvas><input type="number" class="spr-num" value="${it.spr}" min="0" max="255" style="width:48px" onchange="items[${i}].spr=+this.value;var _c=this.closest('.spr-cell').querySelector('canvas');_c.dataset.spr=this.value;drawSpriteToCanvas(_c,+this.value)"></div></td>
+   <td><input value="${it.name}" style="width:130px" onchange="setItemName(${i}, this.value)"></td>
+   <td><div style="display:flex;align-items:center;gap:6px"><canvas class="spr-thumb" data-spr="${it.spr}" width="28" height="28" onclick="openSprPicker(${i})" title="Click to change"></canvas><input type="number" class="spr-num" value="${it.spr}" min="0" max="255" style="width:52px" onchange="items[${i}].spr=+this.value;var _c=this.closest('td').querySelector('canvas');_c.dataset.spr=this.value;drawSpriteToCanvas(_c,+this.value)"></div></td>
    <td><select onchange="items[${i}].category=this.value;renderAll()">${optList(CAT_LABELS,it.category||'m')}</select></td>
-   <td>${craftHTML(it,i)}</td>
-   <td><button class="btn btn-del" onclick="items.splice(${i},1);renderAll()">✕</button></td>`;
+   <td>${_inlineCraftHTML(it,i)}</td>
+   <td><button class="btn btn-danger" onclick="items.splice(${i},1);renderAll()">✕</button></td>`;
   tb.appendChild(tr);
  });
  refreshAllThumbs();
 }
 
+function _inlineCraftHTML(it,i){
+ if(!isCraftableForTabs(it)) return '<span style="color:var(--fg3)">—</span>';
+ const ingrRows=it.craft.map((c,j)=>`<div class="ingr-row">
+  <span class="ingr-count-badge">×${c.count}</span>
+  <select style="font-size:10px;flex:1" onchange="items[${i}].craft[${j}].name=this.value">${nameSelectOpts(c.name)}</select>
+  <input type="number" value="${c.count}" min="1" max="9" onchange="items[${i}].craft[${j}].count=+this.value">
+  <button class="btn btn-danger" onclick="items[${i}].craft.splice(${j},1);renderAll()">✕</button>
+ </div>`).join('');
+ return `<div class="ingr-drop-zone" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropIngredient(event,${i})">${ingrRows||'<div class="ingr-empty">drop items here</div>'}</div><button class="btn btn-sm btn-success" style="margin-top:4px" onclick="items[${i}].craft.push({name:'',count:1});renderAll()">+ Ingredient</button>`;
+}
+
 function renderNames(){
  const el=document.getElementById('names-list'); el.innerHTML='';
- names.forEach((n,i)=>{
-  const chip=document.createElement('span');
-  chip.className='name-chip';
-  chip.innerHTML=`<span class="idx">${i+1}</span>${n} <button class="btn btn-del" onclick="removeName(${i})" style="padding:1px 4px;font-size:9px">✕</button>`;
-  el.appendChild(chip);
- });
+ names.forEach((n,i)=>{ const chip=document.createElement('span'); chip.className='name-chip'; chip.innerHTML=`<span class="idx">${i+1}</span>${n} <button class="btn btn-danger btn-sm" onclick="removeName(${i})">✕</button>`; el.appendChild(chip); });
  validateNames();
 }
 
 // ── Actions ──
-function changeType(i,newType){
- const it=items[i];
- it.type=newType;
- ensureItemTypeDefaults(it,newType);
- renderItems();
-}
-function addItem(type){
- const it={name:'new_item',spr:0,type,craft:[]};
- ensureItemTypeDefaults(it,type);
- items.push(it);
- ensureName('new_item');
- renderItems();
-}
-function addFishItem(){
- let id=1;
- let nm='fish_'+id;
- while(items.some(it=>it.name===nm)){id++;nm='fish_'+id;}
- const it={name:nm,spr:0,type:'',craft:[],category:'m',cropFruit:''};
- ensureItemTypeDefaults(it,'');
- items.push(it);
- ensureName(nm);
- renderAll();
-}
-function addName(){
- const inp=document.getElementById('new-name-input');
- const v=inp.value.trim().toLowerCase().replace(/\s+/g,'_');
- if(v&&!names.includes(v)){names.push(v);renderNames();renderPalette();inp.value='';}
-}
-function removeName(i){names.splice(i,1);renderNames();renderPalette();}
-function ensureName(n){if(n&&!names.includes(n)){names.push(n);renderNames();renderPalette();}}
+function changeType(i,newType){ const it=items[i]; it.type=newType; ensureItemTypeDefaults(it,newType); renderItems(); }
+function addItem(type){ const it={name:'new_item',spr:0,type,craft:[]}; ensureItemTypeDefaults(it,type); items.push(it); ensureName('new_item'); renderItems(); }
+function addFishItem(){ let id=1; let nm='fish_'+id; while(items.some(it=>it.name===nm)){id++;nm='fish_'+id;} const it={name:nm,spr:0,type:'',craft:[],category:'m',cropFruit:''}; ensureItemTypeDefaults(it,''); items.push(it); ensureName(nm); renderAll(); }
+function addName(){ const inp=document.getElementById('new-name-input'); const v=inp.value.trim().toLowerCase().replace(/\s+/g,'_'); if(v&&!names.includes(v)){names.push(v);renderNames();renderPalette();inp.value='';} }
+function removeName(i){ names.splice(i,1); renderNames(); renderPalette(); }
+function ensureName(n){ if(n&&!names.includes(n)){names.push(n);renderNames();renderPalette();} }
 function syncNamesFromItems(){
  const all=new Set(names);
- items.forEach(it=>{if(it.name&&!all.has(it.name)){names.push(it.name);all.add(it.name);}
-  it.craft.forEach(c=>{if(c.name&&!all.has(c.name)){names.push(c.name);all.add(c.name);}});
-  if(it.arg1&&!all.has(it.arg1)){names.push(it.arg1);all.add(it.arg1);}
-  (it.recipes||[]).forEach(r=>{
-   if(r.inp&&!all.has(r.inp)){names.push(r.inp);all.add(r.inp);}
-   if(r.out&&!all.has(r.out)){names.push(r.out);all.add(r.out);}
-  });
-    if(it.category==='c' && it.cropFruit && !all.has(it.cropFruit)){names.push(it.cropFruit);all.add(it.cropFruit);}
- });
- renderNames();renderPalette();
- toast('Synced — '+names.length+' names total','ok');
+ items.forEach(it=>{ if(it.name&&!all.has(it.name)){names.push(it.name);all.add(it.name);} it.craft.forEach(c=>{if(c.name&&!all.has(c.name)){names.push(c.name);all.add(c.name);}}); if(it.arg1&&!all.has(it.arg1)){names.push(it.arg1);all.add(it.arg1);} (it.recipes||[]).forEach(r=>{ if(r.inp&&!all.has(r.inp)){names.push(r.inp);all.add(r.inp);} if(r.out&&!all.has(r.out)){names.push(r.out);all.add(r.out);} }); if(it.category==='c' && it.cropFruit && !all.has(it.cropFruit)){names.push(it.cropFruit);all.add(it.cropFruit);} });
+ renderNames(); renderPalette(); toast('Synced — '+names.length+' names','ok');
 }
-
 function validateNames(){
  const warn=document.getElementById('names-warn');
  const allItemNames=new Set(items.map(i=>i.name));
  items.forEach(i=>i.craft.forEach(c=>{if(c.name)allItemNames.add(c.name);}));
  items.forEach(i=>{if(i.category==='c' && i.cropFruit)allItemNames.add(i.cropFruit);});
  const missing=[...allItemNames].filter(n=>!names.includes(n));
- warn.textContent=missing.length?'Missing from registry: '+missing.join(', '):'All names registered.';
+ warn.textContent=missing.length?'Missing from registry: '+missing.join(', '):'✓ All names registered.';
  warn.style.color=missing.length?'var(--yellow)':'var(--green)';
 }
 
 // ── File I/O ──
 function buildNamesRaw(){ return names.join(','); }
-
 function buildDefsRows(){
  return items.map(it=>{
-  const type=itemType(it);
-  let parts=[it.name,it.spr];
-  if(type==='T'){
-   parts.push('T',it.filter,it.action);
-   it.craft.forEach(c=>parts.push(c.name,c.count));
-  }else if(type==='B'){
-   parts.push('B',it.stackable?'s':'-',it.behavior);
-   if(it.behavior==='c'||it.behavior==='d') it.craft.forEach(c=>parts.push(c.name,c.count));
-   else if(it.behavior==='l') parts.push(it.arg1||'t');
-  }else if(type==='U'){
-   parts.push('U',it.craft.length);
-   it.craft.forEach(c=>parts.push(c.name,c.count));
-   (it.recipes||[]).forEach(r=>parts.push(r.inp,r.out,r.count));
-  }else{
-   // generic item: category + optional craft pairs
-   parts.push(it.category||'m');
-    if((it.category||'m')==='c') parts.push(it.cropFruit||'',1);
-    else it.craft.forEach(c=>parts.push(c.name,c.count));
-  }
+  const type=itemType(it); let parts=[it.name,it.spr];
+  if(type==='T'){ parts.push('T',it.filter,it.action); it.craft.forEach(c=>parts.push(c.name,c.count)); }
+  else if(type==='B'){ parts.push('B',it.stackable?'s':'-',it.behavior); if(it.behavior==='c'||it.behavior==='d') it.craft.forEach(c=>parts.push(c.name,c.count)); else if(it.behavior==='l') parts.push(it.arg1||'t'); }
+  else if(type==='U'){ parts.push('U',it.craft.length); it.craft.forEach(c=>parts.push(c.name,c.count)); (it.recipes||[]).forEach(r=>parts.push(r.inp,r.out,r.count)); }
+  else{ parts.push(it.category||'m'); if((it.category||'m')==='c') parts.push(it.cropFruit||'',1); else it.craft.forEach(c=>parts.push(c.name,c.count)); }
   return parts;
  });
 }
-
-function buildDefsRaw(){
- return buildDefsRows().map(parts=>parts.join(',')).join('|');
-}
-
+function buildDefsRaw(){ return buildDefsRows().map(parts=>parts.join(',')).join('|'); }
 function buildItemRowsRaw(){
  return items.map(it=>{
-  const type=itemType(it);
-  let fl=0,cat='',tgt='',filt='',act='',loot='',tab='',stag='';
-  if(type==='T'){
-   fl|=2;
-   filt=it.filter||'';
-   act=it.action||'';
-  }else if(type==='B'){
-   fl|=4;
-    cat='w';
-   if(it.stackable)fl|=1;
-   if(it.behavior==='l')loot=it.arg1||'';
-  }else if(type==='U'){
-   fl|=8;
-   cat='u';
-  }else{
-   fl|=1;
-   cat=it.category||'m';
-    stag=it.randomSpawn?'1':'';
-  }
+  const type=itemType(it); let fl=0,cat='',tgt='',filt='',act='',loot='',tab='',stag='';
+  if(type==='T'){ fl|=2; filt=it.filter||''; act=it.action||''; }
+  else if(type==='B'){ fl|=4; cat='w'; if(it.stackable)fl|=1; if(it.behavior==='l')loot=it.arg1||''; }
+  else if(type==='U'){ fl|=8; cat='u'; }
+  else{ fl|=1; cat=it.category||'m'; stag=it.randomSpawn?'1':''; }
   if(isCraftableForTabs(it))tab=it.recipeTab||defaultRecipeTab(it);
-    return [it.name,it.spr,fl,cat,tgt,filt,act,loot,tab,stag].join(',');
+  return [it.name,it.spr,fl,cat,tgt,filt,act,loot,tab,stag].join(',');
  }).join('|');
 }
-
-function buildCraftRowsRaw(){
- const rows=[];
- items.forEach(it=>{
-  const nm=it.name;
-  (it.craft||[]).forEach(c=>rows.push([nm,c.name||'',c.count||1].join(',')));
- });
- return rows.join('|');
-}
-
-function buildUtilRowsRaw(){
- const rows=[];
- items.forEach(it=>{
-  if(itemType(it)!=='U')return;
-  (it.recipes||[]).forEach(r=>rows.push([it.name,r.inp||'',r.out||'',r.count||1].join(',')));
- });
- return rows.join('|');
-}
-
-function buildEditorMetaRaw(){
- return items.map((it,idx)=>`${idx}:${it.irreversible===false?0:1}`).join('|');
-}
-
-function parseEditorMetaRaw(raw){
- if(!raw)return;
- raw.split('|').forEach(part=>{
-  const d=part.split(':');
-  const idx=+d[0];
-  if(Number.isNaN(idx)||!items[idx])return;
-  items[idx].irreversible=d[1]!=='0';
- });
-}
-
-function buildDefsTableLua(){
- const rows=buildDefsRows().map(parts=>{
-  const vals=parts.map(v=>{
-   if(typeof v==='number' && Number.isFinite(v)) return String(v);
-   if(/^\-?\d+$/.test(String(v))) return String(v);
-   return '"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
-  }).join(',');
-  return ` {${vals}}`;
- });
- return 'catalog_defs={\n'+rows.join(',\n')+'\n}';
-}
+function buildCraftRowsRaw(){ const rows=[]; items.forEach(it=>{ const nm=it.name; (it.craft||[]).forEach(c=>rows.push([nm,c.name||'',c.count||1].join(','))); }); return rows.join('|'); }
+function buildUtilRowsRaw(){ const rows=[]; items.forEach(it=>{ if(itemType(it)!=='U')return; (it.recipes||[]).forEach(r=>rows.push([it.name,r.inp||'',r.out||'',r.count||1].join(','))); }); return rows.join('|'); }
+function buildEditorMetaRaw(){ return items.map((it,idx)=>`${idx}:${it.irreversible===false?0:1}`).join('|'); }
+function parseEditorMetaRaw(raw){ if(!raw)return; raw.split('|').forEach(part=>{ const d=part.split(':'); const idx=+d[0]; if(Number.isNaN(idx)||!items[idx])return; items[idx].irreversible=d[1]!=='0'; }); }
 
 function buildCatalogLua(){
- const namesStr=buildNamesRaw();
- const defsStr=buildDefsRaw();
- const itemRowsStr=buildItemRowsRaw();
- const craftRowsStr=buildCraftRowsRaw();
- const utilRowsStr=buildUtilRowsRaw();
- const editorMetaRaw=buildEditorMetaRaw();
+ const namesStr=buildNamesRaw(); const defsStr=buildDefsRaw(); const itemRowsStr=buildItemRowsRaw(); const craftRowsStr=buildCraftRowsRaw(); const utilRowsStr=buildUtilRowsRaw(); const editorMetaRaw=buildEditorMetaRaw();
  let out=`catalog_names_raw="${namesStr}"\n_catalog_defs_base="${defsStr}"\ncatalog_item_rows_raw="${itemRowsStr}"\ncatalog_craft_rows_raw="${craftRowsStr}"\ncatalog_util_rows_raw="${utilRowsStr}"\ncatalog_editor_meta_raw="${editorMetaRaw}"`;
  out+='\n';
  out+=`crop_stage_names=split"small,medium,large"
@@ -1367,161 +2148,61 @@ end
 function parseCatalogDefsTable(text){
  const tableMatch=text.match(/catalog_defs\s*=\s*\{([\s\S]*?)\}\s*\n\s*(?:crop_defs|crop_defs_raw|crop_stage_names)/);
  if(!tableMatch) return null;
- const body=tableMatch[1];
- const rows=[];
- const rowRe=/\{([^{}]*)\}/g;
- let m;
- while((m=rowRe.exec(body))){
-  const row=m[1];
-  const tokens=[];
-  let cur='',inQ=false,esc=false;
-  for(let i=0;i<row.length;i++){
-   const ch=row[i];
-   if(inQ){
-    if(esc){cur+=ch;esc=false;continue;}
-    if(ch==='\\'){esc=true;continue;}
-    if(ch==='"'){inQ=false;continue;}
-    cur+=ch;
-   }else{
-    if(ch==='"'){inQ=true;continue;}
-    if(ch===','){tokens.push(cur.trim());cur='';continue;}
-    cur+=ch;
-   }
-  }
-  if(cur.length||row.endsWith(',')) tokens.push(cur.trim());
-  if(tokens.length) rows.push(tokens.join(','));
- }
+ const body=tableMatch[1]; const rows=[];
+ const rowRe=/\{([^{}]*)\}/g; let m;
+ while((m=rowRe.exec(body))){ const row=m[1]; const tokens=[]; let cur='',inQ=false,esc=false; for(let i=0;i<row.length;i++){ const ch=row[i]; if(inQ){ if(esc){cur+=ch;esc=false;continue;} if(ch==='\\'){esc=true;continue;} if(ch==='"'){inQ=false;continue;} cur+=ch; }else{ if(ch==='"'){inQ=true;continue;} if(ch===','){tokens.push(cur.trim());cur='';continue;} cur+=ch; } } if(cur.length||row.endsWith(',')) tokens.push(cur.trim()); if(tokens.length) rows.push(tokens.join(',')); }
  if(!rows.length) return null;
  return rows.join('|');
 }
 
 function parseCatalogLua(text){
- const nm=text.match(/catalog_names_raw\s*=\s*"([^"]+)"/);
- if(nm) names=nm[1].split(',');
-
- let dr='';
- const rawMatch=text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/);
- const baseRawMatch=text.match(/_catalog_defs_base\s*=\s*"([^"]+)"/);
- if(rawMatch){
-  dr=rawMatch[1];
- }else if(baseRawMatch){
-  dr=baseRawMatch[1];
- }else{
-  const tbl=parseCatalogDefsTable(text);
-  if(tbl) dr=tbl;
- }
+ const nm=text.match(/catalog_names_raw\s*=\s*"([^"]+)"/); if(nm) names=nm[1].split(',');
+ let dr=''; const rawMatch=text.match(/catalog_defs_raw\s*=\s*"([^"]+)"/); const baseRawMatch=text.match(/_catalog_defs_base\s*=\s*"([^"]+)"/);
+ if(rawMatch){ dr=rawMatch[1]; }else if(baseRawMatch){ dr=baseRawMatch[1]; }else{ const tbl=parseCatalogDefsTable(text); if(tbl) dr=tbl; }
  if(dr){
-  // migrate legacy P/C types in raw string before parsing
-  dr=dr.split('|').map(row=>{
-   const d=row.split(',');
-   if(d[2]==='P') return [d[0],d[1],d[3]||'m'].join(',');
-   if(d[2]==='C') return [d[0],d[1],d[3]||'m',...d.slice(4)].join(',');
-   return row;
-  }).join('|');
+  dr=dr.split('|').map(row=>{ const d=row.split(','); if(d[2]==='P') return [d[0],d[1],d[3]||'m'].join(','); if(d[2]==='C') return [d[0],d[1],d[3]||'m',...d.slice(4)].join(','); return row; }).join('|');
   items=parseDefsRaw(dr);
  }
-
- const craftRowsMatch=text.match(/catalog_craft_rows_raw\s*=\s*"([^"]*)"/);
- if(craftRowsMatch)applyCraftRowsRaw(craftRowsMatch[1]);
-
- const itemRowsMatch=text.match(/catalog_item_rows_raw\s*=\s*"([^"]*)"/);
- if(itemRowsMatch)applyItemRowsMeta(itemRowsMatch[1]);
-
- const editorMetaMatch=text.match(/catalog_editor_meta_raw\s*=\s*"([^"]*)"/);
- if(editorMetaMatch) parseEditorMetaRaw(editorMetaMatch[1]);
-
- // fallback for very old catalogs that stored crop fruit in legacy crop_defs table
+ const craftRowsMatch=text.match(/catalog_craft_rows_raw\s*=\s*"([^"]*)"/); if(craftRowsMatch)applyCraftRowsRaw(craftRowsMatch[1]);
+ const itemRowsMatch=text.match(/catalog_item_rows_raw\s*=\s*"([^"]*)"/); if(itemRowsMatch)applyItemRowsMeta(itemRowsMatch[1]);
+ const editorMetaMatch=text.match(/catalog_editor_meta_raw\s*=\s*"([^"]*)"/); if(editorMetaMatch) parseEditorMetaRaw(editorMetaMatch[1]);
  const cropMatch=text.match(/crop_defs\s*=\s*\{([\s\S]*?)\}\s*\n\s*crop_stage_names/m);
- if(cropMatch){
-  const re=/(\w+)\s*=\s*\{[\s\S]*?fruit\s*=\s*"([^"]*)"[\s\S]*?\}/g;
-  let m;
-  while((m=re.exec(cropMatch[1]))){
-   const nm = m[1];
-   const fruit = m[2] || '';
-   const it = items.find(x => itemType(x)==='' && x.name===nm);
-   if (it) {
-    it.category = 'c';
-    it.cropFruit = fruit;
-   }
-  }
- }
+ if(cropMatch){ const re=/(\w+)\s*=\s*\{[\s\S]*?fruit\s*=\s*"([^"]*)"[\s\S]*?\}/g; let m; while((m=re.exec(cropMatch[1]))){ const nm=m[1]; const fruit=m[2]||''; const it=items.find(x=>itemType(x)===''&&x.name===nm); if(it){it.category='c';it.cropFruit=fruit;} } }
+ // update file badge
+ const badge=document.getElementById('file-info-badge'); if(badge){ badge.textContent=_loadedFileName; badge.style.display=''; }
 }
 
 async function openCatalogFile(){
  try{
   if(window.showOpenFilePicker){
-   const [handle]=await window.showOpenFilePicker({
-    types:[{description:'Lua files',accept:{'text/plain':['.lua']}}]
-   });
-   _fileHandle=handle;
-   const file=await handle.getFile();
-   const text=await file.text();
-   _loadedFileName=handle.name;
-   parseCatalogLua(text);
-   await storeHandle('catalog',handle);
-   initRecentBar();
+   const [handle]=await window.showOpenFilePicker({types:[{description:'Lua files',accept:{'text/plain':['.lua']}}]});
+   _fileHandle=handle; const file=await handle.getFile(); const text=await file.text(); _loadedFileName=handle.name;
+   parseCatalogLua(text); await storeHandle('catalog',handle); initRecentBar();
   }else{
-   await new Promise((resolve,reject)=>{
-    const inp=document.createElement('input');
-    inp.type='file';inp.accept='.lua,.txt';
-    inp.onchange=()=>{
-     const file=inp.files[0];
-     if(!file){reject(new DOMException('','AbortError'));return;}
-     _loadedFileName=file.name;_fileHandle=null;
-     const reader=new FileReader();
-     reader.onload=()=>{parseCatalogLua(reader.result);resolve();};
-     reader.onerror=()=>reject(reader.error);
-     reader.readAsText(file);
-    };
-    inp.click();
-   });
+   await new Promise((resolve,reject)=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='.lua,.txt'; inp.onchange=()=>{ const file=inp.files[0]; if(!file){reject(new DOMException('','AbortError'));return;} _loadedFileName=file.name; _fileHandle=null; const reader=new FileReader(); reader.onload=()=>{parseCatalogLua(reader.result);resolve();}; reader.onerror=()=>reject(reader.error); reader.readAsText(file); }; inp.click(); });
   }
-  renderAll();
-  toast('Loaded '+_loadedFileName,'ok');
- }catch(e){
-  if(e.name!=='AbortError') toast('Open failed: '+e.message,'err');
- }
+  renderAll(); toast('Loaded '+_loadedFileName,'ok');
+ }catch(e){ if(e.name!=='AbortError') toast('Open failed: '+e.message,'err'); }
 }
-
 
 async function copyToClipboard(){
  const content=buildCatalogLua();
  try{
   await navigator.clipboard.writeText(content);
-  const btn=document.getElementById('btn-copy');
-  const orig=btn.textContent;
-  btn.textContent='Copied!';
-  btn.classList.add('copied');
-  setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},1500);
+  const btn=document.getElementById('btn-copy'); const orig=btn.textContent; btn.textContent='✓ Copied!';
+  setTimeout(()=>{ btn.textContent=orig; },1500);
   toast('Copied to clipboard','ok');
- }catch(e){
-  toast('Copy failed: '+e.message,'err');
- }
+ }catch(e){ toast('Copy failed: '+e.message,'err'); }
 }
 
 async function loadCatalogFromClipboard(){
- if(!navigator.clipboard || !navigator.clipboard.readText){
-  toast('Clipboard read is not supported in this browser','err');
-  return;
- }
+ if(!navigator.clipboard || !navigator.clipboard.readText){ toast('Clipboard read not supported','err'); return; }
  try{
   const text=await navigator.clipboard.readText();
-  if(!text || !text.trim()){
-   toast('Clipboard is empty','err');
-   return;
-  }
-  if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text))){
-   toast('Clipboard does not look like catalog.lua','err');
-   return;
-  }
-  parseCatalogLua(text);
-  _fileHandle=null;
-  _loadedFileName='clipboard:catalog.lua';
-  renderAll();
-  toast('Loaded catalog.lua from clipboard','ok');
- }catch(e){
-  toast('Paste failed: '+e.message,'err');
- }
+  if(!text || !text.trim()){ toast('Clipboard is empty','err'); return; }
+  if(!/catalog_names_raw\s*=/.test(text) || (!/catalog_defs_raw\s*=/.test(text) && !/_catalog_defs_base\s*=/.test(text) && !/catalog_defs\s*=\s*\{/.test(text))){ toast('Clipboard does not look like catalog.lua','err'); return; }
+  parseCatalogLua(text); _fileHandle=null; _loadedFileName='clipboard:catalog.lua'; renderAll(); toast('Loaded from clipboard','ok');
+ }catch(e){ toast('Paste failed: '+e.message,'err'); }
 }
 
 // ── Tabs ──
@@ -1536,33 +2217,12 @@ document.querySelectorAll('.tab').forEach(tab=>{
  };
 });
 
-function toast(msg,type){
- const el=document.getElementById('status');
- el.textContent=msg;el.className=type+' show';
- setTimeout(()=>el.classList.remove('show'),2000);
-}
-
-function renderAll(){renderItems();renderFishes();renderWalls();renderNames();renderPalette();}
+function toast(msg,type){ const el=document.getElementById('status'); el.textContent=msg; el.className=type+' show'; setTimeout(()=>el.classList.remove('show'),2200); }
+function renderAll(){ renderItems(); renderFishes(); renderNames(); renderPalette(); }
 
 let _autoCheckTimer=0;
-function scheduleAutoChecks(){
- if(_autoCheckTimer) clearTimeout(_autoCheckTimer);
- _autoCheckTimer=setTimeout(()=>{
-  _autoCheckTimer=0;
-  renderWarnings();
-  validateNames();
- },0);
-}
-
-function initAutoChecks(){
- const affectsChecks=(target)=>{
-  if(!target || !target.closest) return false;
-  return !!target.closest('#items-body');
- };
- document.addEventListener('change',(e)=>{
-  if(affectsChecks(e.target)) scheduleAutoChecks();
- });
-}
+function scheduleAutoChecks(){ if(_autoCheckTimer) clearTimeout(_autoCheckTimer); _autoCheckTimer=setTimeout(()=>{ _autoCheckTimer=0; renderWarnings(); validateNames(); },0); }
+function initAutoChecks(){ document.addEventListener('change',(e)=>{ if(e.target&&e.target.closest&&e.target.closest('#items-body')) scheduleAutoChecks(); }); }
 
 // ── Init ──
 initDefaults();
