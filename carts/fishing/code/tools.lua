@@ -9,8 +9,8 @@ function split2d(s)
  return a
 end
 
-function po(t,x,y,c,bg)
- ?"\#"..(c or 0)..t,x or 1,y or 122,bg or 7
+function po(t,x,y,fg,bg)
+ ?"\#"..(bg or "c")..t,x or 1,y or 122,fg or 7
 end
 
 function cmap(o)

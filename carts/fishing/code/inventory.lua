@@ -8,12 +8,11 @@ local _tcol={11,9,12,13}
 
 local _acts={
  function(h) -- collect / use-loot
-  local d=itms[h.name]
   if(not h.flr)return
-  if d and d.loot then h.use(h)create_smoke(h.x,h.y,2)
-  else collect_item(h)end
+  create_smoke(h.x,h.y,2)
+  collect_item(h)
  end,
- function(h) -- sickle
+ function(h) -- scissors
   if(not crop_defs[h.name])return
   h.use(h)create_smoke(h.x,h.y,2)
  end,
@@ -28,7 +27,7 @@ local _fltrs={
  end,
 }
 
-for d in all(split2d(catalog_item_rows_raw or""))do
+for d in all(split2d(catalog_item_rows_raw))do
  local k,s,fl=d[1],tonum(d[2])or 0,tonum(d[3])or 0
  local t={spr=s,tab=d[9]or""}
  if(band(fl,1)>0)t.stack=true
@@ -40,14 +39,14 @@ for d in all(split2d(catalog_item_rows_raw or""))do
  if(k=="hammer")t.filter,t.act=nil,nil
  itms[k]=t add(itms_order,k)
 end
-for d in all(split2d(catalog_craft_rows_raw or""))do
+for d in all(split2d(catalog_craft_rows_raw))do
  local o=itms[d[1]]
  if o then
   if(not o.craft)o.craft={}
   add(o.craft,{d[2],tonum(d[3])or 1})
  end
 end
-for d in all(split2d(catalog_util_rows_raw or""))do
+for d in all(split2d(catalog_util_rows_raw))do
  local o=itms[d[1]]
  if o then
   if(not o.recipes)o.recipes={}
@@ -174,7 +173,7 @@ function craft_item()
  for q in all(d.craft)do _inv_take(q[1],q[2])end
  if(not inv_add(nm,1))return sfx(10)
  inv.ccd=8
- sfx(3)
+ sfx'3'
  if(inv.csel>#rs and #rs>0)inv.csel=#rs
 end
 
@@ -208,7 +207,7 @@ end
 local function _can_plant_at(tx,ty)
  if(tx<0 or tx>15 or ty<0 or ty>15)return false
  if(fc(tx,ty))return false
- return not item_at_grid(tx*8+4,ty*8+4)
+ return not item_at_grid(tx*8,ty*8)
 end
 
 local function _planter_try(tx,ty)
@@ -289,12 +288,12 @@ function upd_inv()
     if r then
      inv.mslots[2]=_mk_slot(r[1],itms[r[1]],r[2])
      ms.n-=1 if(ms.n<=0)inv.mslots[1]=nil
-     sfx(3)
+     sfx'3'
     end
    end
   end
  end
- if btn'4'and btn'5'and inv.cd<=0 then
+ if  btn'5'and inv.cd<=0 then
   inv.cd=15
   if inv.open then _close_inv()
   else inv.open,inv.placing,inv.swap_from=true,false,0
@@ -364,7 +363,8 @@ function upd_inv_menu()
  ic=inv.cur
 
  -- ── actions ──
- if btnp'4' then
+ if btnp'4' then 
+    sfx'6'
   if ic==16 then
    craft_item()
   elseif ic==27 and mo then
@@ -377,7 +377,7 @@ function upd_inv_menu()
   elseif ic==28 and mo and inv.mslots[2] then
    inv.swap_from=0
    if inv_add(inv.mslots[2].name,inv.mslots[2].n)then
-    inv.mslots[2]=nil sfx(3)
+    inv.mslots[2]=nil 
    else sfx(10)end
   elseif inv.swap_from>0 then
    local a=inv.swap_from
@@ -385,7 +385,7 @@ function upd_inv_menu()
     if ic<=15 then
      local s=inv.slots[ic]
      if s then
-      if s.tool then inv.eqn=s.name sfx(3)
+      if s.tool then inv.eqn=s.name 
       else inv.placing,inv.pslot,inv.open=true,ic,false end
      end
     end
@@ -396,16 +396,14 @@ function upd_inv_menu()
      local tot=sa.n+sb.n
      sb.n=min(tot,9)set_uslot(ic,sb)
      local ov=tot-sb.n
-     if(ov>0)then sa.n=ov set_uslot(a,sa)else set_uslot(a,nil)end
-     sfx(3)
+     if ov>0 then sa.n=ov set_uslot(a,sa)else set_uslot(a,nil)end
     else
-     set_uslot(a,sb)set_uslot(ic,sa)sfx(3)
+     set_uslot(a,sb)set_uslot(ic,sa)
     end
     inv.swap_from=0
    end
   else
-   local us=get_uslot(ic)
-   if us and(ic<=15 or ic==26 or ic==28 or(lo and ic>=26 and ic<=30))then
+   if get_uslot(ic) and(ic<=15 or ic==26 or ic==28 or(lo and ic>=26 and ic<=30))then
     inv.swap_from=ic
    end
   end
@@ -418,14 +416,14 @@ function upd_inv_menu()
 end
 
 function upd_inv_place()
- local tx,ty=_faced_txty()
+ 
  local gx,gy=tx*8,ty*8
  if btnp'4' then
   local s=get_uslot(inv.pslot)
   if s then
-   if not item_at_grid(gx+4,gy+4)then
+   if not item_at_grid(gx,gy)then
     if inv_place(s.name,gx+4,gy+4)then
-     s.n-=1 set_uslot(inv.pslot,s.n>0 and s or nil)sfx(3)
+     s.n-=1 set_uslot(inv.pslot,s.n>0 and s or nil)
     else sfx(10)end
    else sfx(10)end
   end
@@ -438,23 +436,16 @@ upd_inv_tool=function()
  if(not btnp'4'or btn'5')return
  local ts=inv_tool()
  if(ts)then
-  if(ts.name=="glove")then
-  if(glove_burst()>0)then sfx(7)return end
-  end
-  if(ts.name=="hammer")then
-  if(break_wall_at_facing())then sfx(7)return end
-  end
+  if(ts.name=="glove")glove_burst()
+  if ts.name=="hammer" then if(break_wall_at_facing())sfx'8'return end
   local def=itms[ts.name]
   if(def and def.filter)then
    local hit=find_tool_target(def.filter)
-    if(hit)then def.act(hit)create_smoke(hit.x,hit.y,2)sfx(7)return end
+    if(hit) def.act(hit)create_smoke(hit.x,hit.y,2)return 
   end
-  if(def and not def.tool)then
-   inv.placing,inv.pslot=true,inv.eq
-  return
-  end
+  if(def and not def.tool)inv.placing,inv.pslot=true,inv.eq return
  end
- local tx,ty=_faced_txty()
+ 
  local key=_loot_key(tx,ty)
  if(planter_tiles[key])return open_loot(tx,ty,"planter")
  local sp=mget(tx,ty)
@@ -479,7 +470,7 @@ end
 function _dslot(s,x,y,nx,ny)
  if s then
   spr_outline(s.spr,x,y)
-  if(s.n>1)po(s.n,x+(nx or 4),y+(ny or 4))
+  if(s.n>1)po(s.n,x+(nx or 4),y+(ny or 4),7,0)
  end
 end
 
@@ -612,37 +603,39 @@ function _faced_txty()
 end
 
 function break_wall_at_facing()
- local tx,ty=_faced_txty()
- local sp=mget(tx,ty)
- local key=_loot_key(tx,ty)
+ local sp,key=mget(tx,ty),_loot_key(tx,ty)
  local nm=(planter_tiles[key]and"planter")or _wall_map[sp]or _mach_map[sp]or _loot_map[sp]
  if(not nm)return false
  if loot_data[key]then
   for i=1,5 do
    local s=loot_data[key][i]
-   if(s)spawn_o(tx*8+4,ty*8+4,s.name)
+   if(s)spawn_o(tx*8+4,ty*8+4,s.name,-1)
   end
   loot_data[key]=nil
  end
  planter_tiles[key]=nil
  mset(tx,ty,17)
- spawn_o(tx*8+4,ty*8+4,nm)
- create_smoke(tx*8+4,ty*8+4,3)
+ spawn_o(tx*8+4,ty*8+4,nm,-1)
  return true
 end
 
 function find_tool_target(filter)
- local ftx=flr(pl_x/8)*8+pl.facedx*8+4
- local fty=flr(pl_y/8)*8+pl.facedy*8+4
- local best,bd=nil,400
- for ingr in all(objs.ingr)do
+local ftx=flr(pl_x/8)*8+pl.facedx*8+4
+local fty=flr(pl_y/8)*8+pl.facedy*8+4
+local px,py=flr(pl_x/8)*8+4,flr(pl_y/8)*8+4
+local best,bd=nil,450
+for ingr in all(objs.ingr)do
   local dx,dy=ingr.x-ftx,ingr.y-fty
   local d=dx*dx+dy*dy
   if d<bd and abs(dx)<=8 and abs(dy)<=8 then
-   if(not filter or filter(ingr))best,bd=ingr,d
+    if(not filter or filter(ingr))best,bd=ingr,d
   end
- end
- return best
+  dx,dy=ingr.x-px,ingr.y-py
+  if abs(dx)<=8 and abs(dy)<=8 then
+    if(not filter or filter(ingr))best,bd=ingr,0
+  end
+end
+return best
 end
 
 function _bubble_hit(i)
@@ -652,24 +645,20 @@ function _bubble_hit(i)
 end
 
 function glove_burst()
- local ftx=flr(pl_x/8)*8+pl.facedx*8+4
- local fty=flr(pl_y/8)*8+pl.facedy*8+4
- local hits,n={},0
- for ingr in all(objs.ingr)do
+local ftx,fty=flr(pl_x/8)*8+pl.facedx*8+4,flr(pl_y/8)*8+pl.facedy*8+4
+local n=0
+for ingr in all(objs.ingr)do
   local dx,dy=ingr.x-ftx,ingr.y-fty
-  if(abs(dx)<=8 and abs(dy)<=8 and _bubble_hit(ingr))add(hits,ingr)
- end
- for h in all(hits)do
-  local ok=false
-  if(crop_defs[h.name]and h.can_pick)h.use(h)ok=true
-  if(not ok)ok=collect_item(h)
-  if(ok)n+=1 create_smoke(h.x,h.y,2)
- end
- return n
+  if(abs(dx)<=8 and abs(dy)<=8 and _bubble_hit(ingr))then
+    local ok=(crop_defs[ingr.name]and ingr.can_pick and ingr.use(ingr)) or collect_item(ingr)
+    if(ok)n+=1 create_smoke(ingr.x,ingr.y,2)
+  end
+end
+return n
 end
 
 function item_at_grid(gx,gy)
- local gx2,gy2=flr(gx/8)*8,flr(gy/8)*8
+ local gx2,gy2=flr((gx+4)/8)*8,flr((gy+4)/8)*8
  for ingr in all(objs.ingr)do
   if(flr(ingr.x/8)*8==gx2 and flr(ingr.y/8)*8==gy2)return true
  end
@@ -679,7 +668,7 @@ end
 function collect_item(hit)
  local cd=crop_defs[hit.name]
  if inv_add(hit.name)then
-  del(pl.ingr,hit)delete_registered(hit)sfx(3)
+  del(pl.ingr,hit)delete_registered(hit)sfx'6'
   return true
  end
  if(cd and cd.fruit and hit.can_pick)spawn_o(hit.x,hit.y,cd.fruit)
@@ -711,7 +700,7 @@ if(fget(mget(tx,ty),0))return false
 end
 
 function draw_held_tool()
- local tx,ty=_faced_txty()
+ 
  local sp=mget(tx,ty)
  local key=_loot_key(tx,ty)
  local m,w=(planter_tiles[key]and"planter")or _mach_map[sp]or _loot_map[sp],_wall_map[sp]
@@ -737,7 +726,7 @@ function draw_held_tool()
 end
 
 function draw_place_cursor()
- local tx,ty=_faced_txty()
+ 
  local gx,gy=tx*8,ty*8
  rect(gx,gy,gx+7,gy+7,blink_col())
  local s=get_uslot(inv.pslot)

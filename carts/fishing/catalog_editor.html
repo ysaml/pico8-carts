@@ -1627,8 +1627,19 @@ function togglePalette(){
 
 // ── Render ──
 function renderItems(){
+
+ // Sorting
+ const sortMode = window._itemSortMode || 'manual';
+ const sortDropdown = document.getElementById('item-sort-dropdown');
+ if(sortDropdown) sortDropdown.value = sortMode;
+
+ let sortedItems = items.slice();
+ if(sortMode==='name') sortedItems.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+ else if(sortMode==='type') sortedItems.sort((a,b)=>itemType(a).localeCompare(itemType(b))||(a.name||'').localeCompare(b.name||''));
+ else if(sortMode==='recipe') sortedItems.sort((a,b)=>(b.craft?b.craft.length:0)-(a.craft?a.craft.length:0));
+
  const counts={'T':0,'B':0,'U':0,'':0};
- items.forEach(it=>{ const tp=itemType(it); if(counts[tp]!==undefined)counts[tp]++; });
+ sortedItems.forEach(it=>{ const tp=itemType(it); if(counts[tp]!==undefined)counts[tp]++; });
  document.querySelectorAll('.type-tab[data-type]').forEach(tab=>{
   const t=tab.dataset.type; const labels={T:'Tools',B:'Blocks',U:'Utility','':'Items'};
   if(t==='all') tab.innerHTML='All <span class="type-count">('+items.length+')</span>';
@@ -1636,11 +1647,28 @@ function renderItems(){
   tab.classList.toggle('active',t===_itemTypeFilter);
  });
 
- let filtered=_itemTypeFilter==='all'?items:items.filter(it=>itemType(it)===_itemTypeFilter);
+ let filtered=_itemTypeFilter==='all'?sortedItems:sortedItems.filter(it=>itemType(it)===_itemTypeFilter);
  if(_itemSearch) filtered=filtered.filter(it=>(it.name||'').toLowerCase().includes(_itemSearch));
  const idxMap=filtered.map(it=>items.indexOf(it));
 
  const container=document.getElementById('items-body');
+ // Add sort dropdown if not present
+ if(!document.getElementById('item-sort-dropdown')){
+  const sortBar=document.createElement('div');
+  sortBar.style.display='flex'; sortBar.style.alignItems='center'; sortBar.style.gap='8px'; sortBar.style.marginBottom='8px';
+  sortBar.innerHTML=`<label style="font-size:11px;color:var(--fg3)">Sort:</label>
+   <select id="item-sort-dropdown" style="font-size:11px;padding:2px 8px">
+    <option value="manual">Manual</option>
+    <option value="name">Name</option>
+    <option value="type">Type</option>
+    <option value="recipe">Recipe count</option>
+   </select>`;
+  container.parentElement.insertBefore(sortBar,container);
+  document.getElementById('item-sort-dropdown').onchange=e=>{
+   window._itemSortMode=e.target.value;
+   renderItems();
+  };
+ }
  // save which item indices are currently expanded
  const openSet=new Set();
  container.querySelectorAll('.item-card.expanded[data-item-idx]').forEach(c=>openSet.add(+c.dataset.itemIdx));
@@ -1657,8 +1685,25 @@ function renderItems(){
   const tp=itemType(it); const tc=typeClass[tp]||'itype-I'; const cc=_typeClass(tp);
   const card=document.createElement('div');
   card.className='item-card '+tc;
-    if(getItemAppearances(it.name).length===0) card.classList.add('dead-end');
+  if(getItemAppearances(it.name).length===0) card.classList.add('dead-end');
   card.dataset.itemIdx=i;
+  // Drag handle
+  card.draggable=true;
+  card.ondragstart=e=>{e.dataTransfer.setData('text/plain',i); card.classList.add('dragging');};
+  card.ondragend=e=>{card.classList.remove('dragging');};
+  card.ondragover=e=>{e.preventDefault(); card.classList.add('drag-over');};
+  card.ondragleave=e=>{card.classList.remove('drag-over');};
+  card.ondrop=e=>{
+   e.preventDefault(); card.classList.remove('drag-over');
+   const fromIdx=+e.dataTransfer.getData('text/plain');
+   const toIdx=i;
+   if(fromIdx!==toIdx){
+    const item=items.splice(fromIdx,1)[0];
+    items.splice(toIdx,0,item);
+    window._itemSortMode='manual';
+    renderItems();
+   }
+  };
 
   // Summary badges for closed state
   const summaryBits=[];
@@ -1671,6 +1716,7 @@ function renderItems(){
   card.innerHTML=`
    <div class="item-card-header" onclick="toggleCard(${i})">
     <span class="item-toggle">▶</span>
+    <span class="drag-handle" style="cursor:grab;font-size:16px;color:var(--fg3);margin-right:6px" title="Drag to rearrange">☰</span>
     <canvas class="spr-thumb" data-spr="${it.spr}" width="32" height="32" onclick="event.stopPropagation();openSprPicker(${i})" title="Click to change sprite"></canvas>
     <div class="item-name-wrap">
      <span class="item-name-text" id="iname-text-${i}">${it.name}</span>

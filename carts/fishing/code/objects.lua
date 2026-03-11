@@ -57,15 +57,17 @@ function update_bubble(s)
  if(s.r<.7)delete_registered(s)
 end
 
-function spawn_o(x,y,ingr,z)
+function spawn_o(x,y,ingr,z,num)
+  
+  for i=1,num or 1 do
  local s=create_obj(x,y)
- s.z,s.vz,s.name,s.uses=z or -65,0.8,ingr,0
+ s.z,s.vz,s.name,s.uses=z or -48,0.85,ingr,0
  s.item_drop=true
  s.isfood=itms[ingr] and itms[ingr].cat=="f"
  s.update=function(s)
   if not s.flr then
     if(s.z>=0)s.flr=true 
-    s.vx=sin(t/60)*rnd(1)
+    s.vx=sin(t/60)
     s.z+=s.vz
     s.x+=s.vx
   elseif(s.z<8)then
@@ -82,9 +84,9 @@ end
  register_to_regs(s)
  return s
 end
+end
 
-function create_fish(x,y,n,rcd,count)
-  for i=1,count or 1 do
+function create_fish(x,y,n,rcd)
     
  local f=create_obj(x,y)
  f.name,f.hunger,f.happy,f.ecd,f.rcd,f.stk,f.cm=n,100,50,0,rcd or 1000,0,true
@@ -109,7 +111,7 @@ function create_fish(x,y,n,rcd,count)
   end
   if f.hunger==0 then
    f.happy-=.01
-   if(f.happy<0)delete_registered(f)spawn_o(f.x,f.y,"fish_dead",-1)return
+   if(f.happy<0)delete_registered(f)spawn_o(f.x,f.y,"dead_fish",-1)return
   end
   -- start feeding when hungry, stop only when full
   if(f.hunger<30)f.feeding=true
@@ -144,7 +146,6 @@ function create_fish(x,y,n,rcd,count)
   if(abs(f.vx)>.05)f.faceleft=f.vx<0
  end
  register_to_regs(f)
-  end
 end
 
 function move_to(f,tx,ty)
@@ -168,15 +169,15 @@ function create_crop(x,y,name,t0)
  k.uses, k.name,k.isfood, k.t0=0,name,false,t0 or t
  k.update=function(k)
   k.animt+=.01
-  local s=mid(1,1+flr((t-k.t0)/ 100),3)
+  local s=mid(1,1+flr((t-k.t0)/ 600),3)
   k.state,k.can_pick=crop_stage_names[s],s>2
  end
  k.use=function(k)
   k.uses+=1
   if k.uses>=3 then 
     k.t0,k.uses=t,0
-    spawn_o(k.x,k.y,"kelp_leaf",-14,rndrange(5,7)) 
-    spawn_o(k.x,k.y,"kelp_seed",-14,rndrange(5,7))
+    spawn_o(k.x,k.y,"kelp_leaf",-14,rndrange(2,4)) 
+    spawn_o(k.x,k.y,"kelp_seed",-14,rndrange(1,3))
     delete_registered(k)
   end
   k.shake=20

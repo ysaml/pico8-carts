@@ -26,12 +26,12 @@ function init_game()
   last_inv=11,
   mobj=nil,mslots={},mrunning=false,mtimer=0,
   lobj=nil,lslots={},
-  tab=1,tabs=split"farming,tools,machines,furniture",
-  ticons=split"웃,★,◆,⌂",
+  tab=1,tabs=split"tools,farming,machines,furniture",
+  ticons=split"★,웃,◆,⌂",
   csel=1, -- craft list selection index
   ccd=0
  }
- inv_add"net" inv_add"kelp_seed" inv_add("stick",2)  inv_add("planter")
+ inv_add"net" inv_add"kelp_seed" inv_add("stick",2) inv_add("hammer")
 -- load map data into mget/mset cache
  reload(0x3200,0x3200,256,"mapdata.p8")
  for y=0,15 do
@@ -59,7 +59,7 @@ function _update60()
  for obj in all(objs.to_update)do obj:update()end
  if(inv)upd_inv()
  t+=1
- if t%500==0 and #objs.trsh<36 then
+ if t%100==0 and #objs.trsh<36 then
   local x,y=mid(12,rnd'128',116),mid(12,rnd'128',116)
   spawn_o(x,y,t<1500 and'can'or rnd((rnd'1' < 0.2 )and _spawn_pool or split"can,stick,stone,plastic,paper"))
  end
@@ -67,7 +67,10 @@ end
 
 function _draw()
  cls(0)pal(15,0)
+ 
+ tx,ty=_faced_txty()
  map(0,0,0,0,16,16)
+ if (t < 1000) wobble_text"grow 8 fish"
  for y=0,18,2 do
   for x=0,18,1.2 do
    local wx,wy=x*8,y*8
@@ -102,4 +105,12 @@ _pi,_pe,_pf=0,0,0
 
 function fade(from,to,f)
  _pi,_pe,_pf=from or-100,to or 0,f or 30
+end
+
+function wobble_text(s)
+ local x=64-#s*3
+ for i=1,#s do
+  local p=t*.02-(i-1)*.08
+   po(sub(s,i,i),x+(i-1)*6+sin(p),3+sin(p)*1.2,7,"c")
+ end
 end
