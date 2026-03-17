@@ -18,7 +18,7 @@ function menu()
 end
 
 function init_game()
-    
+    music(0)
  inv={
   open=false,slots={},cur=1,
   placing=false,pslot=0,cd=0,swap_from=0,
@@ -31,7 +31,7 @@ function init_game()
   csel=1, -- craft list selection index
   ccd=0
  }
- inv_add"net" inv_add"kelp_seed" inv_add("stick",2) inv_add("hammer")
+ inv_add"net" inv_add("kelp_seed",2) inv_add("stick",2) inv_add("stone",2) 
 -- load map data into mget/mset cache
  reload(0x3200,0x3200,256,"mapdata.p8")
  for y=0,15 do
@@ -43,26 +43,31 @@ function init_game()
 
  objs={to_update={},ingr={},en={},to_draw={},trsh={}}
  for i=0,4 do objs.to_draw[i],anim_info={},{} end
- _ru3={objs.to_update,objs.to_draw[3]}
- for d in all(split2d"pl,idle,.05,32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39|pl,run,.05,48,49,50,51|kelp_seed,small,.065,104|kelp_seed,medium,.065,109,110,111|kelp_seed,large,.065,105,106,107,108")do
-  if(not anim_info[d[1]])anim_info[d[1]]={dt=d[3]}
-  anim_info[d[1]][d[2]]={}
-  for i=4,#d do add(anim_info[d[1]][d[2]],d[i])end
-  anim_info[d[1]].dt=d[3]
- end
- create_fish(64,12,"fish_1")
- pl=create_pl(64,20)
- game_state="playing"
+ _ru3,td={objs.to_update,objs.to_draw[3]},0
+ anim_info={
+  pl={dt=.05,
+    idle=split"32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39",
+    run=split"48,49,50,51"},
+  kelp_seed={dt=.065,
+    small=split"104",
+    medium=split"109,110,111",
+    large=split"105,106,107,108"},
+}
+ create_fish(64,14,"fish_1",0)
+ pl=create_pl(64,100)
 end
 
 function _update60()
- for obj in all(objs.to_update)do obj:update()end
- if(inv)upd_inv()
- t+=1
- if t%100==0 and #objs.trsh<36 then
-  local x,y=mid(12,rnd'128',116),mid(12,rnd'128',116)
-  spawn_o(x,y,t<1500 and'can'or rnd((rnd'1' < 0.2 )and _spawn_pool or split"can,stick,stone,plastic,paper"))
- end
+ if not inv.open then 
+  for obj in all(objs.to_update)do obj:update() end
+    if td%400==0 and #objs.trsh<36 then
+      local x,y=mid(12,rnd'128',116),mid(12,rnd'128',116)
+      spawn_o(x,y,(td<1500 and'can') or rnd((rnd'1' < 0.2 )and _spawn_pool or split"can,stick,stick,stick,stone,plastic,paper"))
+    end
+  end
+ if(inv and not tmr)upd_inv()
+ t+=0.01
+ td+=1
 end
 
 function _draw()
@@ -70,7 +75,13 @@ function _draw()
  
  tx,ty=_faced_txty()
  map(0,0,0,0,16,16)
- if (t < 1000) wobble_text"grow 8 fish"
+ if (t < 500) wobble_text"grow 8 fish"
+ if #objs.en<1 and not tmr then
+    wobble_text"press ❎+🅾️ to restart"
+    if (btnp'4' and btnp'5') menu()
+ elseif #objs.en>7 then 
+    wobble_text"congrats, you win!"
+ end
  for y=0,18,2 do
   for x=0,18,1.2 do
    local wx,wy=x*8,y*8
@@ -110,7 +121,7 @@ end
 function wobble_text(s)
  local x=64-#s*3
  for i=1,#s do
-  local p=t*.02-(i-1)*.08
+  local p=t*2-(i-1)*.08
    po(sub(s,i,i),x+(i-1)*6+sin(p),3+sin(p)*1.2,7,"c")
  end
 end

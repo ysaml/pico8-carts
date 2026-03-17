@@ -126,8 +126,8 @@ function add_pickup(x, y, name, flower, desc)
       end
       if eq_flowers[dia] or name=="flower" or shooting then up.y +=  global_spd * 0.5
       else
-        up.x += (pl.x-up.x)/20
-        up.y += (pl.y-up.y)/30
+        up.x += (pl.x-up.x)/10
+        up.y += (pl.y-up.y)/10
       end
   end
 

@@ -57,21 +57,19 @@ function update_bubble(s)
  if(s.r<.7)delete_registered(s)
 end
 
-function spawn_o(x,y,ingr,z,num)
-  
-  for i=1,num or 1 do
+function spawn_o(x,y,ingr,z)
  local s=create_obj(x,y)
- s.z,s.vz,s.name,s.uses=z or -48,0.85,ingr,0
+ s.z,s.vz,s.name,s.uses=z or -48,0.5,ingr,0
  s.item_drop=true
  s.isfood=itms[ingr] and itms[ingr].cat=="f"
  s.update=function(s)
   if not s.flr then
     if(s.z>=0)s.flr=true 
-    s.vx=sin(t/60)
+    s.vx=sin(td*0.1/3) 
     s.z+=s.vz
     s.x+=s.vx
   elseif(s.z<8)then
-   s.z=abs(sin(t/128+s.animt))*1.5
+   s.z=abs(sin(td/128+s.animt))*1.5
   end
 end
  s.use=function(s)
@@ -82,40 +80,37 @@ end
  s.regs={objs.to_update,objs.to_draw[2], objs.ingr}
  if (not s.isfood) s.regs[#s.regs+1]=objs.trsh
  register_to_regs(s)
- return s
 end
-end
-
 function create_fish(x,y,n,rcd)
-    
  local f=create_obj(x,y)
- f.name,f.hunger,f.happy,f.ecd,f.rcd,f.stk,f.cm=n,100,50,0,rcd or 1000,0,true
- f.spd,f.turn,f.wseed=.4+rnd(.2),.12+rnd(.05),rnd(1)
+ f.name,f.hunger,f.happy,f.ecd,f.rcd,f.stk,f.cm=n,50,90,0,rcd or 3000,0,true
+ f.spd,f.turn,f.wseed=.4+rnd'.2',.12+rnd'.05',rnd'5'
  f.is_fish=true
- f.feeding=false  -- track feeding state
+ f.feeding=false
  f.eaten=function(s)
-  s.hunger,s.happy=min(100,s.hunger+20),min(100,s.happy+15)
+  s.hunger,s.happy=min(99,s.hunger+5),min(99,s.happy+20)
   s.ecd=20 sfx(7)
+  create_smoke(f.x,f.y,3)
  end
  f.regs={objs.to_update,objs.to_draw[2],objs.en}
  f.update=function(f)
   local en=#objs.en
-  f.z=abs(sin(t/128+f.animt))*2
+  local miden = mid(1,en,6)
+  f.z=abs(sin(td/128+f.animt))*2
   f.ecd,f.rcd=max(0,f.ecd-1),max(0,f.rcd-.5)
-  f.hunger,f.happy=max(0,f.hunger-rnd'.08'),max(0,f.happy-en*.005*#objs.trsh)
-  if f.hunger>70 and f.happy>70 and f.rcd==0 and en<10 then
+  f.hunger,f.happy=max(0,f.hunger-rnd'.01'*miden),mid(0,f.happy+(miden-#objs.trsh)*.005,99)
+  if f.hunger>90 and f.happy>80 and f.rcd<1 and en<12 then
    f.rcd=3000
-   create_fish(f.x+rnd(8)-4,f.y+rnd(8)-4,"fish_"..en+1)
-   create_smoke(f.x,f.y,5)
+   create_fish(f.x,f.y,"fish_"..en+1)
    sfx'5'
   end
-  if f.hunger==0 then
+  if f.hunger<1 then
+   f.shake=5
    f.happy-=.01
-   if(f.happy<0)delete_registered(f)spawn_o(f.x,f.y,"dead_fish",-1)return
+   if(f.happy<1)delete_registered(f)spawn_o(f.x,f.y,"dead_fish",-1)return
   end
-  -- start feeding when hungry, stop only when full
   if(f.hunger<30)f.feeding=true
-  if(f.hunger>=100)f.feeding=false
+  if(f.hunger>90)f.feeding=false
   if f.feeding then
    local best,tar=10000
    for i in all(objs.ingr)do
@@ -128,21 +123,24 @@ function create_fish(x,y,n,rcd)
     f.tx,f.ty=tar.x,tar.y
     if(best<22 and f.ecd==0)f:eaten()tar.use(tar)
    else
-    f.feeding=false  -- no food available, give up
+    f.feeding=false
    end
   end
-  if(not(f.ty and f.tx)or rnd()<.1)fish_pick_wander(f,50)
+  if(not(f.ty and f.tx)or rnd'1'<.1)fish_pick_wander(f,30)
   move_to(f,f.tx,f.ty)
-  local ws=t/90+f.wseed
-  f.vx+=sin(ws)*.015 f.vy+=cos(ws)*.015
+  local ws=td/20+f.wseed
+  f.vx+=sin(ws)*.025 f.vy+=cos(ws)*.025
   f.vx,f.vy=mid(-f.spd,f.vx,f.spd),mid(-f.spd,f.vy,f.spd)
   local ox,oy=f.x,f.y
   f.x+=f.vx
-  if(cmap(f))f.x,f.vx,f.tx=ox,f.vx*-.35,nil
+  if(cmap(f))f.x,f.vx=ox,f.vx*-.5
   f.y+=f.vy
-  if(cmap(f))f.y,f.vy,f.ty=oy,f.vy*-.35,nil
+  if(cmap(f))f.y,f.vy=oy,f.vy*-.5
   f.stk=(abs(f.x-ox)+abs(f.y-oy)>.01)and 0 or f.stk+1
-  if(f.stk>20)f.tx,f.ty,f.stk=8+rnd'112',8+rnd'112',0
+  if f.stk>10 then
+   fish_pick_wander(f,20)  -- wander around current pos, not full map
+   f.stk=0
+  end
   if(abs(f.vx)>.05)f.faceleft=f.vx<0
  end
  register_to_regs(f)
@@ -166,18 +164,22 @@ end
 
 function create_crop(x,y,name,t0)
  local k=create_obj(x,y)
- k.uses, k.name,k.isfood, k.t0=0,name,false,t0 or t
- k.update=function(k)
+ k.uses, k.name,k.isfood,k.life, k.t0,k.update=0,name,false,0,t0 or t
+ ,function(k)
   k.animt+=.01
-  local s=mid(1,1+flr((t-k.t0)/ 600),3)
+  local s=mid(1,1+flr((t-k.t0)/ 10),3)
   k.state,k.can_pick=crop_stage_names[s],s>2
  end
  k.use=function(k)
   k.uses+=1
-  if k.uses>=3 then 
-    k.t0,k.uses=t,0
-    spawn_o(k.x,k.y,"kelp_leaf",-14,rndrange(2,4)) 
-    spawn_o(k.x,k.y,"kelp_seed",-14,rndrange(1,3))
+  sfx'13'
+  if k.uses>1 then 
+    k.t0,k.uses = t,0
+    k.life +=1
+    spawn_o(k.x,k.y,"kelp_leaf",-1) 
+    if (k.life<3) return
+    spawn_o(k.x,k.y,"kelp_seed",-1)
+    if (rnd'1' < 0.5) spawn_o(k.x,k.y,"kelp_seed",-1)
     delete_registered(k)
   end
   k.shake=20

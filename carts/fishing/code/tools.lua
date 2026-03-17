@@ -22,8 +22,9 @@ function fc(x,y)
  return x|y>=0 and x<16 and y<16 and fget(mget(x,y),0)
 end
 
-function rndrange(a,b)
- return b and rnd(b-a)+a or rnd(a*2)-a
+function rndrange(low,high)
+   if(not high)high,low=low,-low
+   return rnd(high-low)+low
 end
 
 function register_to_regs(o)
