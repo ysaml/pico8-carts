@@ -81,9 +81,9 @@ end
  if (not s.isfood) s.regs[#s.regs+1]=objs.trsh
  register_to_regs(s)
 end
-function create_fish(x,y,n,rcd)
+function create_fish(x,y,n)
  local f=create_obj(x,y)
- f.name,f.hunger,f.happy,f.ecd,f.rcd,f.stk,f.cm=n,50,90,0,rcd or 3000,0,true
+ f.name,f.hunger,f.happy,f.ecd,f.stk,f.cm=n,50,90,0,0,true
  f.spd,f.turn,f.wseed=.4+rnd'.2',.12+rnd'.05',rnd'5'
  f.is_fish=true
  f.feeding=false
@@ -97,10 +97,10 @@ function create_fish(x,y,n,rcd)
   local en=#objs.en
   local miden = mid(1,en,6)
   f.z=abs(sin(td/128+f.animt))*2
-  f.ecd,f.rcd=max(0,f.ecd-1),max(0,f.rcd-.5)
+  f.ecd=max(0,f.ecd-1)
   f.hunger,f.happy=max(0,f.hunger-rnd'.01'*miden),mid(0,f.happy+(miden-#objs.trsh)*.005,99)
-  if f.hunger>90 and f.happy>80 and f.rcd<1 and en<12 then
-   f.rcd=3000
+  if f.hunger>90 and f.happy>80 and repro<1 and en<12 then
+   repro = 500*en
    create_fish(f.x,f.y,"fish_"..en+1)
    sfx'5'
   end
@@ -110,7 +110,7 @@ function create_fish(x,y,n,rcd)
    if(f.happy<1)delete_registered(f)spawn_o(f.x,f.y,"dead_fish",-1)return
   end
   if(f.hunger<30)f.feeding=true
-  if(f.hunger>90)f.feeding=false
+  if(f.hunger>95)f.feeding=false
   if f.feeding then
    local best,tar=10000
    for i in all(objs.ingr)do

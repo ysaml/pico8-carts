@@ -516,7 +516,7 @@ function draw_inv_menu()
 
  -- ── fish stats (right of inventory grid) ──
  local n,ha,hu=_fish_stats()
- print("fish #"..n,75,14,12)
+ print("fish  ="..n,75,14,12)
  print("happy %"..ha,75,22,6)
  print("hungr %"..hu,75,30,6)
 

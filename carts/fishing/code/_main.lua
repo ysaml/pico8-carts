@@ -43,7 +43,7 @@ function init_game()
 
  objs={to_update={},ingr={},en={},to_draw={},trsh={}}
  for i=0,4 do objs.to_draw[i],anim_info={},{} end
- _ru3,td={objs.to_update,objs.to_draw[3]},0
+ _ru3,td,repro={objs.to_update,objs.to_draw[3]},0,0
  anim_info={
   pl={dt=.05,
     idle=split"32,32,33,33,32,32,33,33,32,32,33,32,33,34,35,36,37,38,39",
@@ -53,7 +53,7 @@ function init_game()
     medium=split"109,110,111",
     large=split"105,106,107,108"},
 }
- create_fish(64,14,"fish_1",0)
+ create_fish(64,14,"fish_1")
  pl=create_pl(64,100)
 end
 
@@ -68,6 +68,7 @@ function _update60()
  if(inv and not tmr)upd_inv()
  t+=0.01
  td+=1
+ repro=max(0,repro-.5)
 end
 
 function _draw()

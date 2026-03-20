@@ -21,6 +21,7 @@ end
 function draw_self(s)
  local sprx,z=s.x,s.z or 0
  if(s.shake and s.shake>0)s.shake-=1 sprx+=sin(td/7)
+ if(s.is_fish) po(s.happy>50 and not s.feeding and "♥" or "",s.x,s.y-12,14)
  draw_anim(sprx,s.y-4+z,s.name,s.state or"only",s.animt,s.faceleft)
 end
 
