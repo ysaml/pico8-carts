@@ -24,12 +24,7 @@ function init_game()
   placing=false,pslot=0,cd=0,swap_from=0,
   eq=1,eqn="net",
   last_inv=11,
-  mobj=nil,mslots={},mrunning=false,mtimer=0,
-  lobj=nil,lslots={},
-  tab=1,tabs=split"tools,farming,machines,furniture",
-  ticons=split"★,웃,◆,⌂",
-  csel=1, -- craft list selection index
-  ccd=0
+  lobj=nil,lslots={}
  }
  inv_add"net" inv_add("kelp_seed",2) inv_add("stick",2) inv_add("stone",2) 
 -- load map data into mget/mset cache
@@ -92,11 +87,10 @@ function _draw()
  end
  fillp()
  draw_objects()
- if(inv.placing)draw_place_cursor()else draw_held_tool()
+ if(not inv.open and not inv.placing)draw_interactable_highlight()
+ if(inv.placing)draw_place_cursor()
  camera()
- local ht=inv_tool()
  if(inv.open)draw_inv_menu()
- if(ht and not inv.open)po(ht.name)
  if(inv.placing)po("❎:place 🅾️:cancel")
  pal()
  if _pf>0 then
